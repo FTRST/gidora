@@ -289,6 +289,8 @@
   "editor.style": "Style du texte",
   "editor.text": "Texte",
   "editor.tools": "Mise en forme",
+  "email.commentText": "Inclure le texte des commentaires dans les e-mails",
+  "email.commentTextHint": "Si cette option est activée, un e-mail concernant un commentaire en contient le texte. Ce texte quitte alors ce serveur par e-mail, vers toutes les personnes qui reçoivent un tel e-mail et peuvent voir le commentaire.",
   "email.disable": "Désactiver les e-mails",
   "email.enable": "Activer les e-mails",
   "email.explanation": "Recevez des e-mails pour les notifications que vous n’avez pas encore lues.",

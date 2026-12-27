@@ -8,8 +8,24 @@ async function withEmail(page: Page) {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...await response.json(), email: true } })
   })
-  await page.route('**/rest/gidora/1/email', (route) => route.fulfill({ json: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' } }))
+  await page.route('**/rest/gidora/1/email', (route) => route.fulfill({ json: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false } }))
 }
+
+/** Keeps the choice about comments as the server would, and returns what was sent.
+ * Everyone here shares one server, so the choice is not really saved. */
+async function withChoice(page: Page, server = '') {
+  const settings = { server, from: server && 'Gidora <gidora@example.com>', commentText: false }
+  const sent: unknown[] = []
+  await page.route('**/rest/gidora/1/email', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: settings })
+    const body = route.request().postDataJSON()
+    sent.push(body)
+    settings.commentText = body.commentText
+    return route.fulfill({ status: 204 })
+  })
+  return sent
+}
+const refusal = { status: 403, json: { errorMessages: ['Only server administrators can manage accounts.'], errors: {} } }
 
 test('says that email is not set up', async ({ page }) => {
   await open(page, '/people')
@@ -19,6 +35,93 @@ test('says that email is not set up', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Automatic watching' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Notifications by email' })).toHaveCount(0)
 })
+
+test('choose by keyboard whether emails have the text of comments, also without a mail server', async ({ page }) => {
+  const sent = await withChoice(page)
+  await open(page, '/people/email')
+  await expect(page.getByText('Email isn’t set up')).toBeVisible()
+  const text = page.getByRole('checkbox', { name: 'Put the text of comments in emails' })
+  const save = page.getByRole('button', { name: 'Save' })
+  await expect(text).not.toBeChecked()
+  await expect(text).toHaveAccessibleDescription(/leaves this server by email/)
+  await text.focus()
+  await page.keyboard.press('Space')
+  await expect(text).toBeChecked()
+  await page.keyboard.press('Tab')
+  await expect(save).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+  await expect(save).toBeFocused()
+  expect(sent).toEqual([{ commentText: true }])
+  await page.reload()
+  await expect(text).toBeChecked()
+
+  await text.uncheck()
+  await save.click()
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+  expect(sent).toEqual([{ commentText: true }, { commentText: false }])
+  await page.reload()
+  await expect(text).not.toBeChecked()
+})
+
+test('a choice that could not be saved stays, and leaving asks first', async ({ page }) => {
+  const sent = await withChoice(page, 'smtp.example.com:587')
+  await open(page, '/people/email')
+  await expect(page.getByText('smtp.example.com:587')).toBeVisible()
+  const text = page.getByRole('checkbox', { name: 'Put the text of comments in emails' })
+  const save = page.getByRole('button', { name: 'Save' })
+  await text.check()
+  await page.route('**/rest/gidora/1/email', (route) => route.fulfill(refusal), { times: 1 })
+  await save.click()
+  await expect(page.getByRole('status').filter({ hasText: 'This could not be saved. Try again.' })).toBeVisible()
+  await expect(text).toBeChecked()
+  await expect(save).toBeEnabled()
+  expect(sent).toEqual([])
+
+  const question = page.getByRole('dialog', { name: 'Discard your changes?' })
+  await page.getByRole('link', { name: 'GIDORA' }).click()
+  await question.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(text).toBeChecked()
+  await save.click()
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+  expect(sent).toEqual([{ commentText: true }])
+  await page.getByRole('link', { name: 'GIDORA' }).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('the choice is only for administrators', async ({ page }) => {
+  let administrator = false
+  await page.route('**/rest/gidora/1/session', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...await response.json(), administrator } })
+  })
+  await open(page, '/people/email')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home')
+
+  // The server refuses someone whose page still says that they are one.
+  administrator = true
+  await page.route('**/rest/gidora/1/email', (route) => route.fulfill(refusal))
+  await page.goto('/people/email')
+  await expect(page.getByRole('status').filter({ hasText: 'Something went wrong' })).toBeVisible()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+})
+
+for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
+  test(`the Email page fits and is accessible in ${locale}, ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    for (const server of ['', 'smtp.example.com:587']) {
+      await withChoice(page, server)
+      await open(page, '/people/email', locale, theme)
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'he' ? 'rtl' : 'ltr')
+      await page.getByRole('checkbox').check()
+      await page.locator('main button[type=submit]').click()
+      await expect(page.locator('main form [role=status]')).not.toBeEmpty()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    }
+  })
+}
 
 test('send a test message and see why it failed', async ({ page }) => {
   await withEmail(page)

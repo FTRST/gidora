@@ -289,6 +289,8 @@
   "editor.style": "Textformat",
   "editor.text": "Text",
   "editor.tools": "Formatierung",
+  "email.commentText": "Text von Kommentaren in E-Mails aufnehmen",
+  "email.commentTextHint": "Ist dies eingeschaltet, enthält eine E-Mail zu einem Kommentar dessen Text. Der Text verlässt dann diesen Server per E-Mail, an alle, die eine solche E-Mail erhalten und den Kommentar sehen dürfen.",
   "email.disable": "E-Mails ausschalten",
   "email.enable": "E-Mails einschalten",
   "email.explanation": "Sie erhalten E-Mails zu Benachrichtigungen, die Sie noch nicht gelesen haben.",

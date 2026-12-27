@@ -289,6 +289,8 @@
   "editor.style": "Text style",
   "editor.text": "Text",
   "editor.tools": "Formatting",
+  "email.commentText": "Put the text of comments in emails",
+  "email.commentTextHint": "When this is on, an email about a comment contains its text. The text then leaves this server by email, to everyone who gets such an email and may see the comment.",
   "email.disable": "Turn off emails",
   "email.enable": "Turn on emails",
   "email.explanation": "Get emails about notifications that you haven’t read yet.",

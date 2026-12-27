@@ -289,6 +289,8 @@
   "editor.style": "Estilo do texto",
   "editor.text": "Texto",
   "editor.tools": "Formatação",
+  "email.commentText": "Incluir o texto dos comentários nos e-mails",
+  "email.commentTextHint": "Com esta opção ativada, um e-mail sobre um comentário traz o texto dele. O texto então sai deste servidor por e-mail, para todas as pessoas que recebem esse e-mail e podem ver o comentário.",
   "email.disable": "Desativar e-mails",
   "email.enable": "Ativar e-mails",
   "email.explanation": "Receba e-mails sobre as notificações que você ainda não leu.",
