@@ -59,9 +59,9 @@ type use struct {
 // would have to follow every deleted issue and project.
 func uses(ctx context.Context, db reader, viewer, rest string, args ...any) ([]use, error) {
 	const all = `SELECT p.id, p.key, p.name, p.deleted_at IS NOT NULL, p.file_limit,
-			(SELECT coalesce(sum(a.size), 0)::bigint FROM attachments a JOIN issues i ON i.id = a.issue_id
-				WHERE i.project_id = p.id AND a.created_at IS NOT NULL)
-		FROM projects p
+			coalesce(used.size, 0)::bigint
+		FROM projects p LEFT JOIN (SELECT i.project_id, sum(a.size) AS size FROM attachments a JOIN issues i ON i.id = a.issue_id
+			WHERE a.created_at IS NOT NULL GROUP BY i.project_id) used ON used.project_id = p.id
 		WHERE (p.id IN (SELECT visible_projects($1)) OR p.deleted_at IS NOT NULL
 			AND EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator))`
 	rows, err := db.Query(ctx, all+" "+rest, append([]any{viewer}, args...)...)
