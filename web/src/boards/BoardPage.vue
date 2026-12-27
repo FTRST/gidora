@@ -15,6 +15,7 @@ import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { listBoards, type Board } from './boards'
 import BoardCards from './BoardCards.vue'
 import SprintDialog from './SprintDialog.vue'
 import SprintHeader from './SprintHeader.vue'
@@ -29,7 +30,6 @@ const router = useRouter()
 const session = useSessionStore()
 const LAST = 'gidora.project'
 const LAST_BOARD = 'gidora.board'
-type Board = { id: number; name: string; key: string; project: string; archived?: boolean }
 const boards = shallowRef<Board[]>([])
 /** The boards of a project, its first one first. */
 const boardsOf = (key: string) => boards.value.filter((b) => b.key === key).sort((a, b) => a.id - b.id)
@@ -107,24 +107,10 @@ async function recount() {
   sums.value = fresh
 }
 
-async function list(signal: AbortSignal, project?: string) {
-  const all: Board[] = []
-  for (;;) {
-    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { startAt: all.length, maxResults: 100, ...(project && { projectKeyOrId: project }) } } })
-    if (!data?.values) throw new Error()
-    for (const b of data.values) {
-      const { projectKey: key, projectName: project } = b.location ?? {}
-      if (!key || !b.id) throw new Error()
-      all.push({ id: b.id, name: b.name ?? '', key, project: project ?? '' })
-    }
-    if (data.isLast || !data.values.length) return all
-  }
-}
-
 async function load(key: string, signal: AbortSignal, quiet = false) {
   if (!quiet) status.value = 'loading'
   if (!boards.value.length) {
-    const all = await list(signal)
+    const all = await listBoards(signal)
     if (signal.aborted) return
     boards.value = all
   }
@@ -132,7 +118,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   let match = boards.value.find((b) => b.key === project)
   if (!match && project) {
     // A bookmark or the last choice can still have a former project key.
-    const found = await list(signal, project)
+    const found = await listBoards(signal, project)
     if (signal.aborted) return
     match = boards.value.find((b) => b.id === found[0]?.id)
     // Only its own address opens an archived project, whose boards aren't in the list.
@@ -367,7 +353,7 @@ function projectGone() {
 async function missing() {
   const current = signal
   try {
-    const all = await list(current)
+    const all = await listBoards(current)
     if (current.aborted) return
     boards.value = all
     if (siblings.value.length) status.value = 'noBoard'

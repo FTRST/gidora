@@ -18,6 +18,7 @@ var modules = map[string]string{
 	"gidora:filter-results":   "Filter results",
 	"gidora:sprint-burndown":  "Sprint burndown",
 	"gidora:velocity":         "Velocity",
+	"gidora:status-history":   "Issues by status",
 	"gidora:created-finished": "Created and finished",
 	"gidora:field-counts":     "Issues by field",
 	"gidora:my-issues":        "My open issues",

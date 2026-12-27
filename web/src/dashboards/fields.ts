@@ -17,8 +17,8 @@ export const several = (name: string) => ['component', 'fixVersion', 'affectedVe
 
 /** Every gadget with issues needs the same list, so they share one answer. */
 let shared: Promise<Schemas['FieldDetails'][]> | undefined
-export function readFields(fresh = false) {
-  if (fresh) shared = undefined
+export function forgetFields() { shared = undefined }
+export function readFields() {
   shared ??= api.GET('/rest/api/3/field').then(({ data }) => {
     if (!data) throw new Error()
     return data
