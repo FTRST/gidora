@@ -29,8 +29,9 @@ func (s *Service) emailSettings(w http.ResponseWriter, r *http.Request, u User) 
 		return adminOnly
 	}
 	var out api.EmailSettings
+	out.SignIn = api.EmailSettingsSignInNone
 	if s.Mail != nil {
-		out = api.EmailSettings{Server: s.Mail.Server(), From: s.Mail.From()}
+		out = api.EmailSettings{Server: s.Mail.Server(), From: s.Mail.From(), SignIn: api.EmailSettingsSignIn(s.Mail.SignIn())}
 	}
 	if err := s.DB.QueryRow(r.Context(), "SELECT comment_text FROM email_settings").Scan(&out.CommentText); err != nil {
 		return err

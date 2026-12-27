@@ -409,6 +409,27 @@ func (e CustomFieldDefinitionJsonBeanSearcherKey) Valid() bool {
 	}
 }
 
+// Defines values for EmailSettingsSignIn.
+const (
+	EmailSettingsSignInNone     EmailSettingsSignIn = "none"
+	EmailSettingsSignInOauth    EmailSettingsSignIn = "oauth"
+	EmailSettingsSignInPassword EmailSettingsSignIn = "password"
+)
+
+// Valid indicates whether the value is a known member of the EmailSettingsSignIn enum.
+func (e EmailSettingsSignIn) Valid() bool {
+	switch e {
+	case EmailSettingsSignInNone:
+		return true
+	case EmailSettingsSignInOauth:
+		return true
+	case EmailSettingsSignInPassword:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldChangedClauseOperator.
 const (
 	Changed FieldChangedClauseOperator = "changed"
@@ -3550,7 +3571,13 @@ type EmailSettings struct {
 	CommentText bool   `json:"commentText"`
 	From        string `json:"from"`
 	Server      string `json:"server"`
+
+	// SignIn How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+	SignIn EmailSettingsSignIn `json:"signIn"`
 }
+
+// EmailSettingsSignIn How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+type EmailSettingsSignIn string
 
 // EntityProperty defines model for EntityProperty.
 type EntityProperty struct {

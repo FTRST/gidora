@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useUnsaved } from '../app/unsaved'
@@ -20,6 +20,10 @@ const failed = ref(false)
 const commentText = ref(false)
 const busy = ref(false)
 const message = ref('')
+/** How Gidora signs in to the mail server, as a message key. */
+const signInLabel = computed(() => ({
+  none: 'email.signInNone', password: 'email.signInPassword', oauth: 'email.signInOauth',
+})[settings.value?.signIn ?? 'none'])
 useUnsaved(() => !!settings.value && commentText.value !== settings.value.commentText)
 
 async function load() {
@@ -61,6 +65,7 @@ async function save() {
       <dl class="grid gap-3">
         <div><dt class="font-bold">{{ t('email.server') }}</dt><dd><bdi>{{ settings.server }}</bdi></dd></div>
         <div><dt class="font-bold">{{ t('email.from') }}</dt><dd><bdi>{{ settings.from }}</bdi></dd></div>
+        <div><dt class="font-bold">{{ t('email.signIn') }}</dt><dd>{{ t(signInLabel) }}</dd></div>
       </dl>
       <p class="text-muted">{{ t('email.fixed') }}</p>
       <SendEmail :address="session.user?.emailAddress ?? ''" />

@@ -3661,6 +3661,11 @@ export interface components {
             from: string;
             /** @description Whether an email about a comment has the comment's text. */
             commentText: boolean;
+            /**
+             * @description How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+             * @enum {string}
+             */
+            signIn: "none" | "password" | "oauth";
         };
         EntityProperty: {
             key?: string;

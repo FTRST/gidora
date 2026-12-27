@@ -8,7 +8,7 @@ import EmailSettings from './EmailSettings.vue'
 
 vi.mock('../api/client', () => ({ api: { GET: vi.fn(), PUT: vi.fn(), POST: vi.fn(), use: vi.fn() } }))
 
-const none = { server: '', from: '', commentText: false }
+const none = { server: '', from: '', commentText: false, signIn: 'none' }
 let app: App
 let root: HTMLElement
 /** Lets an answer arrive and the page show it. */
@@ -48,9 +48,16 @@ it('offers the choice also without a mail server, off at first', async () => {
 })
 
 it('shows what was chosen before, below the mail server', async () => {
-  await show({ server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: true })
+  await show({ server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: true, signIn: 'password' })
   expect(root.querySelector('dl')?.textContent).toContain('smtp.example.com:587')
+  expect(root.querySelector('dl')?.textContent).toContain('With a password')
   expect(box().checked).toBe(true)
+})
+
+it('says how Gidora signs in to the mail server', async () => {
+  await show({ server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'oauth' })
+  expect(root.querySelector('dl')?.textContent).toContain('Sign-in')
+  expect(root.querySelector('dl')?.textContent).toContain('With OAuth')
 })
 
 it('saves the choice and says so', async () => {

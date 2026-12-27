@@ -8,13 +8,13 @@ async function withEmail(page: Page) {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...await response.json(), email: true } })
   })
-  await page.route('**/rest/gidora/1/email', (route) => route.fulfill({ json: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false } }))
+  await page.route('**/rest/gidora/1/email', (route) => route.fulfill({ json: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'password' } }))
 }
 
 /** Keeps the choice about comments as the server would, and returns what was sent.
  * Everyone here shares one server, so the choice is not really saved. */
 async function withChoice(page: Page, server = '') {
-  const settings = { server, from: server && 'Gidora <gidora@example.com>', commentText: false }
+  const settings = { server, from: server && 'Gidora <gidora@example.com>', commentText: false, signIn: server ? 'password' : 'none' }
   const sent: unknown[] = []
   await page.route('**/rest/gidora/1/email', (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: settings })
@@ -122,6 +122,13 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     }
   })
 }
+
+test('says how Gidora signs in to the mail server', async ({ page }) => {
+  await withEmail(page)
+  await open(page, '/people/email')
+  await expect(page.getByText('smtp.example.com:587')).toBeVisible()
+  await expect(page.getByText('With a password')).toBeVisible()
+})
 
 test('send a test message and see why it failed', async ({ page }) => {
   await withEmail(page)

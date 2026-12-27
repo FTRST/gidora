@@ -819,7 +819,8 @@
       "required": [
         "server",
         "from",
-        "commentText"
+        "commentText",
+        "signIn"
       ],
       "properties": {
         "server": {
@@ -831,6 +832,11 @@
         "commentText": {
           "type": "boolean",
           "description": "Whether an email about a comment has the comment's text."
+        },
+        "signIn": {
+          "type": "string",
+          "enum": ["none", "password", "oauth"],
+          "description": "How Gidora signs in to the mail server: not at all, with a password, or with OAuth."
         }
       }
     },
