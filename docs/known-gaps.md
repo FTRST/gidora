@@ -10,6 +10,12 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
+- [Bulk changes](designs/a14-bulk-changes.md) edit one field at a time and leave out
+  time estimates. The first
+  selected issue supplies the choices. A different screen or project can refuse
+  the value. Status changes need a common transition and cannot fill in a form.
+  There is no undo or move between projects. The mock finishes jobs immediately.
+
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
@@ -54,6 +60,9 @@ nothing limits repeated sign-in attempts.
   There are no group fields. Security levels cannot use field values.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
+- [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining
+  estimate is shared even when the work entry is private. Sprint reports and Jira import leave
+  worklogs out. There are no worklog properties, alternative providers or bulk moves and deletes.
 - [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved. Jira import reports votes it leaves behind.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
@@ -90,8 +99,9 @@ nothing limits repeated sign-in attempts.
 - [Reports over time](designs/r3-progress-reports.md) go back 400 days at most, and velocity shows the last ten closed
   sprints. Velocity is that of a project, whatever the filter of a board. The report of a filter counts the issues that it finds today, not those
   that it would have found then. Nothing lists the issues behind a number.
-- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page and what gadgets show
-  are still missing. The home page is almost empty.
+- [Dashboards](designs/r5-dashboard-pages.md) show the results of a filter, numbers of issues, and plain text. Reports
+  can't be shown on them yet. Gadgets move through their menu, not by dragging, and nothing refreshes by itself.
+  The color that the API can give a gadget isn't shown.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
@@ -153,7 +163,7 @@ in English.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
-  are in the way, but nothing changes the type of many issues at once.
+  are in the way. You can change their type from search.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).

@@ -33,10 +33,11 @@ type input struct {
 // setters change one field of an issue. The message they return is shown
 // beside the field.
 var setters = map[string]func(i *issue, value json.RawMessage) string{
-	"security":    setSecurity,
-	"components":  setList("components"),
-	"versions":    setList("versions"),
-	"fixVersions": setList("fixVersions"),
+	"security":     setSecurity,
+	"components":   setList("components"),
+	"versions":     setList("versions"),
+	"fixVersions":  setList("fixVersions"),
+	"timetracking": setTracking,
 	"summary": func(i *issue, value json.RawMessage) string {
 		var text string
 		if json.Unmarshal(value, &text) != nil {
@@ -331,6 +332,7 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 	add("components", "Components", "array", "component", false, []string{"add", "set", "remove"}, nil)    // see formFields
 	add("versions", "Affected versions", "array", "version", false, []string{"add", "set", "remove"}, nil) // see formFields
 	add("fixVersions", "Fix versions", "array", "version", false, []string{"add", "set", "remove"}, nil)   // see formFields
+	add("timetracking", "Time tracking", "timetracking", "", false, set, nil)
 	add("duedate", "Due date", "date", "", false, set, nil)
 	if access.ModifyReporter.Allows(viewer.Administrator, nil) {
 		add("reporter", "Reporter", "user", "", false, set, nil)

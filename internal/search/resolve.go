@@ -15,6 +15,7 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/worktime"
 )
 
 // Resolve all references of one kind together, even in a long IN list.
@@ -126,7 +127,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 		return refs.projects
 	case "key", "parent":
 		return refs.issues
-	case "assignee", "reporter", "watcher", "voter":
+	case "assignee", "reporter", "watcher", "voter", "worklogAuthor":
 		return refs.people
 	}
 	return nil
@@ -416,14 +417,17 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		field = "created"
 	}
 	switch field {
+	case "originalEstimate", "remainingEstimate", "timeSpent":
+		seconds, _ := worktime.Parse(v.Text)
+		return seconds, nil
 	case "labels", "votes":
 		return v.Text, nil
-	case "created", "updated", "duedate":
+	case "created", "updated", "duedate", "worklogDate":
 		date, ok := dateValue(b.now, v)
 		if !ok {
 			return nil, invalid
 		}
-		if field == "duedate" {
+		if field == "worklogDate" || field == "duedate" {
 			date = date.Truncate(24 * time.Hour)
 		}
 		return date, nil

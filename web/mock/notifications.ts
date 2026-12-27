@@ -99,6 +99,7 @@ function item(state: State, issue: MockIssue, n: MockNotification) {
   return {
     securityLevel: securityOf(state, issue.projectId)?.levels.find(l => l.id === issue.level)?.name,
     id: n.id, issueKey: issue.key, summary: issue.summary, kind: n.kind, created: n.created, read: n.read,
+    bulkIds: n.bulkIds?.filter(id => state.issues.some(i => i.id === id && seesIssue(state, i))),
     actor: { accountId, displayName }, commentId: n.commentId,
     ...(n.kind === 'rule' && { ruleName: n.ruleName, projectKey: n.projectKey, message: n.message }),
     ...(status && { fromStatus: status.from, toStatus: status.to }),

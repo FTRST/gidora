@@ -19,6 +19,8 @@ var modules = map[string]string{
 	"gidora:sprint-burndown":  "Sprint burndown",
 	"gidora:velocity":         "Velocity",
 	"gidora:created-finished": "Created and finished",
+	"gidora:field-counts":     "Issues by field",
+	"gidora:my-issues":        "My open issues",
 	"gidora:text":             "Text",
 }
 var noGadget = httpapi.Fail(404, "Gadget not found.")

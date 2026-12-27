@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AccountPage from './pages/AccountPage.vue'
 import PasswordForm from './people/PasswordForm.vue'
-import HomePage from './pages/HomePage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import { useSessionStore } from './stores/session'
@@ -17,8 +16,9 @@ declare module 'vue-router' {
 
 /** Pages in the navigation, in order. */
 export const navigation = [
-  { path: '/', meta: { title: 'nav.home' }, component: HomePage },
+  { path: '/', meta: { title: 'nav.home' }, component: () => import('./pages/HomePage.vue') },
   { path: '/projects', meta: { title: 'nav.projects' }, component: () => import('./projects/ProjectsPage.vue') },
+  { path: '/dashboards', meta: { title: 'nav.dashboards' }, component: () => import('./dashboards/DashboardsPage.vue') },
   { path: '/board', meta: { title: 'nav.board' }, component: () => import('./boards/BoardPage.vue') },
   { path: '/backlog', meta: { title: 'nav.backlog' }, component: () => import('./boards/BoardPage.vue') },
   { path: '/search', meta: { title: 'nav.search' }, component: () => import('./search/SearchPage.vue') },
@@ -64,8 +64,10 @@ export const router = createRouter({
     { path: '/projects/:key/reports', meta: { title: 'progress.title' }, component: () => import('./boards/ReportsPage.vue') },
     { path: '/projects/:key/sprints', meta: { title: 'sprint.closedTitle' }, component: () => import('./boards/ClosedSprintsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
+    { path: '/bulk/:id?', meta: { title: 'bulk.title' }, component: () => import('./search/BulkPage.vue') },
     { path: '/filters/:id(\\d+)/report', meta: { title: 'progress.createdAndFinished' }, component: () => import('./boards/FilterReportPage.vue') },
     { path: '/filters', meta: { title: 'filter.title' }, component: () => import('./search/FiltersPage.vue') },
+    { path: '/dashboards/:id(\\d+)', meta: { title: 'dashboard.one' }, component: () => import('./dashboards/DashboardPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },

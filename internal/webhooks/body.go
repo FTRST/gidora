@@ -12,6 +12,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/comments"
 	"github.com/occupysaas/gidora/internal/events"
+	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/search"
@@ -100,6 +101,18 @@ func (s *Service) aboutIssue(r *http.Request, tx pgx.Tx, origin string, viewer a
 	case j.change != 0:
 		change, err := issues.ReadChange(ctx, tx, viewer, j.issue, j.change)
 		return add("changelog", change, err)
+	case j.kind == events.WorklogDeleted:
+		out["worklog"] = map[string]string{"id": strconv.FormatInt(j.worklog, 10)}
+	case j.worklog != 0:
+		entry, err := issues.ReadWorklog(ctx, tx, origin, viewer, j.issue, j.worklog)
+		var failure *httpapi.Error
+		if errors.As(err, &failure) && failure.Status == 404 {
+			return errNothing
+		}
+		if err != nil {
+			return err
+		}
+		out["worklog"] = entry
 	case j.kind == events.CommentDeleted:
 		out["comment"] = j.body
 	case j.kind == events.AttachmentDeleted:

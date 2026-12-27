@@ -533,7 +533,7 @@ func TestVersionWebhooks(t *testing.T) {
 	h := newHookSite(t)
 	one, two := newVersion(h.ada, "DEMO", "1.0", ""), newVersion(h.ada, "DEMO", "2.0", "")
 	newTask(h.mei, "DEMO", "Task", "")
-	h.hook("/versions", "issue_updated", `,"jql":"fixVersion is not empty"`)
+	h.hook("/versions", "jira:issue_updated", `,"jql":"fixVersion is not empty"`)
 	h.mei.want(204, "PUT", issuePath+"/DEMO-1", `{"fields":{"fixVersions":[{"name":"1.0"}]}}`)
 	arrived := h.deliver()
 	equal(t, "events", len(arrived), 1)

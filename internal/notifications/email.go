@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -209,6 +210,7 @@ const (
 
 type event struct {
 	ruleName, projectKey, message string
+	bulk                          []string
 	id, project, issue            int64
 	kind, actor, from, to         string
 	key, summary, name            string
@@ -229,7 +231,10 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,
 			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', ''),
 			(SELECT said.body FROM comments said WHERE said.id = n.comment_id AND (SELECT comment_text FROM email_settings)
-				AND `+access.VisibleComment("said", "i", "$2")+`)
+				AND `+access.VisibleComment("said", "i", "$2")+`),
+		ARRAY(SELECT x.id::text FROM unnest(n.bulk_ids,n.bulk_kinds) AS b(id,kind)
+			JOIN issues x ON x.id=b.id WHERE `+access.VisibleIssue("x", "$2")+`
+			AND `+choice("$2", "x.project_id", "b.kind")+`='all')
 		FROM notifications n JOIN users u ON u.account_id = n.recipient
 		JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		JOIN users a ON a.account_id = n.actor
@@ -246,7 +251,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	}
 	events, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v event, err error) {
 		err = row.Scan(&m.To, &m.Language, &stop, &total, &v.id, &v.kind, &v.actor, &v.created, &v.ruleName, &v.projectKey, &v.message,
-			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to, &v.said)
+			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to, &v.said, &v.bulk)
 		return v, err
 	})
 	if err != nil {
@@ -265,6 +270,11 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 		m.Quote = first.quote(m.Language, mostText)
 		m.Link = e.link(first)
 		m.Button = mail.Phrase{Key: "email.open"}
+		if len(first.bulk) > 0 {
+			m.Subject = mail.Translate(m.Language, "bulk.title")
+			m.Title = m.Subject
+			m.Button = mail.Phrase{Key: "nav.search"}
+		}
 		// A mention that is added later is a new message about the same comment.
 		m.ID = fmt.Sprintf("notification-%d-%d", first.id, first.created.UnixMicro())
 		m.Thread = fmt.Sprintf("issue-%d", first.issue)
@@ -281,11 +291,19 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	return m, nil
 }
 
-func (e Emails) link(v event) string { return e.Site + "/browse/" + url.PathEscape(v.key) }
+func (e Emails) link(v event) string {
+	if len(v.bulk) > 0 {
+		return e.Site + "/search?jql=" + url.QueryEscape("id in ("+strings.Join(v.bulk, ",")+")")
+	}
+	return e.Site + "/browse/" + url.PathEscape(v.key)
+}
 
 func (v event) text(language string) mail.Phrase {
 	if v.kind == "rule" {
 		return mail.Phrase{Key: "notification.rule", Values: map[string]string{"rule": v.ruleName, "project": v.projectKey}}
+	}
+	if len(v.bulk) > 0 {
+		return mail.Phrase{Key: "bulk.changed", Values: map[string]string{"count": strconv.Itoa(len(v.bulk))}}
 	}
 	name := func(status string) string {
 		if known := statusNames[status]; known != "" {

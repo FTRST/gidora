@@ -295,6 +295,39 @@ func (e BulkEditShareableEntityResponseAction) Valid() bool {
 	}
 }
 
+// Defines values for BulkOperationProgressStatus.
+const (
+	BulkOperationProgressStatusCANCELLED       BulkOperationProgressStatus = "CANCELLED"
+	BulkOperationProgressStatusCANCELREQUESTED BulkOperationProgressStatus = "CANCEL_REQUESTED"
+	BulkOperationProgressStatusCOMPLETE        BulkOperationProgressStatus = "COMPLETE"
+	BulkOperationProgressStatusDEAD            BulkOperationProgressStatus = "DEAD"
+	BulkOperationProgressStatusENQUEUED        BulkOperationProgressStatus = "ENQUEUED"
+	BulkOperationProgressStatusFAILED          BulkOperationProgressStatus = "FAILED"
+	BulkOperationProgressStatusRUNNING         BulkOperationProgressStatus = "RUNNING"
+)
+
+// Valid indicates whether the value is a known member of the BulkOperationProgressStatus enum.
+func (e BulkOperationProgressStatus) Valid() bool {
+	switch e {
+	case BulkOperationProgressStatusCANCELLED:
+		return true
+	case BulkOperationProgressStatusCANCELREQUESTED:
+		return true
+	case BulkOperationProgressStatusCOMPLETE:
+		return true
+	case BulkOperationProgressStatusDEAD:
+		return true
+	case BulkOperationProgressStatusENQUEUED:
+		return true
+	case BulkOperationProgressStatusFAILED:
+		return true
+	case BulkOperationProgressStatusRUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CategoryCountsCategory.
 const (
 	CategoryCountsCategoryDone          CategoryCountsCategory = "done"
@@ -1057,6 +1090,30 @@ func (e GroupLabelType) Valid() bool {
 	}
 }
 
+// Defines values for IssueBulkEditFieldMultiSelectFieldOptions.
+const (
+	IssueBulkEditFieldMultiSelectFieldOptionsADD       IssueBulkEditFieldMultiSelectFieldOptions = "ADD"
+	IssueBulkEditFieldMultiSelectFieldOptionsREMOVE    IssueBulkEditFieldMultiSelectFieldOptions = "REMOVE"
+	IssueBulkEditFieldMultiSelectFieldOptionsREMOVEALL IssueBulkEditFieldMultiSelectFieldOptions = "REMOVE_ALL"
+	IssueBulkEditFieldMultiSelectFieldOptionsREPLACE   IssueBulkEditFieldMultiSelectFieldOptions = "REPLACE"
+)
+
+// Valid indicates whether the value is a known member of the IssueBulkEditFieldMultiSelectFieldOptions enum.
+func (e IssueBulkEditFieldMultiSelectFieldOptions) Valid() bool {
+	switch e {
+	case IssueBulkEditFieldMultiSelectFieldOptionsADD:
+		return true
+	case IssueBulkEditFieldMultiSelectFieldOptionsREMOVE:
+		return true
+	case IssueBulkEditFieldMultiSelectFieldOptionsREMOVEALL:
+		return true
+	case IssueBulkEditFieldMultiSelectFieldOptionsREPLACE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IssueTypeCreateBeanType.
 const (
 	Standard IssueTypeCreateBeanType = "standard"
@@ -1522,6 +1579,240 @@ const (
 func (e IssueTypeDefaultValueUrlPayloadType) Valid() bool {
 	switch e {
 	case Url:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraLabelPropertiesInputJackson1Color.
+const (
+	BLUE            JiraLabelPropertiesInputJackson1Color = "BLUE"
+	BLUEDARKER      JiraLabelPropertiesInputJackson1Color = "BLUE_DARKER"
+	BLUEDARKEST     JiraLabelPropertiesInputJackson1Color = "BLUE_DARKEST"
+	BLUELIGHTER     JiraLabelPropertiesInputJackson1Color = "BLUE_LIGHTER"
+	BLUELIGHTEST    JiraLabelPropertiesInputJackson1Color = "BLUE_LIGHTEST"
+	GREEN           JiraLabelPropertiesInputJackson1Color = "GREEN"
+	GREENDARKER     JiraLabelPropertiesInputJackson1Color = "GREEN_DARKER"
+	GREENDARKEST    JiraLabelPropertiesInputJackson1Color = "GREEN_DARKEST"
+	GREENLIGHTER    JiraLabelPropertiesInputJackson1Color = "GREEN_LIGHTER"
+	GREENLIGHTEST   JiraLabelPropertiesInputJackson1Color = "GREEN_LIGHTEST"
+	GREY            JiraLabelPropertiesInputJackson1Color = "GREY"
+	GREYDARKER      JiraLabelPropertiesInputJackson1Color = "GREY_DARKER"
+	GREYDARKEST     JiraLabelPropertiesInputJackson1Color = "GREY_DARKEST"
+	GREYLIGHTER     JiraLabelPropertiesInputJackson1Color = "GREY_LIGHTER"
+	GREYLIGHTEST    JiraLabelPropertiesInputJackson1Color = "GREY_LIGHTEST"
+	LIME            JiraLabelPropertiesInputJackson1Color = "LIME"
+	LIMEDARKER      JiraLabelPropertiesInputJackson1Color = "LIME_DARKER"
+	LIMEDARKEST     JiraLabelPropertiesInputJackson1Color = "LIME_DARKEST"
+	LIMELIGHTER     JiraLabelPropertiesInputJackson1Color = "LIME_LIGHTER"
+	LIMELIGHTEST    JiraLabelPropertiesInputJackson1Color = "LIME_LIGHTEST"
+	MAGENTA         JiraLabelPropertiesInputJackson1Color = "MAGENTA"
+	MAGENTADARKER   JiraLabelPropertiesInputJackson1Color = "MAGENTA_DARKER"
+	MAGENTADARKEST  JiraLabelPropertiesInputJackson1Color = "MAGENTA_DARKEST"
+	MAGENTALIGHTER  JiraLabelPropertiesInputJackson1Color = "MAGENTA_LIGHTER"
+	MAGENTALIGHTEST JiraLabelPropertiesInputJackson1Color = "MAGENTA_LIGHTEST"
+	ORANGE          JiraLabelPropertiesInputJackson1Color = "ORANGE"
+	ORANGEDARKER    JiraLabelPropertiesInputJackson1Color = "ORANGE_DARKER"
+	ORANGEDARKEST   JiraLabelPropertiesInputJackson1Color = "ORANGE_DARKEST"
+	ORANGELIGHTER   JiraLabelPropertiesInputJackson1Color = "ORANGE_LIGHTER"
+	ORANGELIGHTEST  JiraLabelPropertiesInputJackson1Color = "ORANGE_LIGHTEST"
+	PURPLE          JiraLabelPropertiesInputJackson1Color = "PURPLE"
+	PURPLEDARKER    JiraLabelPropertiesInputJackson1Color = "PURPLE_DARKER"
+	PURPLEDARKEST   JiraLabelPropertiesInputJackson1Color = "PURPLE_DARKEST"
+	PURPLELIGHTER   JiraLabelPropertiesInputJackson1Color = "PURPLE_LIGHTER"
+	PURPLELIGHTEST  JiraLabelPropertiesInputJackson1Color = "PURPLE_LIGHTEST"
+	RED             JiraLabelPropertiesInputJackson1Color = "RED"
+	REDDARKER       JiraLabelPropertiesInputJackson1Color = "RED_DARKER"
+	REDDARKEST      JiraLabelPropertiesInputJackson1Color = "RED_DARKEST"
+	REDLIGHTER      JiraLabelPropertiesInputJackson1Color = "RED_LIGHTER"
+	REDLIGHTEST     JiraLabelPropertiesInputJackson1Color = "RED_LIGHTEST"
+	TEAL            JiraLabelPropertiesInputJackson1Color = "TEAL"
+	TEALDARKER      JiraLabelPropertiesInputJackson1Color = "TEAL_DARKER"
+	TEALDARKEST     JiraLabelPropertiesInputJackson1Color = "TEAL_DARKEST"
+	TEALLIGHTER     JiraLabelPropertiesInputJackson1Color = "TEAL_LIGHTER"
+	TEALLIGHTEST    JiraLabelPropertiesInputJackson1Color = "TEAL_LIGHTEST"
+	YELLOW          JiraLabelPropertiesInputJackson1Color = "YELLOW"
+	YELLOWDARKER    JiraLabelPropertiesInputJackson1Color = "YELLOW_DARKER"
+	YELLOWDARKEST   JiraLabelPropertiesInputJackson1Color = "YELLOW_DARKEST"
+	YELLOWLIGHTER   JiraLabelPropertiesInputJackson1Color = "YELLOW_LIGHTER"
+	YELLOWLIGHTEST  JiraLabelPropertiesInputJackson1Color = "YELLOW_LIGHTEST"
+)
+
+// Valid indicates whether the value is a known member of the JiraLabelPropertiesInputJackson1Color enum.
+func (e JiraLabelPropertiesInputJackson1Color) Valid() bool {
+	switch e {
+	case BLUE:
+		return true
+	case BLUEDARKER:
+		return true
+	case BLUEDARKEST:
+		return true
+	case BLUELIGHTER:
+		return true
+	case BLUELIGHTEST:
+		return true
+	case GREEN:
+		return true
+	case GREENDARKER:
+		return true
+	case GREENDARKEST:
+		return true
+	case GREENLIGHTER:
+		return true
+	case GREENLIGHTEST:
+		return true
+	case GREY:
+		return true
+	case GREYDARKER:
+		return true
+	case GREYDARKEST:
+		return true
+	case GREYLIGHTER:
+		return true
+	case GREYLIGHTEST:
+		return true
+	case LIME:
+		return true
+	case LIMEDARKER:
+		return true
+	case LIMEDARKEST:
+		return true
+	case LIMELIGHTER:
+		return true
+	case LIMELIGHTEST:
+		return true
+	case MAGENTA:
+		return true
+	case MAGENTADARKER:
+		return true
+	case MAGENTADARKEST:
+		return true
+	case MAGENTALIGHTER:
+		return true
+	case MAGENTALIGHTEST:
+		return true
+	case ORANGE:
+		return true
+	case ORANGEDARKER:
+		return true
+	case ORANGEDARKEST:
+		return true
+	case ORANGELIGHTER:
+		return true
+	case ORANGELIGHTEST:
+		return true
+	case PURPLE:
+		return true
+	case PURPLEDARKER:
+		return true
+	case PURPLEDARKEST:
+		return true
+	case PURPLELIGHTER:
+		return true
+	case PURPLELIGHTEST:
+		return true
+	case RED:
+		return true
+	case REDDARKER:
+		return true
+	case REDDARKEST:
+		return true
+	case REDLIGHTER:
+		return true
+	case REDLIGHTEST:
+		return true
+	case TEAL:
+		return true
+	case TEALDARKER:
+		return true
+	case TEALDARKEST:
+		return true
+	case TEALLIGHTER:
+		return true
+	case TEALLIGHTEST:
+		return true
+	case YELLOW:
+		return true
+	case YELLOWDARKER:
+		return true
+	case YELLOWDARKEST:
+		return true
+	case YELLOWLIGHTER:
+		return true
+	case YELLOWLIGHTEST:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraLabelsFieldBulkEditMultiSelectFieldOption.
+const (
+	JiraLabelsFieldBulkEditMultiSelectFieldOptionADD       JiraLabelsFieldBulkEditMultiSelectFieldOption = "ADD"
+	JiraLabelsFieldBulkEditMultiSelectFieldOptionREMOVE    JiraLabelsFieldBulkEditMultiSelectFieldOption = "REMOVE"
+	JiraLabelsFieldBulkEditMultiSelectFieldOptionREMOVEALL JiraLabelsFieldBulkEditMultiSelectFieldOption = "REMOVE_ALL"
+	JiraLabelsFieldBulkEditMultiSelectFieldOptionREPLACE   JiraLabelsFieldBulkEditMultiSelectFieldOption = "REPLACE"
+)
+
+// Valid indicates whether the value is a known member of the JiraLabelsFieldBulkEditMultiSelectFieldOption enum.
+func (e JiraLabelsFieldBulkEditMultiSelectFieldOption) Valid() bool {
+	switch e {
+	case JiraLabelsFieldBulkEditMultiSelectFieldOptionADD:
+		return true
+	case JiraLabelsFieldBulkEditMultiSelectFieldOptionREMOVE:
+		return true
+	case JiraLabelsFieldBulkEditMultiSelectFieldOptionREMOVEALL:
+		return true
+	case JiraLabelsFieldBulkEditMultiSelectFieldOptionREPLACE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption.
+const (
+	JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionADD       JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption = "ADD"
+	JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREMOVE    JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption = "REMOVE"
+	JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREMOVEALL JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption = "REMOVE_ALL"
+	JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREPLACE   JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption = "REPLACE"
+)
+
+// Valid indicates whether the value is a known member of the JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption enum.
+func (e JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption) Valid() bool {
+	switch e {
+	case JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionADD:
+		return true
+	case JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREMOVE:
+		return true
+	case JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREMOVEALL:
+		return true
+	case JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOptionREPLACE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption.
+const (
+	JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionADD       JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption = "ADD"
+	JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREMOVE    JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption = "REMOVE"
+	JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREMOVEALL JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption = "REMOVE_ALL"
+	JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREPLACE   JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption = "REPLACE"
+)
+
+// Valid indicates whether the value is a known member of the JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption enum.
+func (e JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption) Valid() bool {
+	switch e {
+	case JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionADD:
+		return true
+	case JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREMOVE:
+		return true
+	case JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREMOVEALL:
+		return true
+	case JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOptionREPLACE:
 		return true
 	default:
 		return false
@@ -2586,31 +2877,76 @@ func (e StatusUpdateStatusCategory) Valid() bool {
 
 // Defines values for TaskProgressBeanObjectStatus.
 const (
-	CANCELLED       TaskProgressBeanObjectStatus = "CANCELLED"
-	CANCELREQUESTED TaskProgressBeanObjectStatus = "CANCEL_REQUESTED"
-	COMPLETE        TaskProgressBeanObjectStatus = "COMPLETE"
-	DEAD            TaskProgressBeanObjectStatus = "DEAD"
-	ENQUEUED        TaskProgressBeanObjectStatus = "ENQUEUED"
-	FAILED          TaskProgressBeanObjectStatus = "FAILED"
-	RUNNING         TaskProgressBeanObjectStatus = "RUNNING"
+	TaskProgressBeanObjectStatusCANCELLED       TaskProgressBeanObjectStatus = "CANCELLED"
+	TaskProgressBeanObjectStatusCANCELREQUESTED TaskProgressBeanObjectStatus = "CANCEL_REQUESTED"
+	TaskProgressBeanObjectStatusCOMPLETE        TaskProgressBeanObjectStatus = "COMPLETE"
+	TaskProgressBeanObjectStatusDEAD            TaskProgressBeanObjectStatus = "DEAD"
+	TaskProgressBeanObjectStatusENQUEUED        TaskProgressBeanObjectStatus = "ENQUEUED"
+	TaskProgressBeanObjectStatusFAILED          TaskProgressBeanObjectStatus = "FAILED"
+	TaskProgressBeanObjectStatusRUNNING         TaskProgressBeanObjectStatus = "RUNNING"
 )
 
 // Valid indicates whether the value is a known member of the TaskProgressBeanObjectStatus enum.
 func (e TaskProgressBeanObjectStatus) Valid() bool {
 	switch e {
-	case CANCELLED:
+	case TaskProgressBeanObjectStatusCANCELLED:
 		return true
-	case CANCELREQUESTED:
+	case TaskProgressBeanObjectStatusCANCELREQUESTED:
 		return true
-	case COMPLETE:
+	case TaskProgressBeanObjectStatusCOMPLETE:
 		return true
-	case DEAD:
+	case TaskProgressBeanObjectStatusDEAD:
 		return true
-	case ENQUEUED:
+	case TaskProgressBeanObjectStatusENQUEUED:
 		return true
-	case FAILED:
+	case TaskProgressBeanObjectStatusFAILED:
 		return true
-	case RUNNING:
+	case TaskProgressBeanObjectStatusRUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimeTrackingConfigurationDefaultUnit.
+const (
+	Day    TimeTrackingConfigurationDefaultUnit = "day"
+	Hour   TimeTrackingConfigurationDefaultUnit = "hour"
+	Minute TimeTrackingConfigurationDefaultUnit = "minute"
+	Week   TimeTrackingConfigurationDefaultUnit = "week"
+)
+
+// Valid indicates whether the value is a known member of the TimeTrackingConfigurationDefaultUnit enum.
+func (e TimeTrackingConfigurationDefaultUnit) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Week:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimeTrackingConfigurationTimeFormat.
+const (
+	Days   TimeTrackingConfigurationTimeFormat = "days"
+	Hours  TimeTrackingConfigurationTimeFormat = "hours"
+	Pretty TimeTrackingConfigurationTimeFormat = "pretty"
+)
+
+// Valid indicates whether the value is a known member of the TimeTrackingConfigurationTimeFormat enum.
+func (e TimeTrackingConfigurationTimeFormat) Valid() bool {
+	switch e {
+	case Days:
+		return true
+	case Hours:
+		return true
+	case Pretty:
 		return true
 	default:
 		return false
@@ -2832,6 +3168,9 @@ const (
 	SprintDeleted          WebhookEvent = "sprint_deleted"
 	SprintStarted          WebhookEvent = "sprint_started"
 	SprintUpdated          WebhookEvent = "sprint_updated"
+	WorklogCreated         WebhookEvent = "worklog_created"
+	WorklogDeleted         WebhookEvent = "worklog_deleted"
+	WorklogUpdated         WebhookEvent = "worklog_updated"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEvent enum.
@@ -2872,6 +3211,12 @@ func (e WebhookEvent) Valid() bool {
 	case SprintStarted:
 		return true
 	case SprintUpdated:
+		return true
+	case WorklogCreated:
+		return true
+	case WorklogDeleted:
+		return true
+	case WorklogUpdated:
 		return true
 	default:
 		return false
@@ -3460,6 +3805,78 @@ func (e GetCommentsParamsOrderBy) Valid() bool {
 	case GetCommentsParamsOrderByMinusCreated:
 		return true
 	case GetCommentsParamsOrderByPlusCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddWorklogParamsAdjustEstimate.
+const (
+	AddWorklogParamsAdjustEstimateAuto   AddWorklogParamsAdjustEstimate = "auto"
+	AddWorklogParamsAdjustEstimateLeave  AddWorklogParamsAdjustEstimate = "leave"
+	AddWorklogParamsAdjustEstimateManual AddWorklogParamsAdjustEstimate = "manual"
+	AddWorklogParamsAdjustEstimateNew    AddWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the AddWorklogParamsAdjustEstimate enum.
+func (e AddWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case AddWorklogParamsAdjustEstimateAuto:
+		return true
+	case AddWorklogParamsAdjustEstimateLeave:
+		return true
+	case AddWorklogParamsAdjustEstimateManual:
+		return true
+	case AddWorklogParamsAdjustEstimateNew:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteWorklogParamsAdjustEstimate.
+const (
+	DeleteWorklogParamsAdjustEstimateAuto   DeleteWorklogParamsAdjustEstimate = "auto"
+	DeleteWorklogParamsAdjustEstimateLeave  DeleteWorklogParamsAdjustEstimate = "leave"
+	DeleteWorklogParamsAdjustEstimateManual DeleteWorklogParamsAdjustEstimate = "manual"
+	DeleteWorklogParamsAdjustEstimateNew    DeleteWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the DeleteWorklogParamsAdjustEstimate enum.
+func (e DeleteWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case DeleteWorklogParamsAdjustEstimateAuto:
+		return true
+	case DeleteWorklogParamsAdjustEstimateLeave:
+		return true
+	case DeleteWorklogParamsAdjustEstimateManual:
+		return true
+	case DeleteWorklogParamsAdjustEstimateNew:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateWorklogParamsAdjustEstimate.
+const (
+	UpdateWorklogParamsAdjustEstimateAuto   UpdateWorklogParamsAdjustEstimate = "auto"
+	UpdateWorklogParamsAdjustEstimateLeave  UpdateWorklogParamsAdjustEstimate = "leave"
+	UpdateWorklogParamsAdjustEstimateManual UpdateWorklogParamsAdjustEstimate = "manual"
+	UpdateWorklogParamsAdjustEstimateNew    UpdateWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWorklogParamsAdjustEstimate enum.
+func (e UpdateWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case UpdateWorklogParamsAdjustEstimateAuto:
+		return true
+	case UpdateWorklogParamsAdjustEstimateLeave:
+		return true
+	case UpdateWorklogParamsAdjustEstimateManual:
+		return true
+	case UpdateWorklogParamsAdjustEstimateNew:
 		return true
 	default:
 		return false
@@ -4191,6 +4608,13 @@ type BulkEditActionError struct {
 	Errors        map[string]string `json:"errors"`
 }
 
+// BulkEditGetFields defines model for BulkEditGetFields.
+type BulkEditGetFields struct {
+	EndingBefore  *string               `json:"endingBefore,omitempty"`
+	Fields        *[]IssueBulkEditField `json:"fields,omitempty"`
+	StartingAfter *string               `json:"startingAfter,omitempty"`
+}
+
 // BulkEditShareableEntityRequest defines model for BulkEditShareableEntityRequest.
 type BulkEditShareableEntityRequest struct {
 	Action                 BulkEditShareableEntityRequestAction `json:"action"`
@@ -4211,6 +4635,73 @@ type BulkEditShareableEntityResponse struct {
 
 // BulkEditShareableEntityResponseAction defines model for BulkEditShareableEntityResponse.Action.
 type BulkEditShareableEntityResponseAction string
+
+// BulkFailure defines model for BulkFailure.
+type BulkFailure struct {
+	Key    string `json:"key"`
+	Reason string `json:"reason"`
+}
+
+// BulkFetchIssueRequestBean defines model for BulkFetchIssueRequestBean.
+type BulkFetchIssueRequestBean struct {
+	Expand         *[]string `json:"expand,omitempty"`
+	Fields         *[]string `json:"fields,omitempty"`
+	FieldsByKeys   *bool     `json:"fieldsByKeys,omitempty"`
+	IssueIdsOrKeys []string  `json:"issueIdsOrKeys"`
+	Properties     *[]string `json:"properties,omitempty"`
+}
+
+// BulkIssueIsWatching defines model for BulkIssueIsWatching.
+type BulkIssueIsWatching struct {
+	IssuesIsWatching *map[string]bool `json:"issuesIsWatching,omitempty"`
+}
+
+// BulkIssueResults defines model for BulkIssueResults.
+type BulkIssueResults struct {
+	IssueErrors *[]IssueError `json:"issueErrors,omitempty"`
+	Issues      *[]IssueBean  `json:"issues,omitempty"`
+}
+
+// BulkJob defines model for BulkJob.
+type BulkJob struct {
+	Action   string        `json:"action"`
+	Done     int           `json:"done"`
+	Failed   int           `json:"failed"`
+	Failures []BulkFailure `json:"failures"`
+	Id       string        `json:"id"`
+	Left     int           `json:"left"`
+	Status   string        `json:"status"`
+}
+
+// BulkOperationErrorResponse defines model for BulkOperationErrorResponse.
+type BulkOperationErrorResponse struct {
+	Errors *[]ErrorMessage `json:"errors,omitempty"`
+}
+
+// BulkOperationErrorResult defines model for BulkOperationErrorResult.
+type BulkOperationErrorResult struct {
+	ElementErrors       *ErrorCollection `json:"elementErrors,omitempty"`
+	FailedElementNumber *int32           `json:"failedElementNumber,omitempty"`
+	Status              *int32           `json:"status,omitempty"`
+}
+
+// BulkOperationProgress defines model for BulkOperationProgress.
+type BulkOperationProgress struct {
+	Created                         *time.Time                   `json:"created,omitempty"`
+	FailedAccessibleIssues          *map[string][]string         `json:"failedAccessibleIssues,omitempty"`
+	InvalidOrInaccessibleIssueCount *int32                       `json:"invalidOrInaccessibleIssueCount,omitempty"`
+	ProcessedAccessibleIssues       *[]int64                     `json:"processedAccessibleIssues,omitempty"`
+	ProgressPercent                 *int64                       `json:"progressPercent,omitempty"`
+	Started                         *time.Time                   `json:"started,omitempty"`
+	Status                          *BulkOperationProgressStatus `json:"status,omitempty"`
+	SubmittedBy                     *User                        `json:"submittedBy,omitempty"`
+	TaskId                          *string                      `json:"taskId,omitempty"`
+	TotalIssueCount                 *int32                       `json:"totalIssueCount,omitempty"`
+	Updated                         *time.Time                   `json:"updated,omitempty"`
+}
+
+// BulkOperationProgressStatus defines model for BulkOperationProgress.Status.
+type BulkOperationProgressStatus string
 
 // BulkPermissionGrants defines model for BulkPermissionGrants.
 type BulkPermissionGrants struct {
@@ -4239,6 +4730,29 @@ type BulkProjectPermissions struct {
 	Projects    *[]int64 `json:"projects,omitempty"`
 }
 
+// BulkTransitionGetAvailableTransitions defines model for BulkTransitionGetAvailableTransitions.
+type BulkTransitionGetAvailableTransitions struct {
+	AvailableTransitions *[]IssueBulkTransitionForWorkflow `json:"availableTransitions,omitempty"`
+	EndingBefore         *string                           `json:"endingBefore,omitempty"`
+	StartingAfter        *string                           `json:"startingAfter,omitempty"`
+}
+
+// BulkTransitionSubmitInput defines model for BulkTransitionSubmitInput.
+type BulkTransitionSubmitInput struct {
+	SelectedIssueIdsOrKeys *[]string `json:"selectedIssueIdsOrKeys,omitempty"`
+	TransitionId           *string   `json:"transitionId,omitempty"`
+}
+
+// BulkWorklogKeyRequestBean defines model for BulkWorklogKeyRequestBean.
+type BulkWorklogKeyRequestBean struct {
+	Requests *[]WorklogCompositeKey `json:"requests,omitempty"`
+}
+
+// BulkWorklogKeyResponseBean defines model for BulkWorklogKeyResponseBean.
+type BulkWorklogKeyResponseBean struct {
+	Worklogs *[]WorklogKeyResult `json:"worklogs,omitempty"`
+}
+
 // CategoryCounts defines model for CategoryCounts.
 type CategoryCounts struct {
 	Category CategoryCountsCategory `json:"category"`
@@ -4262,6 +4776,23 @@ type ChangeDetails struct {
 // ChangeFilterOwner defines model for ChangeFilterOwner.
 type ChangeFilterOwner struct {
 	AccountId string `json:"accountId"`
+}
+
+// ChangedWorklog defines model for ChangedWorklog.
+type ChangedWorklog struct {
+	Properties  *[]EntityProperty `json:"properties,omitempty"`
+	UpdatedTime *int64            `json:"updatedTime,omitempty"`
+	WorklogId   *int64            `json:"worklogId,omitempty"`
+}
+
+// ChangedWorklogs defines model for ChangedWorklogs.
+type ChangedWorklogs struct {
+	LastPage *bool             `json:"lastPage,omitempty"`
+	NextPage *string           `json:"nextPage,omitempty"`
+	Self     *string           `json:"self,omitempty"`
+	Since    *int64            `json:"since,omitempty"`
+	Until    *int64            `json:"until,omitempty"`
+	Values   *[]ChangedWorklog `json:"values,omitempty"`
 }
 
 // Changelog defines model for Changelog.
@@ -4484,6 +5015,12 @@ type CreatedIssue struct {
 	Self       *string         `json:"self,omitempty"`
 	Transition *NestedResponse `json:"transition,omitempty"`
 	Watchers   *NestedResponse `json:"watchers,omitempty"`
+}
+
+// CreatedIssues defines model for CreatedIssues.
+type CreatedIssues struct {
+	Errors *[]BulkOperationErrorResult `json:"errors,omitempty"`
+	Issues *[]CreatedIssue             `json:"issues,omitempty"`
 }
 
 // CreatedProvisioningToken defines model for CreatedProvisioningToken.
@@ -4724,6 +5261,11 @@ type ErrorCollection struct {
 	ErrorMessages *[]string          `json:"errorMessages,omitempty"`
 	Errors        *map[string]string `json:"errors,omitempty"`
 	Status        *int32             `json:"status,omitempty"`
+}
+
+// ErrorMessage defines model for ErrorMessage.
+type ErrorMessage struct {
+	Message *string `json:"message,omitempty"`
 }
 
 // EstimateField defines model for EstimateField.
@@ -5048,6 +5590,7 @@ type GidoraNotification struct {
 		AccountId   string `json:"accountId"`
 		DisplayName string `json:"displayName"`
 	} `json:"actor"`
+	BulkIds       *[]string              `json:"bulkIds,omitempty"`
 	CommentId     *string                `json:"commentId,omitempty"`
 	Created       time.Time              `json:"created"`
 	FromStatus    *string                `json:"fromStatus,omitempty"`
@@ -5143,6 +5686,11 @@ type HistoryMetadataParticipant struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// HomePage defines model for HomePage.
+type HomePage struct {
+	DashboardId *string `json:"dashboardId,omitempty"`
+}
+
 // Icon defines model for Icon.
 type Icon struct {
 	Link                 *string        `json:"link,omitempty"`
@@ -5189,34 +5737,120 @@ type IssueBean struct {
 	VersionedRepresentations *map[string]map[string]any `json:"versionedRepresentations,omitempty"`
 }
 
+// IssueBulkDeletePayload defines model for IssueBulkDeletePayload.
+type IssueBulkDeletePayload struct {
+	SelectedIssueIdsOrKeys *[]string `json:"selectedIssueIdsOrKeys,omitempty"`
+	SendBulkNotification   *bool     `json:"sendBulkNotification"`
+}
+
+// IssueBulkEditField defines model for IssueBulkEditField.
+type IssueBulkEditField struct {
+	Description             *string                                      `json:"description,omitempty"`
+	FieldOptions            *[]IssueBulkOperationsFieldOption            `json:"fieldOptions,omitempty"`
+	Id                      *string                                      `json:"id,omitempty"`
+	IsRequired              *bool                                        `json:"isRequired,omitempty"`
+	MultiSelectFieldOptions *[]IssueBulkEditFieldMultiSelectFieldOptions `json:"multiSelectFieldOptions,omitempty"`
+	Name                    *string                                      `json:"name,omitempty"`
+	SearchUrl               *string                                      `json:"searchUrl,omitempty"`
+	Type                    *string                                      `json:"type,omitempty"`
+	UnavailableMessage      *string                                      `json:"unavailableMessage,omitempty"`
+}
+
+// IssueBulkEditFieldMultiSelectFieldOptions defines model for IssueBulkEditField.MultiSelectFieldOptions.
+type IssueBulkEditFieldMultiSelectFieldOptions string
+
+// IssueBulkEditPayload defines model for IssueBulkEditPayload.
+type IssueBulkEditPayload struct {
+	EditedFieldsInput      JiraIssueFields `json:"editedFieldsInput"`
+	SelectedActions        *[]string       `json:"selectedActions,omitempty"`
+	SelectedIssueIdsOrKeys *[]string       `json:"selectedIssueIdsOrKeys,omitempty"`
+	SendBulkNotification   *bool           `json:"sendBulkNotification"`
+}
+
+// IssueBulkOperationsFieldOption defines model for IssueBulkOperationsFieldOption.
+type IssueBulkOperationsFieldOption = map[string]any
+
+// IssueBulkTransitionForWorkflow defines model for IssueBulkTransitionForWorkflow.
+type IssueBulkTransitionForWorkflow struct {
+	IsTransitionsFiltered *bool                        `json:"isTransitionsFiltered,omitempty"`
+	Issues                *[]string                    `json:"issues,omitempty"`
+	Transitions           *[]SimplifiedIssueTransition `json:"transitions,omitempty"`
+}
+
+// IssueBulkTransitionPayload defines model for IssueBulkTransitionPayload.
+type IssueBulkTransitionPayload struct {
+	BulkTransitionInputs *[]BulkTransitionSubmitInput `json:"bulkTransitionInputs,omitempty"`
+	SendBulkNotification *bool                        `json:"sendBulkNotification"`
+}
+
+// IssueBulkWatchOrUnwatchPayload defines model for IssueBulkWatchOrUnwatchPayload.
+type IssueBulkWatchOrUnwatchPayload struct {
+	SelectedIssueIdsOrKeys *[]string `json:"selectedIssueIdsOrKeys,omitempty"`
+}
+
+// IssueCount defines model for IssueCount.
+type IssueCount struct {
+	Count   int64   `json:"count"`
+	Jql     string  `json:"jql"`
+	Name    string  `json:"name"`
+	Project *string `json:"project,omitempty"`
+}
+
+// IssueCounts defines model for IssueCounts.
+type IssueCounts struct {
+	Empty  *IssuesWithoutValue    `json:"empty,omitempty"`
+	Jql    string                 `json:"jql"`
+	Others *IssuesWithOtherValues `json:"others,omitempty"`
+	Total  int64                  `json:"total"`
+	Values []IssueCount           `json:"values"`
+}
+
+// IssueCountsRequest defines model for IssueCountsRequest.
+type IssueCountsRequest struct {
+	Field     string  `json:"field"`
+	FilterId  *string `json:"filterId,omitempty"`
+	Jql       *string `json:"jql,omitempty"`
+	MaxValues *int32  `json:"maxValues,omitempty"`
+}
+
+// IssueError defines model for IssueError.
+type IssueError struct {
+	ErrorMessage *string `json:"errorMessage,omitempty"`
+	Id           *string `json:"id,omitempty"`
+}
+
 // IssueFields defines model for IssueFields.
 type IssueFields struct {
-	Assignee             *User               `json:"assignee"`
-	Attachment           *[]Attachment       `json:"attachment,omitempty"`
-	ClosedSprints        *[]Sprint           `json:"closedSprints,omitempty"`
-	Components           *[]ProjectComponent `json:"components,omitempty"`
-	Created              *string             `json:"created,omitempty"`
-	Description          *RichTextDocument   `json:"description"`
-	Duedate              *string             `json:"duedate"`
-	FixVersions          *[]Version          `json:"fixVersions,omitempty"`
-	Issuelinks           *[]IssueLinkEnd     `json:"issuelinks,omitempty"`
-	Issuetype            *IssueTypeDetails   `json:"issuetype,omitempty"`
-	Labels               *[]string           `json:"labels,omitempty"`
-	Parent               *LinkedIssue        `json:"parent,omitempty"`
-	Priority             *Priority           `json:"priority,omitempty"`
-	Project              *Project            `json:"project,omitempty"`
-	Reporter             *User               `json:"reporter"`
-	Resolution           *Resolution         `json:"resolution"`
-	Security             *SecurityLevel      `json:"security"`
-	Sprint               *Sprint             `json:"sprint"`
-	Status               *StatusDetails      `json:"status,omitempty"`
-	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
-	Summary              *string             `json:"summary,omitempty"`
-	Updated              *string             `json:"updated,omitempty"`
-	Versions             *[]Version          `json:"versions,omitempty"`
-	Votes                *Votes              `json:"votes,omitempty"`
-	Watches              *Watchers           `json:"watches,omitempty"`
-	AdditionalProperties map[string]any      `json:"-"`
+	Assignee             *User                `json:"assignee"`
+	Attachment           *[]Attachment        `json:"attachment,omitempty"`
+	ClosedSprints        *[]Sprint            `json:"closedSprints,omitempty"`
+	Components           *[]ProjectComponent  `json:"components,omitempty"`
+	Created              *string              `json:"created,omitempty"`
+	Description          *RichTextDocument    `json:"description"`
+	Duedate              *string              `json:"duedate"`
+	FixVersions          *[]Version           `json:"fixVersions,omitempty"`
+	Issuelinks           *[]IssueLinkEnd      `json:"issuelinks,omitempty"`
+	Issuetype            *IssueTypeDetails    `json:"issuetype,omitempty"`
+	Labels               *[]string            `json:"labels,omitempty"`
+	Parent               *LinkedIssue         `json:"parent,omitempty"`
+	Priority             *Priority            `json:"priority,omitempty"`
+	Project              *Project             `json:"project,omitempty"`
+	Reporter             *User                `json:"reporter"`
+	Resolution           *Resolution          `json:"resolution"`
+	Security             *SecurityLevel       `json:"security"`
+	Sprint               *Sprint              `json:"sprint"`
+	Status               *StatusDetails       `json:"status,omitempty"`
+	Subtasks             *[]LinkedIssue       `json:"subtasks,omitempty"`
+	Summary              *string              `json:"summary,omitempty"`
+	Timeestimate         *int64               `json:"timeestimate,omitempty"`
+	Timeoriginalestimate *int64               `json:"timeoriginalestimate,omitempty"`
+	Timespent            *int64               `json:"timespent,omitempty"`
+	Timetracking         *TimeTrackingDetails `json:"timetracking,omitempty"`
+	Updated              *string              `json:"updated,omitempty"`
+	Versions             *[]Version           `json:"versions,omitempty"`
+	Votes                *Votes               `json:"votes,omitempty"`
+	Watches              *Watchers            `json:"watches,omitempty"`
+	AdditionalProperties map[string]any       `json:"-"`
 }
 
 // IssueLink defines model for IssueLink.
@@ -5258,6 +5892,11 @@ type IssueLinkTypeInUse struct {
 // IssueLinkTypes defines model for IssueLinkTypes.
 type IssueLinkTypes struct {
 	IssueLinkTypes *[]IssueLinkType `json:"issueLinkTypes,omitempty"`
+}
+
+// IssueList defines model for IssueList.
+type IssueList struct {
+	IssueIds []string `json:"issueIds"`
 }
 
 // IssueScreen defines model for IssueScreen.
@@ -5303,6 +5942,12 @@ type IssueTransition struct {
 	Name                 *string                   `json:"name,omitempty"`
 	To                   *StatusDetails            `json:"to,omitempty"`
 	AdditionalProperties map[string]any            `json:"-"`
+}
+
+// IssueTransitionStatus defines model for IssueTransitionStatus.
+type IssueTransitionStatus struct {
+	StatusId   *int32  `json:"statusId,omitempty"`
+	StatusName *string `json:"statusName,omitempty"`
 }
 
 // IssueTypeCatalogue defines model for IssueTypeCatalogue.
@@ -5774,6 +6419,24 @@ type IssueUpdateMetadata struct {
 	Fields *map[string]FieldMetadata `json:"fields,omitempty"`
 }
 
+// IssuesUpdateBean defines model for IssuesUpdateBean.
+type IssuesUpdateBean struct {
+	IssueUpdates         *[]IssueUpdateDetails `json:"issueUpdates,omitempty"`
+	AdditionalProperties map[string]any        `json:"-"`
+}
+
+// IssuesWithOtherValues defines model for IssuesWithOtherValues.
+type IssuesWithOtherValues struct {
+	Count  int64 `json:"count"`
+	Values int64 `json:"values"`
+}
+
+// IssuesWithoutValue defines model for IssuesWithoutValue.
+type IssuesWithoutValue struct {
+	Count int64  `json:"count"`
+	Jql   string `json:"jql"`
+}
+
 // JQLCountRequestBean defines model for JQLCountRequestBean.
 type JQLCountRequestBean struct {
 	Jql *string `json:"jql,omitempty"`
@@ -5803,6 +6466,56 @@ type JiraAction struct {
 	Token     string            `json:"token,omitempty"`
 }
 
+// JiraCascadingSelectField defines model for JiraCascadingSelectField.
+type JiraCascadingSelectField struct {
+	ChildOptionValue  *JiraSelectedOptionField `json:"childOptionValue,omitempty"`
+	FieldId           string                   `json:"fieldId"`
+	ParentOptionValue JiraSelectedOptionField  `json:"parentOptionValue"`
+}
+
+// JiraColorField defines model for JiraColorField.
+type JiraColorField struct {
+	Color   JiraColorInput `json:"color"`
+	FieldId string         `json:"fieldId"`
+}
+
+// JiraColorInput defines model for JiraColorInput.
+type JiraColorInput struct {
+	Name string `json:"name"`
+}
+
+// JiraComponentField defines model for JiraComponentField.
+type JiraComponentField struct {
+	ComponentId int64 `json:"componentId"`
+}
+
+// JiraDateField defines model for JiraDateField.
+type JiraDateField struct {
+	Date    *JiraDateInput `json:"date,omitempty"`
+	FieldId string         `json:"fieldId"`
+}
+
+// JiraDateInput defines model for JiraDateInput.
+type JiraDateInput struct {
+	FormattedDate string `json:"formattedDate"`
+}
+
+// JiraDateTimeField defines model for JiraDateTimeField.
+type JiraDateTimeField struct {
+	DateTime JiraDateTimeInput `json:"dateTime"`
+	FieldId  string            `json:"fieldId"`
+}
+
+// JiraDateTimeInput defines model for JiraDateTimeInput.
+type JiraDateTimeInput struct {
+	FormattedDateTime string `json:"formattedDateTime"`
+}
+
+// JiraDurationField defines model for JiraDurationField.
+type JiraDurationField struct {
+	OriginalEstimateField string `json:"originalEstimateField"`
+}
+
 // JiraFinding defines model for JiraFinding.
 type JiraFinding struct {
 	Args  []string `json:"args"`
@@ -5811,12 +6524,123 @@ type JiraFinding struct {
 	Group string   `json:"group"`
 }
 
+// JiraGroupInput defines model for JiraGroupInput.
+type JiraGroupInput struct {
+	GroupName string `json:"groupName"`
+}
+
+// JiraIssueFields defines model for JiraIssueFields.
+type JiraIssueFields struct {
+	CascadingSelectFields                   *[]JiraCascadingSelectField          `json:"cascadingSelectFields,omitempty"`
+	ClearableNumberFields                   *[]JiraNumberField                   `json:"clearableNumberFields,omitempty"`
+	ColorFields                             *[]JiraColorField                    `json:"colorFields,omitempty"`
+	DatePickerFields                        *[]JiraDateField                     `json:"datePickerFields,omitempty"`
+	DateTimePickerFields                    *[]JiraDateTimeField                 `json:"dateTimePickerFields,omitempty"`
+	IssueType                               *JiraIssueTypeField                  `json:"issueType,omitempty"`
+	LabelsFields                            *[]JiraLabelsField                   `json:"labelsFields,omitempty"`
+	MultipleGroupPickerFields               *[]JiraMultipleGroupPickerField      `json:"multipleGroupPickerFields,omitempty"`
+	MultipleSelectClearableUserPickerFields *[]JiraMultipleSelectUserPickerField `json:"multipleSelectClearableUserPickerFields,omitempty"`
+	MultipleSelectFields                    *[]JiraMultipleSelectField           `json:"multipleSelectFields,omitempty"`
+	MultipleVersionPickerFields             *[]JiraMultipleVersionPickerField    `json:"multipleVersionPickerFields,omitempty"`
+	MultiselectComponents                   *JiraMultiSelectComponentField       `json:"multiselectComponents,omitempty"`
+	OriginalEstimateField                   *JiraDurationField                   `json:"originalEstimateField,omitempty"`
+	Priority                                *JiraPriorityField                   `json:"priority,omitempty"`
+	RichTextFields                          *[]JiraRichTextField                 `json:"richTextFields,omitempty"`
+	SingleGroupPickerFields                 *[]JiraSingleGroupPickerField        `json:"singleGroupPickerFields,omitempty"`
+	SingleLineTextFields                    *[]JiraSingleLineTextField           `json:"singleLineTextFields,omitempty"`
+	SingleSelectClearableUserPickerFields   *[]JiraSingleSelectUserPickerField   `json:"singleSelectClearableUserPickerFields,omitempty"`
+	SingleSelectFields                      *[]JiraSingleSelectField             `json:"singleSelectFields,omitempty"`
+	SingleVersionPickerFields               *[]JiraSingleVersionPickerField      `json:"singleVersionPickerFields,omitempty"`
+	Status                                  *JiraStatusInput                     `json:"status,omitempty"`
+	TimeTrackingField                       *JiraTimeTrackingField               `json:"timeTrackingField,omitempty"`
+	UrlFields                               *[]JiraUrlField                      `json:"urlFields,omitempty"`
+}
+
+// JiraIssueTypeField defines model for JiraIssueTypeField.
+type JiraIssueTypeField struct {
+	IssueTypeId string `json:"issueTypeId"`
+}
+
+// JiraLabelPropertiesInputJackson1 defines model for JiraLabelPropertiesInputJackson1.
+type JiraLabelPropertiesInputJackson1 struct {
+	Color *JiraLabelPropertiesInputJackson1Color `json:"color,omitempty"`
+	Name  *string                                `json:"name,omitempty"`
+}
+
+// JiraLabelPropertiesInputJackson1Color defines model for JiraLabelPropertiesInputJackson1.Color.
+type JiraLabelPropertiesInputJackson1Color string
+
+// JiraLabelsField defines model for JiraLabelsField.
+type JiraLabelsField struct {
+	BulkEditMultiSelectFieldOption JiraLabelsFieldBulkEditMultiSelectFieldOption `json:"bulkEditMultiSelectFieldOption"`
+	FieldId                        string                                        `json:"fieldId"`
+	LabelProperties                *[]JiraLabelPropertiesInputJackson1           `json:"labelProperties,omitempty"`
+	Labels                         []JiraLabelsInput                             `json:"labels"`
+}
+
+// JiraLabelsFieldBulkEditMultiSelectFieldOption defines model for JiraLabelsField.BulkEditMultiSelectFieldOption.
+type JiraLabelsFieldBulkEditMultiSelectFieldOption string
+
+// JiraLabelsInput defines model for JiraLabelsInput.
+type JiraLabelsInput struct {
+	Name string `json:"name"`
+}
+
+// JiraMultiSelectComponentField defines model for JiraMultiSelectComponentField.
+type JiraMultiSelectComponentField struct {
+	BulkEditMultiSelectFieldOption JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption `json:"bulkEditMultiSelectFieldOption"`
+	Components                     []JiraComponentField                                        `json:"components"`
+	FieldId                        string                                                      `json:"fieldId"`
+}
+
+// JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption defines model for JiraMultiSelectComponentField.BulkEditMultiSelectFieldOption.
+type JiraMultiSelectComponentFieldBulkEditMultiSelectFieldOption string
+
+// JiraMultipleGroupPickerField defines model for JiraMultipleGroupPickerField.
+type JiraMultipleGroupPickerField struct {
+	FieldId string           `json:"fieldId"`
+	Groups  []JiraGroupInput `json:"groups"`
+}
+
+// JiraMultipleSelectField defines model for JiraMultipleSelectField.
+type JiraMultipleSelectField struct {
+	FieldId string                    `json:"fieldId"`
+	Options []JiraSelectedOptionField `json:"options"`
+}
+
+// JiraMultipleSelectUserPickerField defines model for JiraMultipleSelectUserPickerField.
+type JiraMultipleSelectUserPickerField struct {
+	FieldId string           `json:"fieldId"`
+	Users   *[]JiraUserField `json:"users,omitempty"`
+}
+
+// JiraMultipleVersionPickerField defines model for JiraMultipleVersionPickerField.
+type JiraMultipleVersionPickerField struct {
+	BulkEditMultiSelectFieldOption JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption `json:"bulkEditMultiSelectFieldOption"`
+	FieldId                        string                                                       `json:"fieldId"`
+	Versions                       []JiraVersionField                                           `json:"versions"`
+}
+
+// JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption defines model for JiraMultipleVersionPickerField.BulkEditMultiSelectFieldOption.
+type JiraMultipleVersionPickerFieldBulkEditMultiSelectFieldOption string
+
+// JiraNumberField defines model for JiraNumberField.
+type JiraNumberField struct {
+	FieldId string   `json:"fieldId"`
+	Value   *float64 `json:"value,omitempty"`
+}
+
 // JiraPerson defines model for JiraPerson.
 type JiraPerson struct {
 	Email string `json:"email"`
 	Id    string `json:"id"`
 	Match string `json:"match"`
 	Name  string `json:"name"`
+}
+
+// JiraPriorityField defines model for JiraPriorityField.
+type JiraPriorityField struct {
+	PriorityId string `json:"priorityId"`
 }
 
 // JiraProject defines model for JiraProject.
@@ -5832,6 +6656,17 @@ type JiraProject struct {
 	Reason   string        `json:"reason"`
 }
 
+// JiraRichTextField defines model for JiraRichTextField.
+type JiraRichTextField struct {
+	FieldId  string            `json:"fieldId"`
+	RichText JiraRichTextInput `json:"richText"`
+}
+
+// JiraRichTextInput defines model for JiraRichTextInput.
+type JiraRichTextInput struct {
+	AdfValue *map[string]any `json:"adfValue,omitempty"`
+}
+
 // JiraRun defines model for JiraRun.
 type JiraRun struct {
 	Email    string        `json:"email"`
@@ -5841,6 +6676,41 @@ type JiraRun struct {
 	Projects []JiraProject `json:"projects"`
 	Site     string        `json:"site"`
 	Step     string        `json:"step"`
+}
+
+// JiraSelectedOptionField defines model for JiraSelectedOptionField.
+type JiraSelectedOptionField struct {
+	OptionId *int64 `json:"optionId,omitempty"`
+}
+
+// JiraSingleGroupPickerField defines model for JiraSingleGroupPickerField.
+type JiraSingleGroupPickerField struct {
+	FieldId string         `json:"fieldId"`
+	Group   JiraGroupInput `json:"group"`
+}
+
+// JiraSingleLineTextField defines model for JiraSingleLineTextField.
+type JiraSingleLineTextField struct {
+	FieldId string `json:"fieldId"`
+	Text    string `json:"text"`
+}
+
+// JiraSingleSelectField defines model for JiraSingleSelectField.
+type JiraSingleSelectField struct {
+	FieldId string                  `json:"fieldId"`
+	Option  JiraSelectedOptionField `json:"option"`
+}
+
+// JiraSingleSelectUserPickerField defines model for JiraSingleSelectUserPickerField.
+type JiraSingleSelectUserPickerField struct {
+	FieldId string         `json:"fieldId"`
+	User    *JiraUserField `json:"user,omitempty"`
+}
+
+// JiraSingleVersionPickerField defines model for JiraSingleVersionPickerField.
+type JiraSingleVersionPickerField struct {
+	FieldId string           `json:"fieldId"`
+	Version JiraVersionField `json:"version"`
 }
 
 // JiraStatus defines model for JiraStatus.
@@ -5854,6 +6724,32 @@ type JiraStatus struct {
 
 // JiraStatusStatusCategory defines model for JiraStatus.StatusCategory.
 type JiraStatusStatusCategory string
+
+// JiraStatusInput defines model for JiraStatusInput.
+type JiraStatusInput struct {
+	StatusId string `json:"statusId"`
+}
+
+// JiraTimeTrackingField defines model for JiraTimeTrackingField.
+type JiraTimeTrackingField struct {
+	TimeRemaining string `json:"timeRemaining"`
+}
+
+// JiraUrlField defines model for JiraUrlField.
+type JiraUrlField struct {
+	FieldId string `json:"fieldId"`
+	Url     string `json:"url"`
+}
+
+// JiraUserField defines model for JiraUserField.
+type JiraUserField struct {
+	AccountId string `json:"accountId"`
+}
+
+// JiraVersionField defines model for JiraVersionField.
+type JiraVersionField struct {
+	VersionId *string `json:"versionId,omitempty"`
+}
 
 // JiraWorkflow defines model for JiraWorkflow.
 type JiraWorkflow struct {
@@ -6513,6 +7409,15 @@ type PageOfStatuses struct {
 	StartAt    *int64        `json:"startAt,omitempty"`
 	Total      *int64        `json:"total,omitempty"`
 	Values     *[]JiraStatus `json:"values,omitempty"`
+}
+
+// PageOfWorklogs defines model for PageOfWorklogs.
+type PageOfWorklogs struct {
+	MaxResults           *int32         `json:"maxResults,omitempty"`
+	StartAt              *int32         `json:"startAt,omitempty"`
+	Total                *int32         `json:"total,omitempty"`
+	Worklogs             *[]Worklog     `json:"worklogs,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // PagedListUserDetailsApplicationUser defines model for PagedListUserDetailsApplicationUser.
@@ -7403,6 +8308,13 @@ type SimplifiedHierarchyLevel struct {
 	ProjectConfigurationId *int64              `json:"projectConfigurationId,omitempty"`
 }
 
+// SimplifiedIssueTransition defines model for SimplifiedIssueTransition.
+type SimplifiedIssueTransition struct {
+	To             *IssueTransitionStatus `json:"to,omitempty"`
+	TransitionId   *int32                 `json:"transitionId,omitempty"`
+	TransitionName *string                `json:"transitionName,omitempty"`
+}
+
 // SiteWebhook defines model for SiteWebhook.
 type SiteWebhook struct {
 	Active  bool      `json:"active"`
@@ -7939,6 +8851,11 @@ type StatusUpdateRequest struct {
 // StringList defines model for StringList.
 type StringList = map[string]any
 
+// SubmittedBulkOperation defines model for SubmittedBulkOperation.
+type SubmittedBulkOperation struct {
+	TaskId *string `json:"taskId,omitempty"`
+}
+
 // TaskProgressBeanObject defines model for TaskProgressBeanObject.
 type TaskProgressBeanObject struct {
 	Description    *string                      `json:"description,omitempty"`
@@ -7958,6 +8875,20 @@ type TaskProgressBeanObject struct {
 
 // TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
 type TaskProgressBeanObjectStatus string
+
+// TimeTrackingConfiguration defines model for TimeTrackingConfiguration.
+type TimeTrackingConfiguration struct {
+	DefaultUnit        TimeTrackingConfigurationDefaultUnit `json:"defaultUnit"`
+	TimeFormat         TimeTrackingConfigurationTimeFormat  `json:"timeFormat"`
+	WorkingDaysPerWeek float64                              `json:"workingDaysPerWeek"`
+	WorkingHoursPerDay float64                              `json:"workingHoursPerDay"`
+}
+
+// TimeTrackingConfigurationDefaultUnit defines model for TimeTrackingConfiguration.DefaultUnit.
+type TimeTrackingConfigurationDefaultUnit string
+
+// TimeTrackingConfigurationTimeFormat defines model for TimeTrackingConfiguration.TimeFormat.
+type TimeTrackingConfigurationTimeFormat string
 
 // TimeTrackingDetails defines model for TimeTrackingDetails.
 type TimeTrackingDetails struct {
@@ -8568,6 +9499,41 @@ type WorkflowUpdateResponse struct {
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
 }
 
+// Worklog defines model for Worklog.
+type Worklog struct {
+	Author               *UserDetails      `json:"author,omitempty"`
+	Comment              any               `json:"comment,omitempty"`
+	Created              *time.Time        `json:"created,omitempty"`
+	Id                   *string           `json:"id,omitempty"`
+	IssueId              *string           `json:"issueId,omitempty"`
+	Properties           *[]EntityProperty `json:"properties,omitempty"`
+	Self                 *string           `json:"self,omitempty"`
+	Started              *time.Time        `json:"started,omitempty"`
+	TimeSpent            *string           `json:"timeSpent,omitempty"`
+	TimeSpentSeconds     *int64            `json:"timeSpentSeconds,omitempty"`
+	UpdateAuthor         *UserDetails      `json:"updateAuthor,omitempty"`
+	Updated              *time.Time        `json:"updated,omitempty"`
+	Visibility           *Visibility       `json:"visibility,omitempty"`
+	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// WorklogCompositeKey defines model for WorklogCompositeKey.
+type WorklogCompositeKey struct {
+	IssueId   *int64 `json:"issueId,omitempty"`
+	WorklogId *int64 `json:"worklogId,omitempty"`
+}
+
+// WorklogIdsRequestBean defines model for WorklogIdsRequestBean.
+type WorklogIdsRequestBean struct {
+	Ids []int64 `json:"ids"`
+}
+
+// WorklogKeyResult defines model for WorklogKeyResult.
+type WorklogKeyResult struct {
+	IssueId   *int64 `json:"issueId,omitempty"`
+	WorklogId *int64 `json:"worklogId,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -8739,6 +9705,21 @@ type GetAttachmentThumbnailParams struct {
 	FallbackToDefault *bool  `form:"fallbackToDefault,omitempty" json:"fallbackToDefault,omitempty"`
 	Width             *int32 `form:"width,omitempty" json:"width,omitempty"`
 	Height            *int32 `form:"height,omitempty" json:"height,omitempty"`
+}
+
+// GetBulkEditableFieldsParams defines parameters for GetBulkEditableFields.
+type GetBulkEditableFieldsParams struct {
+	IssueIdsOrKeys string  `form:"issueIdsOrKeys" json:"issueIdsOrKeys"`
+	SearchText     *string `form:"searchText,omitempty" json:"searchText,omitempty"`
+	EndingBefore   *string `form:"endingBefore,omitempty" json:"endingBefore,omitempty"`
+	StartingAfter  *string `form:"startingAfter,omitempty" json:"startingAfter,omitempty"`
+}
+
+// GetAvailableTransitionsParams defines parameters for GetAvailableTransitions.
+type GetAvailableTransitionsParams struct {
+	IssueIdsOrKeys string  `form:"issueIdsOrKeys" json:"issueIdsOrKeys"`
+	EndingBefore   *string `form:"endingBefore,omitempty" json:"endingBefore,omitempty"`
+	StartingAfter  *string `form:"startingAfter,omitempty" json:"startingAfter,omitempty"`
 }
 
 // FindComponentsForProjectsParams defines parameters for FindComponentsForProjects.
@@ -9132,6 +10113,57 @@ type RemoveWatcherParams struct {
 // AddWatcherJSONBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONBody = string
 
+// GetIssueWorklogParams defines parameters for GetIssueWorklog.
+type GetIssueWorklogParams struct {
+	StartAt       *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	StartedAfter  *int64  `form:"startedAfter,omitempty" json:"startedAfter,omitempty"`
+	StartedBefore *int64  `form:"startedBefore,omitempty" json:"startedBefore,omitempty"`
+	Expand        *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// AddWorklogParams defines parameters for AddWorklog.
+type AddWorklogParams struct {
+	NotifyUsers          *bool                           `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *AddWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                         `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	ReduceBy             *string                         `form:"reduceBy,omitempty" json:"reduceBy,omitempty"`
+	Expand               *string                         `form:"expand,omitempty" json:"expand,omitempty"`
+	OverrideEditableFlag *bool                           `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// AddWorklogParamsAdjustEstimate defines parameters for AddWorklog.
+type AddWorklogParamsAdjustEstimate string
+
+// DeleteWorklogParams defines parameters for DeleteWorklog.
+type DeleteWorklogParams struct {
+	NotifyUsers          *bool                              `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *DeleteWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                            `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	IncreaseBy           *string                            `form:"increaseBy,omitempty" json:"increaseBy,omitempty"`
+	OverrideEditableFlag *bool                              `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// DeleteWorklogParamsAdjustEstimate defines parameters for DeleteWorklog.
+type DeleteWorklogParamsAdjustEstimate string
+
+// GetWorklogParams defines parameters for GetWorklog.
+type GetWorklogParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// UpdateWorklogParams defines parameters for UpdateWorklog.
+type UpdateWorklogParams struct {
+	NotifyUsers          *bool                              `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *UpdateWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                            `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	Expand               *string                            `form:"expand,omitempty" json:"expand,omitempty"`
+	OverrideEditableFlag *bool                              `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// UpdateWorklogParamsAdjustEstimate defines parameters for UpdateWorklog.
+type UpdateWorklogParamsAdjustEstimate string
+
 // GetSecurityLevelMembersParams defines parameters for GetSecurityLevelMembers.
 type GetSecurityLevelMembersParams struct {
 	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -9512,6 +10544,22 @@ type SearchWorkflowsParams struct {
 	ProjectId   *int64  `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
+// GetIdsOfWorklogsDeletedSinceParams defines parameters for GetIdsOfWorklogsDeletedSince.
+type GetIdsOfWorklogsDeletedSinceParams struct {
+	Since *int64 `form:"since,omitempty" json:"since,omitempty"`
+}
+
+// GetWorklogsForIdsParams defines parameters for GetWorklogsForIds.
+type GetWorklogsForIdsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetIdsOfWorklogsModifiedSinceParams defines parameters for GetIdsOfWorklogsModifiedSince.
+type GetIdsOfWorklogsModifiedSinceParams struct {
+	Since  *int64  `form:"since,omitempty" json:"since,omitempty"`
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONBody = bool
 
@@ -9789,11 +10837,29 @@ type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 // SwapSprintJSONRequestBody defines body for SwapSprint for application/json ContentType.
 type SwapSprintJSONRequestBody SwapSprintJSONBody
 
+// SubmitBulkDeleteJSONRequestBody defines body for SubmitBulkDelete for application/json ContentType.
+type SubmitBulkDeleteJSONRequestBody = IssueBulkDeletePayload
+
+// SubmitBulkEditJSONRequestBody defines body for SubmitBulkEdit for application/json ContentType.
+type SubmitBulkEditJSONRequestBody = IssueBulkEditPayload
+
+// SubmitBulkTransitionJSONRequestBody defines body for SubmitBulkTransition for application/json ContentType.
+type SubmitBulkTransitionJSONRequestBody = IssueBulkTransitionPayload
+
+// SubmitBulkUnwatchJSONRequestBody defines body for SubmitBulkUnwatch for application/json ContentType.
+type SubmitBulkUnwatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
+
+// SubmitBulkWatchJSONRequestBody defines body for SubmitBulkWatch for application/json ContentType.
+type SubmitBulkWatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
+
 // CreateComponentJSONRequestBody defines body for CreateComponent for application/json ContentType.
 type CreateComponentJSONRequestBody = ProjectComponent
 
 // UpdateComponentJSONRequestBody defines body for UpdateComponent for application/json ContentType.
 type UpdateComponentJSONRequestBody = ProjectComponent
+
+// SetSharedTimeTrackingConfigurationJSONRequestBody defines body for SetSharedTimeTrackingConfiguration for application/json ContentType.
+type SetSharedTimeTrackingConfigurationJSONRequestBody = TimeTrackingConfiguration
 
 // CreateDashboardJSONRequestBody defines body for CreateDashboard for application/json ContentType.
 type CreateDashboardJSONRequestBody = DashboardDetails
@@ -9885,6 +10951,15 @@ type AddUserToGroupJSONRequestBody = UpdateUserToGroupBean
 // CreateIssueJSONRequestBody defines body for CreateIssue for application/json ContentType.
 type CreateIssueJSONRequestBody = IssueUpdateDetails
 
+// CreateIssuesJSONRequestBody defines body for CreateIssues for application/json ContentType.
+type CreateIssuesJSONRequestBody = IssuesUpdateBean
+
+// BulkFetchIssuesJSONRequestBody defines body for BulkFetchIssues for application/json ContentType.
+type BulkFetchIssuesJSONRequestBody = BulkFetchIssueRequestBean
+
+// GetIsWatchingIssueBulkJSONRequestBody defines body for GetIsWatchingIssueBulk for application/json ContentType.
+type GetIsWatchingIssueBulkJSONRequestBody = IssueList
+
 // EditIssueJSONRequestBody defines body for EditIssue for application/json ContentType.
 type EditIssueJSONRequestBody = IssueUpdateDetails
 
@@ -9911,6 +10986,12 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 
 // AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONRequestBody = AddWatcherJSONBody
+
+// AddWorklogJSONRequestBody defines body for AddWorklog for application/json ContentType.
+type AddWorklogJSONRequestBody = Worklog
+
+// UpdateWorklogJSONRequestBody defines body for UpdateWorklog for application/json ContentType.
+type UpdateWorklogJSONRequestBody = Worklog
 
 // LinkIssuesJSONRequestBody defines body for LinkIssues for application/json ContentType.
 type LinkIssuesJSONRequestBody = LinkIssueRequestJsonBean
@@ -10032,6 +11113,9 @@ type CreateWorkflowsJSONRequestBody = WorkflowCreateRequest
 // UpdateWorkflowsJSONRequestBody defines body for UpdateWorkflows for application/json ContentType.
 type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 
+// GetWorklogsForIdsJSONRequestBody defines body for GetWorklogsForIds for application/json ContentType.
+type GetWorklogsForIdsJSONRequestBody = WorklogIdsRequestBean
+
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
@@ -10064,6 +11148,9 @@ type ChangeFieldSettingsJSONRequestBody = FieldSettings
 
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
+
+// CountIssuesByFieldJSONRequestBody defines body for CountIssuesByField for application/json ContentType.
+type CountIssuesByFieldJSONRequestBody = IssueCountsRequest
 
 // ChangeJiraRunJSONRequestBody defines body for ChangeJiraRun for application/json ContentType.
 type ChangeJiraRunJSONRequestBody = JiraAction
@@ -10169,6 +11256,9 @@ type PublishWorkflowDraftJSONRequestBody = WorkflowDraftRevision
 
 // RenameWorkflowJSONRequestBody defines body for RenameWorkflow for application/json ContentType.
 type RenameWorkflowJSONRequestBody = WorkflowName
+
+// GetWorklogsByIssueIdAndWorklogIdJSONRequestBody defines body for GetWorklogsByIssueIdAndWorklogId for application/json ContentType.
+type GetWorklogsByIssueIdAndWorklogIdJSONRequestBody = BulkWorklogKeyRequestBean
 
 // Getter for additional properties for AddGroupBean. Returns the specified
 // element and whether it was found
@@ -11808,6 +12898,38 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "summary")
 	}
 
+	if raw, found := object["timeestimate"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timeestimate)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeestimate': %w", err)
+		}
+		delete(object, "timeestimate")
+	}
+
+	if raw, found := object["timeoriginalestimate"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timeoriginalestimate)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeoriginalestimate': %w", err)
+		}
+		delete(object, "timeoriginalestimate")
+	}
+
+	if raw, found := object["timespent"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timespent)
+		if err != nil {
+			return fmt.Errorf("error reading 'timespent': %w", err)
+		}
+		delete(object, "timespent")
+	}
+
+	if raw, found := object["timetracking"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timetracking)
+		if err != nil {
+			return fmt.Errorf("error reading 'timetracking': %w", err)
+		}
+		delete(object, "timetracking")
+	}
+
 	if raw, found := object["updated"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Updated)
 		if err != nil {
@@ -12003,6 +13125,34 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["summary"], err = runtime.JSONMarshal(a.Summary)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'summary': %w", err)
+		}
+	}
+
+	if a.Timeestimate != nil {
+		object["timeestimate"], err = runtime.JSONMarshal(a.Timeestimate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeestimate': %w", err)
+		}
+	}
+
+	if a.Timeoriginalestimate != nil {
+		object["timeoriginalestimate"], err = runtime.JSONMarshal(a.Timeoriginalestimate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeoriginalestimate': %w", err)
+		}
+	}
+
+	if a.Timespent != nil {
+		object["timespent"], err = runtime.JSONMarshal(a.Timespent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timespent': %w", err)
+		}
+	}
+
+	if a.Timetracking != nil {
+		object["timetracking"], err = runtime.JSONMarshal(a.Timetracking)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timetracking': %w", err)
 		}
 	}
 
@@ -12377,6 +13527,74 @@ func (a IssueUpdateDetails) MarshalJSON() ([]byte, error) {
 		object["update"], err = runtime.JSONMarshal(a.Update)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'update': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for IssuesUpdateBean. Returns the specified
+// element and whether it was found
+func (a IssuesUpdateBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for IssuesUpdateBean
+func (a *IssuesUpdateBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for IssuesUpdateBean to handle AdditionalProperties
+func (a *IssuesUpdateBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["issueUpdates"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueUpdates)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueUpdates': %w", err)
+		}
+		delete(object, "issueUpdates")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for IssuesUpdateBean to handle AdditionalProperties
+func (a IssuesUpdateBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.IssueUpdates != nil {
+		object["issueUpdates"], err = runtime.JSONMarshal(a.IssueUpdates)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issueUpdates': %w", err)
 		}
 	}
 
@@ -12985,6 +14203,119 @@ func (a PageOfCreateMetaIssueTypes) MarshalJSON() ([]byte, error) {
 		object["total"], err = runtime.JSONMarshal(a.Total)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'total': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for PageOfWorklogs. Returns the specified
+// element and whether it was found
+func (a PageOfWorklogs) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PageOfWorklogs
+func (a *PageOfWorklogs) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PageOfWorklogs to handle AdditionalProperties
+func (a *PageOfWorklogs) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["maxResults"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MaxResults)
+		if err != nil {
+			return fmt.Errorf("error reading 'maxResults': %w", err)
+		}
+		delete(object, "maxResults")
+	}
+
+	if raw, found := object["startAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StartAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'startAt': %w", err)
+		}
+		delete(object, "startAt")
+	}
+
+	if raw, found := object["total"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Total)
+		if err != nil {
+			return fmt.Errorf("error reading 'total': %w", err)
+		}
+		delete(object, "total")
+	}
+
+	if raw, found := object["worklogs"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Worklogs)
+		if err != nil {
+			return fmt.Errorf("error reading 'worklogs': %w", err)
+		}
+		delete(object, "worklogs")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PageOfWorklogs to handle AdditionalProperties
+func (a PageOfWorklogs) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.MaxResults != nil {
+		object["maxResults"], err = runtime.JSONMarshal(a.MaxResults)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'maxResults': %w", err)
+		}
+	}
+
+	if a.StartAt != nil {
+		object["startAt"], err = runtime.JSONMarshal(a.StartAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'startAt': %w", err)
+		}
+	}
+
+	if a.Total != nil {
+		object["total"], err = runtime.JSONMarshal(a.Total)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'total': %w", err)
+		}
+	}
+
+	if a.Worklogs != nil {
+		object["worklogs"], err = runtime.JSONMarshal(a.Worklogs)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'worklogs': %w", err)
 		}
 	}
 
@@ -17316,6 +18647,252 @@ func (a WorkflowUpdate) MarshalJSON() ([]byte, error) {
 	object["version"], err = runtime.JSONMarshal(a.Version)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'version': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for Worklog. Returns the specified
+// element and whether it was found
+func (a Worklog) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Worklog
+func (a *Worklog) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Worklog to handle AdditionalProperties
+func (a *Worklog) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["author"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Author)
+		if err != nil {
+			return fmt.Errorf("error reading 'author': %w", err)
+		}
+		delete(object, "author")
+	}
+
+	if raw, found := object["comment"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Comment)
+		if err != nil {
+			return fmt.Errorf("error reading 'comment': %w", err)
+		}
+		delete(object, "comment")
+	}
+
+	if raw, found := object["created"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Created)
+		if err != nil {
+			return fmt.Errorf("error reading 'created': %w", err)
+		}
+		delete(object, "created")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["issueId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueId': %w", err)
+		}
+		delete(object, "issueId")
+	}
+
+	if raw, found := object["properties"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Properties)
+		if err != nil {
+			return fmt.Errorf("error reading 'properties': %w", err)
+		}
+		delete(object, "properties")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if raw, found := object["started"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Started)
+		if err != nil {
+			return fmt.Errorf("error reading 'started': %w", err)
+		}
+		delete(object, "started")
+	}
+
+	if raw, found := object["timeSpent"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TimeSpent)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeSpent': %w", err)
+		}
+		delete(object, "timeSpent")
+	}
+
+	if raw, found := object["timeSpentSeconds"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TimeSpentSeconds)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeSpentSeconds': %w", err)
+		}
+		delete(object, "timeSpentSeconds")
+	}
+
+	if raw, found := object["updateAuthor"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.UpdateAuthor)
+		if err != nil {
+			return fmt.Errorf("error reading 'updateAuthor': %w", err)
+		}
+		delete(object, "updateAuthor")
+	}
+
+	if raw, found := object["updated"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Updated)
+		if err != nil {
+			return fmt.Errorf("error reading 'updated': %w", err)
+		}
+		delete(object, "updated")
+	}
+
+	if raw, found := object["visibility"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Visibility)
+		if err != nil {
+			return fmt.Errorf("error reading 'visibility': %w", err)
+		}
+		delete(object, "visibility")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Worklog to handle AdditionalProperties
+func (a Worklog) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Author != nil {
+		object["author"], err = runtime.JSONMarshal(a.Author)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'author': %w", err)
+		}
+	}
+
+	object["comment"], err = runtime.JSONMarshal(a.Comment)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'comment': %w", err)
+	}
+
+	if a.Created != nil {
+		object["created"], err = runtime.JSONMarshal(a.Created)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'created': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.IssueId != nil {
+		object["issueId"], err = runtime.JSONMarshal(a.IssueId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issueId': %w", err)
+		}
+	}
+
+	if a.Properties != nil {
+		object["properties"], err = runtime.JSONMarshal(a.Properties)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'properties': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	if a.Started != nil {
+		object["started"], err = runtime.JSONMarshal(a.Started)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'started': %w", err)
+		}
+	}
+
+	if a.TimeSpent != nil {
+		object["timeSpent"], err = runtime.JSONMarshal(a.TimeSpent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeSpent': %w", err)
+		}
+	}
+
+	if a.TimeSpentSeconds != nil {
+		object["timeSpentSeconds"], err = runtime.JSONMarshal(a.TimeSpentSeconds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeSpentSeconds': %w", err)
+		}
+	}
+
+	if a.UpdateAuthor != nil {
+		object["updateAuthor"], err = runtime.JSONMarshal(a.UpdateAuthor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'updateAuthor': %w", err)
+		}
+	}
+
+	if a.Updated != nil {
+		object["updated"], err = runtime.JSONMarshal(a.Updated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Visibility != nil {
+		object["visibility"], err = runtime.JSONMarshal(a.Visibility)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'visibility': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {

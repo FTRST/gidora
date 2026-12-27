@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
@@ -65,7 +66,15 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	if fields == nil {
 		fields = map[string]string{}
 	}
-	JSON(w, known.Status, api.ErrorCollection{ErrorMessages: &messages, Errors: &fields})
+	detail := api.ErrorCollection{ErrorMessages: &messages, Errors: &fields}
+	switch {
+	case strings.HasPrefix(r.URL.Path, "/rest/api/3/bulk/"):
+		JSON(w, known.Status, api.BulkOperationErrorResponse{Errors: &[]api.ErrorMessage{{Message: &known.Message}}})
+	case r.URL.Path == "/rest/api/3/issue/bulk" && known.Status == 400:
+		JSON(w, 400, api.CreatedIssues{Issues: &[]api.CreatedIssue{}, Errors: &[]api.BulkOperationErrorResult{{Status: new(int32(400)), ElementErrors: &detail}}})
+	default:
+		JSON(w, known.Status, detail)
+	}
 }
 
 // JSON answers with body.

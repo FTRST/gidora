@@ -10,6 +10,7 @@ type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query' | 'view'>
 type Gadget = S['DashboardGadget']
 const modules = new Map([
   ['gidora:created-finished', 'Created and finished'], ['gidora:filter-results', 'Filter results'],
+  ['gidora:field-counts', 'Issues by field'], ['gidora:my-issues', 'My open issues'],
   ['gidora:sprint-burndown', 'Sprint burndown'], ['gidora:text', 'Text'], ['gidora:velocity', 'Velocity'],
 ])
 const bad = (key: string): never => { throw new ApiError(400, '', { [key]: 'Invalid dashboard setting.' }) }
@@ -33,16 +34,23 @@ function present({ state, view }: Any, d: MockDashboard): S['Dashboard'] {
   }
 }
 
-function permissions(state: State, p: S['PermissionDetails']) {
+/** The entries of each dashboard that come back with only their ID, because the owner lost sight of the project. They stay. */
+function hiddenEntries(state: State, list: S['SharePermission'][] | null | undefined, old: MockDashboard[]) {
+  const unknown = (Array.isArray(list) ? list : []).filter((x) => x?.type === 'project-unknown' && x.id != null).map((x) => x.id)
+  return old.map((d) => sharesOf(state, d).filter((s) => unknown.includes(s.id)))
+}
+
+function permissions(state: State, p: S['PermissionDetails'], replaced?: MockDashboard[]) {
   if (!p || (p.editPermissions != null && (!Array.isArray(p.editPermissions) || p.editPermissions.length))) bad('editPermissions')
-  const list = p.sharePermissions ?? []
+  const list = Array.isArray(p.sharePermissions) && replaced ? p.sharePermissions.filter((x) => x?.type !== 'project-unknown' || x.id == null) : p.sharePermissions ?? []
   if (!Array.isArray(list) || list.length > 50) bad('sharePermissions')
   if (list.some((x) => x?.role && x.role.id == null)) bad('sharePermissions')
   const entries = list.map((x) => resolve(state, {
     type: x?.type as S['SharePermissionInputBean']['type'], projectId: x?.project?.id,
     projectRoleId: x?.role?.id == null ? undefined : String(x.role.id), groupId: x?.group?.groupId ?? undefined, groupname: x?.group?.name,
   }))
-  if (entries.length > 1 && entries.some(everyone)) bad('sharePermissions')
+  const kept = Math.max(0, ...hiddenEntries(state, p.sharePermissions, replaced ?? []).map((x) => x.length))
+  if (entries.length + kept > 1 && entries.some(everyone) || entries.length + kept > 50) bad('sharePermissions')
   return entries
 }
 
@@ -61,7 +69,7 @@ function save(c: Context<'createDashboard' | 'copyDashboard' | 'updateDashboard'
   const name = body.name.trim()
   const description = body.description ?? (mode === 'copy' ? source?.description : '') ?? ''
   if (typeof description !== 'string' || [...description].length > 10000) bad('description')
-  const shares = permissions(state, body)
+  const shares = permissions(state, body, mode === 'edit' ? [source!] : [])
   if (mode === 'copy' && shares.length) bad('sharePermissions')
   const existing = mode === 'edit' ? source : undefined
   checkNames(state, state.me, [name], existing ? [existing] : [])
@@ -75,8 +83,9 @@ function save(c: Context<'createDashboard' | 'copyDashboard' | 'updateDashboard'
       d.settings.set(id, structuredClone(source.settings.get(g.id)!))
     }
   }
+  const kept = existing ? hiddenEntries(state, body.sharePermissions, [existing])[0]! : []
   Object.assign(d, { name, description })
-  replace(state, d, shares)
+  replace(state, d, [...kept, ...shares])
   if (!existing) state.dashboards.push(d)
   return present(c, d)
 }
@@ -97,11 +106,14 @@ function bulk({ state, body }: Context<'bulkEditDashboards'>): S['BulkEditSharea
     for (const d of list) d.owner = next.newOwner
   } else {
     if (!['changePermission', 'addPermission', 'removePermission'].includes(action) || next || !p?.sharePermissions) return bad('permissionDetails')
-    const grants = permissions(state, p)
-    const updates = list.map((d) => {
+    const replaced = action === 'changePermission' ? list : undefined
+    const grants = permissions(state, p, replaced)
+    const kept = hiddenEntries(state, p.sharePermissions, replaced ?? [])
+    const updates = list.map((d, i) => {
       const current = sharesOf(state, d)
       if (action === 'removePermission') return current.filter((x) => !grants.some((g) => same(g, x)))
-      if (action === 'changePermission' || grants.some(everyone)) return grants
+      if (action === 'changePermission') return [...kept[i]!, ...grants]
+      if (grants.some(everyone)) return grants
       const all = [...current, ...grants].filter((x, i, a) => i === a.findIndex((y) => same(x, y)))
       if (all.length > 50 || all.length > 1 && all.some(everyone)) bad('sharePermissions')
       return all
@@ -209,6 +221,16 @@ export const dashboardHandlers = {
     return undefined
   },
   setDashboardFavourite: (c) => { find(c).stars.add(c.state.me); return undefined },
+  getHomePage: ({ state }) => {
+    const d = state.dashboards.find((x) => x.id === state.homes.get(state.me))
+    return d && seesFilter(state, d) ? { dashboardId: d.id } : {}
+  },
+  setHomeDashboard: (c) => { c.state.homes.set(c.state.me, find(c).id); return undefined },
+  deleteHomeDashboard: (c) => {
+    const { id } = find(c)
+    if (c.state.homes.get(c.state.me) === id) c.state.homes.delete(c.state.me)
+    return undefined
+  },
   deleteDashboardFavourite: (c) => { find(c).stars.delete(c.state.me); return undefined },
   bulkEditDashboards: bulk,
   getAllAvailableDashboardGadgets: () => ({ gadgets: [...modules].map(([moduleKey, title]) => ({ moduleKey, title })) }),

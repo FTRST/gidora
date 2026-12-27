@@ -7,9 +7,9 @@ import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { useReaders } from './readers'
 
-// Chooses who can read a comment. Undefined is everyone who can see the issue.
+// Chooses who can read a comment or a work entry. Undefined is everyone who can see the issue.
 type Visibility = Schemas['Visibility']
-const props = defineProps<{ issue: string; before?: Visibility; error?: string }>()
+const props = defineProps<{ issue: string; before?: Visibility; error?: string; work?: boolean }>()
 const model = defineModel<Visibility | undefined>({ required: true })
 const { t } = useI18n()
 const { choice } = useReaders()
@@ -30,7 +30,7 @@ const chosen = computed({
   get: () => id(model.value),
   set: (value) => (model.value = choices.value.find((v) => id(v) === value)),
 })
-const hint = computed(() => (model.value ? t('comment.limitHint') : props.before ? t('comment.openHint') : undefined))
+const hint = computed(() => (model.value ? t(props.work ? 'work.limitHint' : 'comment.limitHint') : props.before ? t(props.work ? 'work.openHint' : 'comment.openHint') : undefined))
 
 async function load() {
   failed.value = false
@@ -47,7 +47,7 @@ onMounted(load)
 
 <template>
   <div data-readers>
-    <FormField :label="t('comment.readers')" :hint="hint" :error="error"><SelectInput v-model="chosen" :options="options" /></FormField>
+    <FormField :label="t(work ? 'work.readers' : 'comment.readers')" :hint="hint" :error="error"><SelectInput v-model="chosen" :options="options" /></FormField>
     <div role="alert">
       <div v-if="failed" class="mb-4 flex flex-wrap items-center gap-4">
         <p class="min-w-0 grow">{{ t('issue.choicesFailed') }}</p>

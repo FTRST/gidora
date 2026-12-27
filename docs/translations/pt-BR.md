@@ -13,6 +13,8 @@
 | Epic | Épico | An issue that others are in. |
 | Sub-task | Subtarefa | Its parent is the item pai. |
 | Board | Quadro | For the Kanban view. Keep Backlog for the queue. |
+| Dashboard | Painel | Keep distinct from Quadro, the board. |
+| Gadget | Gadget | One part of a dashboard. |
 | API token | Token de API | Use tokens de API in the plural. |
 
 Use você with third-person verbs. Prefer quem or pessoa for an unknown person.

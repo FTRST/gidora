@@ -37,6 +37,8 @@ const dashboard = dashboards + '/51000'
 const properties = dashboard + '/items/51001/properties'
 const details = { name: 'Team', sharePermissions: [], editPermissions: [] }
 const issue = '/rest/api/3/issue/DEMO-1'
+const work = issue + '/worklog'
+const tracking = '/rest/api/3/configuration/timetracking/options'
 const remote = issue + '/remotelink'
 const webLink = { globalId: 'doc', object: { title: 'Guide', url: 'https://example.org' } }
 const board = '/rest/agile/1.0/board/1'
@@ -56,7 +58,20 @@ const sprint = '/rest/agile/1.0/sprint/60000'
 const ownSprint = '/rest/gidora/1/sprint/60000'
 const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
+const selected = { selectedIssueIdsOrKeys: ['DEMO-1'] }
+const bulk = '/rest/api/3/bulk/issues/'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getSharedTimeTrackingConfiguration: [tracking],
+  setSharedTimeTrackingConfiguration: [tracking, { workingHoursPerDay: 8, workingDaysPerWeek: 5, defaultUnit: 'minute', timeFormat: 'pretty' }],
+  getIssueWorklog: [work],
+  addWorklog: [work, { timeSpent: '1h' }],
+  getWorklog: [work],
+  deleteWorklog: [work],
+  updateWorklog: [work, { timeSpent: '2h' }],
+  getIdsOfWorklogsDeletedSince: ['/rest/api/3/worklog/deleted?since=0'],
+  getIdsOfWorklogsModifiedSince: ['/rest/api/3/worklog/updated?since=0'],
+  getWorklogsForIds: ['/rest/api/3/worklog/list', { ids: [1] }],
+  getWorklogsByIssueIdAndWorklogId: ['/rest/internal/api/latest/worklog/bulk', { requests: [{ issueId: 20000, worklogId: 1 }] }],
   getScreens: ['/rest/gidora/1/screens'],
   getHierarchy: ['/rest/api/3/project/10000/hierarchy'],
   getEpics: [`${board}/epic`],
@@ -87,6 +102,20 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
   getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
   getAutomationRules: ['/rest/gidora/1/project/DEMO/rule'],
+  getBulkJobs: ['/rest/gidora/1/bulk'],
+  submitBulkWatch: [bulk + 'watch', selected],
+  submitBulkUnwatch: [bulk + 'unwatch', selected],
+  submitBulkDelete: [bulk + 'delete', selected],
+  submitBulkEdit: [bulk + 'fields', { ...selected, selectedActions: ['priority'], editedFieldsInput: { priority: { priorityId: '1' } } }],
+  submitBulkTransition: [bulk + 'transition', { bulkTransitionInputs: [{ ...selected, transitionId: '2' }] }],
+  getBulkEditableFields: [bulk + 'fields?issueIdsOrKeys=DEMO-1'],
+  getAvailableTransitions: [bulk + 'transition?issueIdsOrKeys=DEMO-1'],
+  getBulkOperationProgress: ['/rest/api/3/bulk/queue/60000'],
+  getTask: ['/rest/api/3/task/60000'],
+  cancelTask: ['/rest/api/3/task/60000/cancel'],
+  bulkFetchIssues: ['/rest/api/3/issue/bulkfetch', { issueIdsOrKeys: ['DEMO-1'] }],
+  getIsWatchingIssueBulk: ['/rest/api/3/issue/watching', { issueIds: ['20000'] }],
+  createIssues: ['/rest/api/3/issue/bulk', { issueUpdates: [{ fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'One' } }] }],
   getAutomationFields: ['/rest/gidora/1/project/DEMO/rule-fields'],
   createAutomationRule: ['/rest/gidora/1/project/DEMO/rule', { name: 'Label', event: 'moved', jql: 'project = DEMO', actions: [{ ruleKey: 'system:update-field', parameters: { field: 'labels', mode: 'append', value: 'moved' } }] }],
   getAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1'],
@@ -188,6 +217,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   bulkEditDashboards: [dashboards + '/bulk/edit', { action: 'changePermission', entityIds: [51000], permissionDetails: { sharePermissions: [], editPermissions: [] } }],
   setDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
   deleteDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
+  getHomePage: ['/rest/gidora/1/home'],
+  setHomeDashboard: ['/rest/gidora/1/dashboard/51000/home'],
+  deleteHomeDashboard: ['/rest/gidora/1/dashboard/51000/home'],
+  countIssuesByField: ['/rest/gidora/1/issue-counts', { filterId: '50000', field: 'status' }],
   getAllAvailableDashboardGadgets: [dashboards + '/gadgets'],
   getAllGadgets: [dashboard + '/gadget'],
   addGadget: [dashboard + '/gadget', { moduleKey: 'gidora:text' }],
@@ -380,7 +413,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/21'],
+  deletePermissionSchemeEntity: [scheme + '/permission/26'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
@@ -456,6 +489,7 @@ describe('the contract', () => {
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
+    if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
     if (id === 'removeVote') await call('POST', ...examples.addVote)
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
@@ -475,6 +509,7 @@ describe('the contract', () => {
         examples[id][0] = '/rest/api/3/issuetypescheme/1/issuetype/' + body.id
       }
     }
+    if (id === 'getWorklog' || id === 'deleteWorklog' || id === 'updateWorklog') examples[id][0] = work + '/' + (await call('POST', ...examples.addWorklog)).body.id
     if (id === 'deleteIssueTypeScheme') examples[id][0] = '/rest/api/3/issuetypescheme/' + (await call('POST', ...examples.createIssueTypeScheme)).body.issueTypeSchemeId
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
@@ -511,7 +546,7 @@ describe('the contract', () => {
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
-    if (/\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
+    if (id !== 'createVersion' && /\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
     if (id === 'mergeVersions') await call('POST', '/rest/api/3/version', { project: 'DEMO', name: '3.0' })
     if (path.includes('remotelink/{linkId}') || id === 'deleteRemoteIssueLinkByGlobalId') await call('POST', remote, webLink)
     else if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
@@ -548,6 +583,7 @@ describe('the contract', () => {
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
+      if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -691,7 +727,7 @@ describe('the mock server', () => {
       { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
       { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
     ] })
-    expect(saved.body.permissions).toHaveLength(22)
+    expect(saved.body.permissions).toHaveLength(27)
     expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
 
     await signIn('mei@example.com')
@@ -1751,7 +1787,7 @@ describe('versions', () => {
     await signIn('mei')
     expect((await call('GET', `${api}/version/${id}`)).body).toMatchObject({ name: '1.0', startDate: '2027-01-04', overdue: false })
     expect((await call('PUT', `${api}/version/${id}`, { name: 'Mine' })).status).toBe(403)
-    expect((await call('PUT', `${api}/version/${id}/removeAndSwap`, {})).status).toBe(403)
+    expect((await call('POST', `${api}/version/${id}/removeAndSwap`, {})).status).toBe(403)
   })
 
   it('keeps an order', async () => {
@@ -1834,6 +1870,31 @@ it('keeps copied dashboard settings private and independent', async () => {
   expect((await call('GET', config)).status).toBe(404)
 })
 
+it('counts issues by the values of a field', async () => {
+  const counts = async (body: object) => (await call('POST', '/rest/gidora/1/issue-counts', body)).body
+  expect(await counts({ jql: 'project = LANG ORDER BY key', field: 'priority', maxValues: 1 })).toEqual({
+    total: 4, jql: 'project = LANG', values: [{ name: 'Medium', count: 2, jql: 'priority = "3"' }], others: { count: 2, values: 2 },
+  })
+  const labels = await counts({ jql: 'project = DEMO', field: 'labels' })
+  expect(labels.values[0]).toEqual({ name: 'checkout', count: 2, jql: 'labels = "checkout"' })
+  expect(labels.empty).toEqual({ count: 3, jql: 'labels IS EMPTY' })
+  expect((await call('POST', '/rest/gidora/1/issue-counts', { field: 'summary' })).body.errors).toHaveProperty('field')
+  expect((await call('POST', '/rest/gidora/1/issue-counts', { filterId: '99', field: 'status' })).status).toBe(404)
+})
+
+it('keeps the home page only while its dashboard can be seen', async () => {
+  const home = '/rest/gidora/1/home'
+  expect((await call('PUT', dashboard, { ...details, sharePermissions: [{ type: 'loggedin' }] })).status).toBe(200)
+  await call('POST', ...examples.signIn)
+  expect((await call('PUT', '/rest/gidora/1/dashboard/51000/home')).status).toBe(204)
+  expect((await call('GET', home)).body).toEqual({ dashboardId: '51000' })
+  await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+  expect((await call('GET', home)).body).toEqual({})
+  await call('PUT', dashboard, details)
+  await call('POST', ...examples.signIn)
+  expect((await call('GET', home)).body).toEqual({})
+})
+
 it('counts one vote per person in searches', async () => {
   expect((await call('POST', ...examples.addVote)).status).toBe(204)
   expect((await call('POST', ...examples.addVote)).status).toBe(400)
@@ -1842,4 +1903,18 @@ it('counts one vote per person in searches', async () => {
   expect(body.issues[0].fields.votes).toMatchObject({ votes: 1, hasVoted: true })
   expect((await call('DELETE', ...examples.removeVote)).status).toBe(204)
   expect((await call('DELETE', ...examples.removeVote)).status).toBe(404)
+})
+
+it('limits work lists, totals, sync and search to the reader', async () => {
+  const visibility = { type: 'role', value: 'Administrator' }
+  const { body } = await call('POST', work, { timeSpent: '1h 20m', visibility })
+  const entry = work + '/' + body.id
+  expect((await call('PUT', entry, { timeSpent: '1d' })).body.visibility.value).toBe(visibility.value)
+  expect((await call('GET', issue)).body.fields.timespent).toBe(28800)
+  await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+  expect((await call('GET', entry)).status).toBe(404)
+  expect((await call('GET', work)).body.total).toBe(0)
+  expect((await call('GET', issue)).body.fields.timetracking.timeSpentSeconds).toBe(0)
+  expect((await call('GET', '/rest/api/3/worklog/updated?since=0')).body.values).toEqual([])
+  expect((await call('POST', '/rest/api/3/search/jql', { jql: 'timeSpent >= 1m' })).body.issues).toEqual([])
 })

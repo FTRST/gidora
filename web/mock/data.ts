@@ -37,6 +37,13 @@ export interface MockFile {
   created: string
   data: Uint8Array
 }
+export interface MockWork extends Omit<MockComment, 'body'> {
+  body?: Doc
+  editor: string
+  started: string
+  seconds: number
+  deleted?: boolean
+}
 export interface MockComment {
   id: string
   author: string
@@ -66,6 +73,7 @@ export interface MockDevice {
 }
 
 export interface MockNotification {
+  bulkIds?: string[]
   id: string
   recipient: string
   actor: string
@@ -81,6 +89,9 @@ export interface MockNotification {
 export interface MockIssue {
   webLinks?: (components['schemas']['RemoteIssueLinkRequest'] & { id: number; self: string })[]
   /** The IDs of its components. */
+  work?: MockWork[]
+  original?: number
+  remaining?: number
   components: string[]
   /** The IDs of the versions that it affects. */
   versions: string[]
@@ -221,8 +232,9 @@ const linkTypes = (): MockLinkType[] => [
   { id: '4', name: 'Causes', inward: 'is caused by', outward: 'causes' },
 ]
 const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'LINK_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
+  'WORK_ON_ISSUES', 'EDIT_OWN_WORKLOGS', 'DELETE_OWN_WORKLOGS',
   'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS']
-export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS', 'SET_ISSUE_SECURITY']
+export const projectPermissions = [...member, 'EDIT_ALL_WORKLOGS', 'DELETE_ALL_WORKLOGS', 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS', 'SET_ISSUE_SECURITY']
 function initialRoles() {
   return [
     { id: 1, name: 'Administrator', admin: true, default: false },
@@ -413,6 +425,7 @@ export function seed() {
     signedIn: true,
     tokens,
     nextId: 60000,
+    bulkJobs: [] as { owner: string; job: components['schemas']['BulkJob']; created: number; processed: string[] }[],
     users,
     projects,
     issues,
@@ -422,6 +435,8 @@ export function seed() {
       gadgets: [{ id: 51001, moduleKey: 'gidora:text', color: 'blue', title: 'Text', position: { column: 0, row: 0 } }],
       settings: new Map([[51001, new Map([['config', { text: 'Notes' }]])]]),
     }] as MockDashboard[],
+    /** The dashboard that each person chose for their home page. */
+    homes: new Map<string, string>(),
     /** Whose new filters are shared with everyone, unless they say otherwise. */
     sharing: new Set<string>(),
     usualColumns: undefined as string[] | undefined,
@@ -453,14 +468,14 @@ export function rolesOf(state: State, project: string, id: string) {
 }
 
 /** Whether someone who sees the issue can see the comment too. */
-export function seesComment(state: State, issue: MockIssue, comment: MockComment, id = state.me) {
+export function seesComment(state: State, issue: MockIssue, comment: Pick<MockComment, 'limit' | 'author'>, id = state.me) {
   const { limit } = comment
   if (!limit || comment.author === id || state.admins.has(id)) return true
   return limit.type === 'role' ? rolesOf(state, issue.projectId, id).some((r) => String(r.id) === limit.value) : groupsOf(state, id).some((g) => g.groupId === limit.value)
 }
 /** What is left of comments for a role or group that goes away. */
 export function closeComments(state: State, type: 'role' | 'group', value: string) {
-  for (const c of state.issues.flatMap((i) => i.comments)) if (c.limit?.type === type && c.limit.value === value) c.limit = { type }
+  for (const c of state.issues.flatMap((i) => [...i.comments, ...(i.work ?? [])])) if (c.limit?.type === type && c.limit.value === value) c.limit = { type }
 }
 
 export function visibleUsers(state: State) {

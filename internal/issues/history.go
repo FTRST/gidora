@@ -92,6 +92,8 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	}
 
 	add("security", before.level, before.levelName, i.level, i.levelName)
+	text("originalEstimate", deref(formatted(before.original)), deref(formatted(i.original)))
+	text("remainingEstimate", deref(formatted(before.remaining)), deref(formatted(i.remaining)))
 	text("summary", before.summary, i.summary)
 	if !sameJSON(before.description, i.description) {
 		changes = append(changes, Change{Field: "description"})

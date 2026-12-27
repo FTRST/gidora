@@ -13,6 +13,8 @@
 | Epic | Epic | Neuter: das Epic. |
 | Sub-task | Unteraufgabe | Its parent is the übergeordneter Vorgang. |
 | Board | Board | Use the familiar Kanban term alongside Backlog. |
+| Dashboard | Dashboard | Neuter. |
+| Gadget | Gadget | One part of a dashboard. Neuter. |
 | API token | API-Token | Use API-Tokens in the plural. |
 
 Use Sie and capitalize Ihr in instructions. Use short infinitives for actions.
