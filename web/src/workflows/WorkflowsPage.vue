@@ -25,6 +25,8 @@ const draft = computed(() => data.value?.drafts.find(d => d.workflowId === curre
 /** What was just done, to say so on the page that opens next. */
 const notice = ref('')
 let next = ''
+/** What another address needs that shows the same data. */
+let ready: Catalog | undefined
 async function go(path: string, message: string) {
   next = message
   await router.push(path)
@@ -37,15 +39,18 @@ async function load() {
   data.value = undefined
   notice.value = next
   next = ''
+  const known = ready
+  ready = undefined
   failed.value = false
   if (!session.administrator) return
   try {
-    const result = await catalog()
+    const result = known ?? await catalog()
     if (mine !== latest) return
     const { id } = route.params
     // Someone else can have published or discarded it.
     if (route.params.draft && result.flows.some(f => f.id === id) && !result.drafts.some(d => d.workflowId === id)) {
       next = 'draft.gone'
+      ready = result
       return void router.replace(`/workflows/${id}`)
     }
     data.value = result
