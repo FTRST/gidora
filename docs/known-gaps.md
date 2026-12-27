@@ -1,7 +1,7 @@
 # Known gaps
 
-What the previews don't do yet. If something here matters to you, add a
-👍 to its issue, or open one. Missing from this list? That is worth
+What the previews don't do yet. The [roadmap](paths/README.md#next) shows what is planned and
+what you can work on. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 
 **Don't use it for sensitive data or expose it to the internet.** There has been
@@ -61,8 +61,8 @@ nothing limits repeated sign-in attempts.
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No sub-tasks or links between issues.
-- No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
+- No [sub-tasks](paths/a6-epics-subtasks.md) or [links between issues](paths/a4-issue-links.md).
+- No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Column counts
   include all visible issues on the board. Changes by other people appear
@@ -131,12 +131,13 @@ in English.
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and
   [the decisions](compat/decisions.md) say where they differ.
-  [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
+  [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
 - [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
-  Jira's own operations for webhooks are missing.
-- No [apps](https://github.com/occupysaas/gidora/issues/40).
+  Jira’s own operations for webhooks are missing.
+- No [apps](paths/README.md#webhooks-and-apps), and no
+  [rules that run by themselves](paths/README.md#automation).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.
