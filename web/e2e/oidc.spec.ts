@@ -145,7 +145,7 @@ test('administrators choose who gets an account and turn passwords off', async (
   await expect(passwords).toHaveAccessibleDescription(/first sign in through your provider/)
   settings.viaProvider = true
   await page.reload()
-  const domains = page.getByLabel('Email domains that get an account')
+  const domains = page.getByLabel('Email domains whose people get an account')
   await expect(domains).toHaveValue('example.com')
   await domains.fill('wrong')
   await page.getByRole('button', { name: 'Save' }).click()
