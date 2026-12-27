@@ -9,7 +9,7 @@ import { useReaders } from './readers'
 
 // Chooses who can read a comment. Undefined is everyone who can see the issue.
 type Visibility = Schemas['Visibility']
-const props = defineProps<{ issue: string; before?: Visibility; error?: string }>()
+const props = defineProps<{ issue: string; before?: Visibility; error?: string; openHint?: string }>()
 const model = defineModel<Visibility | undefined>({ required: true })
 const { t } = useI18n()
 const { choice } = useReaders()
@@ -30,7 +30,7 @@ const chosen = computed({
   get: () => id(model.value),
   set: (value) => (model.value = choices.value.find((v) => id(v) === value)),
 })
-const hint = computed(() => (model.value ? t('comment.limitHint') : props.before ? t('comment.openHint') : undefined))
+const hint = computed(() => (model.value ? t('comment.limitHint') : props.before ? props.openHint ?? t('comment.openHint') : undefined))
 
 async function load() {
   failed.value = false

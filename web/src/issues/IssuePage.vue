@@ -24,6 +24,7 @@ import CustomField from './CustomField.vue'
 import { componentField, componentOptions } from './customFields'
 import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
+import { duration, seconds } from './duration'
 import IssueActivity from './IssueActivity.vue'
 import IssueChildren from './IssueChildren.vue'
 import IssueLinks from './IssueLinks.vue'
@@ -131,6 +132,12 @@ function saveDescription() {
   return store({ description: description.value })
 }
 const saveLabels = () => store({ labels: draft.value.labels!.split(/\s+/).filter(Boolean) })
+const estimates = ['originalEstimate', 'remainingEstimate'] as const
+function saveEstimate(key: typeof estimates[number]) {
+  const value = draft.value[key]
+  if (value && seconds(value) == null) return Promise.resolve(t('work.invalid'))
+  return store({ timetracking: { [key]: value || null } })
+}
 const saveDueDate = () => store({ duedate: draft.value.duedate || null })
 
 /** Opens a list with the current choice, then fetches the others. */
@@ -288,6 +295,15 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <span v-else class="text-muted">{{ t('issue.none') }}</span>
           <template #editor><CustomControl :model-value="components" :field="componentField(metadata?.components ?? [])" :members="[]" @update:model-value="components = $event as Option[]" /></template>
         </InlineEdit>
+        <div v-else-if="f.key === 'timetracking'" class="grid min-w-0 gap-2">
+          <InlineEdit v-for="key in estimates" :key="key" :label="t(key === 'originalEstimate' ? 'work.originalEstimate' : 'work.remainingEstimate')" :hint="t('work.hint')"
+            :save="f.edit && canEdit ? () => saveEstimate(key) : undefined" @start="draft[key] = fields.timetracking?.[key] ?? ''">
+            <bdi>{{ duration(fields.timetracking?.[key === 'originalEstimate' ? 'originalEstimateSeconds' : 'remainingEstimateSeconds']) || t('issue.none') }}</bdi>
+            <template #editor><TextInput v-model="draft[key]" dir="ltr" /></template>
+          </InlineEdit>
+          <p class="text-sm text-muted">{{ t('work.timeSpent') }}</p>
+          <bdi>{{ duration(fields.timetracking?.timeSpentSeconds ?? 0) }}</bdi>
+        </div>
         <InlineEdit v-else-if="f.key === 'duedate'" :label="t('issue.dueDate') + (f.required ? ' *' : '')" :save="f.edit && canEdit ? saveDueDate : undefined" @start="draft.duedate = fields.duedate ?? ''">
           <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>
           <span v-else class="text-muted">{{ t('issue.none') }}</span>

@@ -2405,6 +2405,69 @@
         "x-gidora-item": "A7"
       }
     },
+    "/rest/api/3/configuration/timetracking/options": {
+      "get": {
+        "operationId": "getSharedTimeTrackingConfiguration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeTrackingConfiguration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSharedTimeTrackingConfiguration)",
+        "x-gidora-item": "A9"
+      },
+      "put": {
+        "operationId": "setSharedTimeTrackingConfiguration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeTrackingConfiguration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeTrackingConfiguration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setSharedTimeTrackingConfiguration)",
+        "x-gidora-item": "A9"
+      }
+    },
     "/rest/api/3/customFieldOption/{id}": {
       "get": {
         "operationId": "getCustomFieldOption",
@@ -8423,6 +8486,415 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/api/3/issue/{issueIdOrKey}/worklog": {
+      "get": {
+        "operationId": "getIssueWorklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 5000,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startedAfter",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startedBefore",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfWorklogs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueWorklog)",
+        "x-gidora-item": "A9"
+      },
+      "post": {
+        "operationId": "addWorklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "notifyUsers",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustEstimate",
+            "schema": {
+              "default": "auto",
+              "enum": [
+                "new",
+                "leave",
+                "manual",
+                "auto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newEstimate",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reduceBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overrideEditableFlag",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Worklog"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worklog"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addWorklog)",
+        "x-gidora-item": "A9"
+      }
+    },
+    "/rest/api/3/issue/{issueIdOrKey}/worklog/{id}": {
+      "delete": {
+        "operationId": "deleteWorklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "notifyUsers",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustEstimate",
+            "schema": {
+              "default": "auto",
+              "enum": [
+                "new",
+                "leave",
+                "manual",
+                "auto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newEstimate",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "increaseBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overrideEditableFlag",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWorklog)",
+        "x-gidora-item": "A9"
+      },
+      "get": {
+        "operationId": "getWorklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worklog"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorklog)",
+        "x-gidora-item": "A9"
+      },
+      "put": {
+        "operationId": "updateWorklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "notifyUsers",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjustEstimate",
+            "schema": {
+              "default": "auto",
+              "enum": [
+                "new",
+                "leave",
+                "manual",
+                "auto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newEstimate",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overrideEditableFlag",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Worklog"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worklog"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorklog)",
+        "x-gidora-item": "A9"
+      }
+    },
     "/rest/api/3/issueLink": {
       "post": {
         "operationId": "linkIssues",
@@ -13968,6 +14440,128 @@
         "x-gidora-item": "S2"
       }
     },
+    "/rest/api/3/worklog/deleted": {
+      "get": {
+        "operationId": "getIdsOfWorklogsDeletedSince",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedWorklogs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIdsOfWorklogsDeletedSince)",
+        "x-gidora-item": "A9"
+      }
+    },
+    "/rest/api/3/worklog/list": {
+      "post": {
+        "operationId": "getWorklogsForIds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorklogIdsRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Worklog"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorklogsForIds)",
+        "x-gidora-item": "A9"
+      }
+    },
+    "/rest/api/3/worklog/updated": {
+      "get": {
+        "operationId": "getIdsOfWorklogsModifiedSince",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedWorklogs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIdsOfWorklogsModifiedSince)",
+        "x-gidora-item": "A9"
+      }
+    },
     "/rest/gidora/1/auto-watch": {
       "get": {
         "operationId": "getAutoWatch",
@@ -18704,6 +19298,45 @@
         "x-gidora-item": "S6"
       }
     },
+    "/rest/internal/api/latest/worklog/bulk": {
+      "post": {
+        "operationId": "getWorklogsByIssueIdAndWorklogId",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkWorklogKeyRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkWorklogKeyResponseBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorklogsByIssueIdAndWorklogId)",
+        "x-gidora-item": "A9"
+      }
+    },
     "/rest/software/1.0/board/{boardId}/backlog": {
       "get": {
         "operationId": "getIssuesForBacklogJSIS",
@@ -20246,6 +20879,30 @@
         ],
         "type": "object"
       },
+      "BulkWorklogKeyRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/WorklogCompositeKey"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BulkWorklogKeyResponseBean": {
+        "additionalProperties": false,
+        "properties": {
+          "worklogs": {
+            "items": {
+              "$ref": "#/components/schemas/WorklogKeyResult"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ChangeDetails": {
         "additionalProperties": false,
         "properties": {
@@ -20292,6 +20949,65 @@
         ],
         "type": "object",
         "writeOnly": true
+      },
+      "ChangedWorklog": {
+        "additionalProperties": false,
+        "properties": {
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/EntityProperty"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "updatedTime": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "worklogId": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ChangedWorklogs": {
+        "additionalProperties": false,
+        "properties": {
+          "lastPage": {
+            "type": "boolean"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "since": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "until": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedWorklog"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "Changelog": {
         "additionalProperties": false,
@@ -23105,6 +23821,21 @@
                 "$ref": "#/components/schemas/User"
               }
             ]
+          },
+          "timeoriginalestimate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timeestimate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timespent": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timetracking": {
+            "$ref": "#/components/schemas/TimeTrackingDetails"
           },
           "votes": {
             "$ref": "#/components/schemas/Votes"
@@ -27039,6 +27770,34 @@
             "items": {
               "$ref": "#/components/schemas/JiraStatus"
             },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageOfWorklogs": {
+        "additionalProperties": true,
+        "properties": {
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "startAt": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "worklogs": {
+            "items": {
+              "$ref": "#/components/schemas/Worklog"
+            },
+            "readOnly": true,
             "type": "array"
           }
         },
@@ -31509,6 +32268,43 @@
         ],
         "type": "object"
       },
+      "TimeTrackingConfiguration": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultUnit": {
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "week"
+            ],
+            "type": "string"
+          },
+          "timeFormat": {
+            "enum": [
+              "pretty",
+              "days",
+              "hours"
+            ],
+            "type": "string"
+          },
+          "workingDaysPerWeek": {
+            "format": "double",
+            "type": "number"
+          },
+          "workingHoursPerDay": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "defaultUnit",
+          "timeFormat",
+          "workingDaysPerWeek",
+          "workingHoursPerDay"
+        ],
+        "type": "object"
+      },
       "TimeTrackingDetails": {
         "additionalProperties": false,
         "properties": {
@@ -32458,6 +33254,9 @@
           "comment_created",
           "comment_updated",
           "comment_deleted",
+          "worklog_created",
+          "worklog_updated",
+          "worklog_deleted",
           "attachment_created",
           "attachment_deleted",
           "sprint_created",
@@ -33197,6 +33996,121 @@
             },
             "type": "array",
             "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "Worklog": {
+        "additionalProperties": true,
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "comment": {},
+          "created": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/EntityProperty"
+            },
+            "type": "array"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "started": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "timeSpent": {
+            "type": "string"
+          },
+          "timeSpentSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updateAuthor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "updated": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "visibility": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorklogCompositeKey": {
+        "additionalProperties": false,
+        "properties": {
+          "issueId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "worklogId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "WorklogIdsRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "WorklogKeyResult": {
+        "additionalProperties": false,
+        "properties": {
+          "issueId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "worklogId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"

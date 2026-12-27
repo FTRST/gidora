@@ -37,6 +37,8 @@ const dashboard = dashboards + '/51000'
 const properties = dashboard + '/items/51001/properties'
 const details = { name: 'Team', sharePermissions: [], editPermissions: [] }
 const issue = '/rest/api/3/issue/DEMO-1'
+const work = issue + '/worklog'
+const tracking = '/rest/api/3/configuration/timetracking/options'
 const remote = issue + '/remotelink'
 const webLink = { globalId: 'doc', object: { title: 'Guide', url: 'https://example.org' } }
 const board = '/rest/agile/1.0/board/1'
@@ -57,6 +59,17 @@ const ownSprint = '/rest/gidora/1/sprint/60000'
 const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getSharedTimeTrackingConfiguration: [tracking],
+  setSharedTimeTrackingConfiguration: [tracking, { workingHoursPerDay: 8, workingDaysPerWeek: 5, defaultUnit: 'minute', timeFormat: 'pretty' }],
+  getIssueWorklog: [work],
+  addWorklog: [work, { timeSpent: '1h' }],
+  getWorklog: [work],
+  deleteWorklog: [work],
+  updateWorklog: [work, { timeSpent: '2h' }],
+  getIdsOfWorklogsDeletedSince: ['/rest/api/3/worklog/deleted?since=0'],
+  getIdsOfWorklogsModifiedSince: ['/rest/api/3/worklog/updated?since=0'],
+  getWorklogsForIds: ['/rest/api/3/worklog/list', { ids: [1] }],
+  getWorklogsByIssueIdAndWorklogId: ['/rest/internal/api/latest/worklog/bulk', { requests: [{ issueId: 20000, worklogId: 1 }] }],
   getScreens: ['/rest/gidora/1/screens'],
   getHierarchy: ['/rest/api/3/project/10000/hierarchy'],
   getEpics: [`${board}/epic`],
@@ -369,7 +382,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/21'],
+  deletePermissionSchemeEntity: [scheme + '/permission/26'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
@@ -461,6 +474,7 @@ describe('the contract', () => {
         examples[id][0] = '/rest/api/3/issuetypescheme/1/issuetype/' + body.id
       }
     }
+    if (id === 'getWorklog' || id === 'deleteWorklog' || id === 'updateWorklog') examples[id][0] = work + '/' + (await call('POST', ...examples.addWorklog)).body.id
     if (id === 'deleteIssueTypeScheme') examples[id][0] = '/rest/api/3/issuetypescheme/' + (await call('POST', ...examples.createIssueTypeScheme)).body.issueTypeSchemeId
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
@@ -675,7 +689,7 @@ describe('the mock server', () => {
       { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
       { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
     ] })
-    expect(saved.body.permissions).toHaveLength(22)
+    expect(saved.body.permissions).toHaveLength(27)
     expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
 
     await signIn('mei@example.com')
@@ -1718,4 +1732,18 @@ it('counts one vote per person in searches', async () => {
   expect(body.issues[0].fields.votes).toMatchObject({ votes: 1, hasVoted: true })
   expect((await call('DELETE', ...examples.removeVote)).status).toBe(204)
   expect((await call('DELETE', ...examples.removeVote)).status).toBe(404)
+})
+
+it('limits work lists, totals, sync and search to the reader', async () => {
+  const visibility = { type: 'role', value: 'Administrator' }
+  const { body } = await call('POST', work, { timeSpent: '1h 20m', visibility })
+  const entry = work + '/' + body.id
+  expect((await call('PUT', entry, { timeSpent: '1d' })).body.visibility.value).toBe(visibility.value)
+  expect((await call('GET', issue)).body.fields.timespent).toBe(28800)
+  await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+  expect((await call('GET', entry)).status).toBe(404)
+  expect((await call('GET', work)).body.total).toBe(0)
+  expect((await call('GET', issue)).body.fields.timetracking.timeSpentSeconds).toBe(0)
+  expect((await call('GET', '/rest/api/3/worklog/updated?since=0')).body.values).toEqual([])
+  expect((await call('POST', '/rest/api/3/search/jql', { jql: 'timeSpent >= 1m' })).body.issues).toEqual([])
 })

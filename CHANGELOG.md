@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Time tracking](docs/designs/a9-time-tracking.md) adds estimates and work entries to issues.
+  You can limit an entry to a role or group and search or sort by time.
+
 - The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
   share a dashboard and make a private copy. The page and reports will follow.
 

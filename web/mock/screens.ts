@@ -6,7 +6,7 @@ import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 
 type S = components['schemas']
-const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'duedate', 'reporter']
+const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'duedate', 'reporter', 'timetracking']
 /** Only moves use these. */
 const forMoves = ['comment', 'resolution']
 export const visibleField = (key: string) => ({ key, create: true, edit: true, page: true, required: false })
@@ -104,7 +104,7 @@ export function checkScreen(state: State, issue: MockIssue, before: MockIssue, i
     if (!required || (!creating && !screenId && !(key in input))) continue
     if (key === 'resolution' && categoryOf(state, issue.statusId).key !== 'done') continue
     if (key === 'reporter' && !state.admins.has(state.me)) continue
-    const v = key === 'comment' ? comment : key === 'assignee' ? issue.assignee : key === 'resolution' && !(key in input) ? before.resolutionId : creating && key.startsWith('customfield_') ? issue.custom?.[key]?.[0] : !screenId || key in input ? input[key] : key === 'priority' ? issue.priorityId
+    const v = key === 'timetracking' ? issue.original ?? issue.remaining : key === 'comment' ? comment : key === 'assignee' ? issue.assignee : key === 'resolution' && !(key in input) ? before.resolutionId : creating && key.startsWith('customfield_') ? issue.custom?.[key]?.[0] : !screenId || key in input ? input[key] : key === 'priority' ? issue.priorityId
       : key.startsWith('customfield_') ? issue.custom?.[key]?.[0] : issue[key as keyof MockIssue]
     if (v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)
       || (typeof v === 'object' && 'type' in v && v.type === 'doc' && !content(v))) {

@@ -1,4 +1,5 @@
 // Turns the mock's plain records into the shapes the API contract describes.
+import { tracking } from './worklogs.ts'
 import { markOf } from './automation.ts'
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
@@ -108,6 +109,7 @@ export function views(state: State, origin: string) {
   const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
     security: securityOf(state, i.projectId)?.levels.filter(l => l.id === i.level).map(l => levelInfo(api, l))[0] ?? null,
+    ...tracking(state, i),
     votes: votes(i),
     watches: watches(i),
     summary: i.summary,

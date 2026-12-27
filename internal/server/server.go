@@ -113,6 +113,7 @@ func New(c Config) (http.Handler, error) {
 	issueList.MoveRoutes(mux)
 	issueList.WatchRoutes(mux)
 	issueList.VoteRoutes(mux)
+	issueList.WorklogRoutes(mux)
 	if c.Webhooks == nil {
 		c.Webhooks = &webhooks.Service{DB: c.DB}
 	}
@@ -146,6 +147,7 @@ func New(c Config) (http.Handler, error) {
 	issueList.LinkRoutes(mux)
 	issueList.WebLinkRoutes(mux)
 	issueParts(mux, map[string]issuePart{
+		"worklog":    {"id", accounts.Require(issueList.GetWorklog)},
 		"comment":    {"id", accounts.Require(commentList.Get)},
 		"remotelink": {"linkId", accounts.Require(issueList.GetWebLinks)},
 	})

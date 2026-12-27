@@ -2,6 +2,8 @@ import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
 import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { seconds } from '../src/issues/duration.ts'
+import { tracking, visibleWork } from './worklogs.ts'
 import { componentIds } from './components.ts'
 import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
@@ -12,7 +14,8 @@ import { parentOf } from './parents.ts'
 type Clause = Schemas['JqlQueryClause']
 type Operand = Schemas['JqlQueryUnitaryOperand']
 
-const people = ['assignee', 'reporter', 'voter', 'watcher']
+const durations = ['originalEstimate', 'remainingEstimate', 'timeSpent']
+const people = ['worklogAuthor', 'assignee', 'reporter', 'voter', 'watcher']
 function personId(state: State, value: string) {
   const visible = new Set(visibleUsers(state).map((u) => u.accountId))
   for (const i of state.issues) {
@@ -107,6 +110,8 @@ export function parse(jql: string, state: State, validate = true, custom = catal
   function field() {
     const raw = literal().toLowerCase()
     const key = ['issuekey', 'issue', 'id'].includes(raw) ? 'key' : raw === 'due' ? 'duedate' : raw === 'statuscategory' ? 'statusCategory' : raw
+    const time = [...durations, 'worklogDate', 'worklogAuthor'].find(k => k.toLowerCase() === raw)
+    if (time) return { name: time }
     if (Object.hasOwn(fields, key)) return { name: key === 'issuetype' ? 'type' : key }
     if (key === 'createddate' || key === 'updateddate') return { name: key.slice(0, -4) }
     if (custom.has(key)) return { name: key }
@@ -141,8 +146,9 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     if (peek() === 'empty' || peek() === 'null') invalid()
     const value = argument()
+    if (durations.includes(field) && seconds(value) == null) invalid()
     if ((f?.kind === 'float' || field === 'votes') && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
-    if ((dated(f) || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
+    if ((dated(f) || ['created', 'updated', 'duedate', 'worklogDate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
       if (value.includes('/') && value.includes('-')) invalid()
       const date = value.replaceAll('/', '-')
       if (!/^\d{4}-\d\d-\d\d( [01]\d:[0-5]\d| 2[0-3]:[0-5]\d)?$/.test(date)) invalid()
@@ -174,7 +180,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'voter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component'].includes(f.name)
+    const nullable = !!kind || ['originalEstimate', 'remainingEstimate', 'worklogDate', 'worklogAuthor', 'priority', 'resolution', 'assignee', 'reporter', 'voter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -221,7 +227,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const op = peek()
     if (negative || !op || !['=', '!=', '~', '!~', '>', '<', '>=', '<='].includes(op)) invalid()
     if (words !== op.includes('~')) invalid()
-    if (/[<>]/.test(op) && kind !== 'float' && !dated(custom.get(f.name)) && !['key', 'votes', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
+    if (/[<>]/.test(op) && kind !== 'float' && !dated(custom.get(f.name)) && !['key', ...durations, 'worklogDate', 'votes', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
@@ -245,7 +251,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     do {
       const f = field()
       const kind = custom.get(f.name)?.kind
-      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || f.name === 'component' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
+      if (f.name === 'worklogAuthor' || f.name === 'worklogDate' || f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || f.name === 'component' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -290,7 +296,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
       return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
-    if ((f || ['voter', 'level', 'parent', 'component'].includes(node.field.name)) && empty) return false
+    if ((f || [...durations, 'worklogDate', 'worklogAuthor', 'voter', 'level', 'parent', 'component'].includes(node.field.name)) && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
       if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
@@ -299,7 +305,8 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choiceIds(state, f, v.value)
-      if (f?.kind === 'datepicker') return instant(v.value, now)!.slice(0, 10)
+      if (durations.includes(node.field.name)) return String(seconds(v.value))
+      if (node.field.name === 'worklogDate' || f?.kind === 'datepicker') return instant(v.value, now)!.slice(0, 10)
       if (f?.kind === 'datetime') return instant(v.value, now)!
       if (!person(node.field.name, f)) return v.value.toLowerCase()
       if (!ids.has(v.value)) ids.set(v.value, personId(state, v.value)!)
@@ -311,8 +318,9 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const search = split(wanted[0]!)
       return !!search.length && search.every(word => words.includes(word)) === ((op === '~') !== negated)
     }
-    const numeric = f?.kind === 'float' || node.field.name === 'votes'
+    const numeric = durations.includes(node.field.name) || f?.kind === 'float' || node.field.name === 'votes'
     if (op === '>' || op === '>=' || op === '<' || op === '<=') {
+      if (node.field.name === 'worklogDate') return actual.some(v => v === wanted[0] ? op.endsWith('=') : op.startsWith('>') === (v > wanted[0]!)) !== negated
       const cmp = numeric ? compareNumbers(actual[0]!, wanted[0]!) :
         (actual[0] ?? '').localeCompare(wanted[0]!, undefined, { numeric: true })
       return (cmp === 0 ? op.endsWith('=') : op.startsWith('>') === (cmp > 0)) !== negated
@@ -375,6 +383,11 @@ const fields = {
   assignee: ((_, i) => [i.assignee ?? 'empty']) as Values,
   reporter: ((_, i) => [i.reporter]) as Values,
   voter: ((state, i) => visibleVoters(state, i).map((u) => u.accountId).sort()) as Values,
+  timeSpent: ((s, i) => [String(tracking(s, i).timespent)]) as Values,
+  originalEstimate: ((_, i) => i.original == null ? [] : [String(i.original)]) as Values,
+  remainingEstimate: ((_, i) => i.remaining == null ? [] : [String(i.remaining)]) as Values,
+  worklogDate: ((s, i) => visibleWork(s, i).map(w => new Date(w.started).toISOString().slice(0, 10))) as Values,
+  worklogAuthor: ((s, i) => visibleWork(s, i).map(w => w.author)) as Values,
   votes: ((state, i) => [String(voterIds(state, i).length)]) as Values,
   watcher: watcherIds,
   attachments: ((_, i) => i.files.map(file => file.id)) as Values,

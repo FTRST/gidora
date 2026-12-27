@@ -26,6 +26,9 @@ func TestNamedPermissions(t *testing.T) {
 			attach := func(c *client) string {
 				return filePath + c.want(200, "POST", filesPath, form("a.txt", "text/plain", "a")).at(0, "id").(string)
 			}
+			const work = `{"timeSpent":"10m"}`
+			addWork := func(c *client) string { return logsPath + "/" + c.want(201, "POST", logsPath, work).at("id").(string) }
+			ownWork, otherWork := addWork(who), addWork(other)
 			ownFile, theirFile := attach(who), attach(other)
 			target := ada.want(200, "GET", one+"/transitions", "").at("transitions", 0, "id").(string)
 			switch role {
@@ -71,6 +74,11 @@ func TestNamedPermissions(t *testing.T) {
 				{"TRANSITION_ISSUES", write, "POST", one + "/transitions", `{"transition":{"id":"` + target + `"}}`, 204},
 				{"SCHEDULE_ISSUES", write, "PUT", "/rest/agile/1.0/issue/rank", `{"issues":["DEMO-1"],"rankAfterIssue":"DEMO-2"}`, 204},
 				{"MANAGE_SPRINTS_PERMISSION", write, "POST", sprintPath, `{"name":"Week 1","originBoardId":` + board + `}`, 201},
+				{"WORK_ON_ISSUES", write, "POST", logsPath, work, 201},
+				{"EDIT_OWN_WORKLOGS", write, "PUT", ownWork, work, 200},
+				{"EDIT_ALL_WORKLOGS", manage, "PUT", otherWork, work, 200},
+				{"DELETE_OWN_WORKLOGS", write, "DELETE", ownWork, "", 204},
+				{"DELETE_ALL_WORKLOGS", manage, "DELETE", otherWork, "", 204},
 				{"ADD_COMMENTS", write, "POST", one + "/comment", commentBody("Hello"), 201},
 				{"EDIT_OWN_COMMENTS", write, "PUT", own, commentBody("Edited"), 200},
 				{"DELETE_OWN_COMMENTS", write, "DELETE", own, "", 204},

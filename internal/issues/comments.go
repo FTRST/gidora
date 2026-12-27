@@ -198,3 +198,19 @@ func LimitComment(ctx context.Context, tx pgx.Tx, u auth.User, id int64, l Limit
 		id, u.AccountID, l.kind, l.role, l.group)
 	return err
 }
+
+// SameVisibility says whether a request repeats the visibility that a comment has. As in
+// Limits, either the name or the identifier is enough.
+func SameVisibility(sent, has Visibility) bool {
+	id, hasID := "", ""
+	if sent.Identifier != nil {
+		id = *sent.Identifier
+	}
+	if has.Identifier != nil {
+		hasID = *has.Identifier
+	}
+	if sent.Value == "" && id == "" {
+		return sent.Type == has.Type && has.Value == ""
+	}
+	return sent.Type == has.Type && (sent.Value == "" || strings.EqualFold(sent.Value, has.Value)) && (id == "" || strings.EqualFold(id, hasID))
+}

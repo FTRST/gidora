@@ -41,6 +41,11 @@ const names: [string, string, string, string[]][] = [
   ['updated', 'updated', 'datetime', [...equality, ...compare]],
   ['updatedDate', 'updated', 'datetime', [...equality, ...compare]],
   ['voter', 'voter', 'user', [...equality, ...empty]],
+  ['originalEstimate', 'originalEstimate', 'number', [...equality, ...compare, ...empty]],
+  ['remainingEstimate', 'remainingEstimate', 'number', [...equality, ...compare, ...empty]],
+  ['timeSpent', 'timeSpent', 'number', [...equality, ...compare]],
+  ['worklogAuthor', 'worklogAuthor', 'user', [...equality, ...empty]],
+  ['worklogDate', 'worklogDate', 'date', [...equality, ...compare, ...empty]],
   ['votes', 'votes', 'number', [...equality, ...compare]],
   ['watcher', 'watcher', 'user', [...equality, ...empty]],
 ]
@@ -72,7 +77,7 @@ export function reference(state: State): Schemas['JQLReferenceData'] {
     visibleFieldNames: [
       ...names.map(([name, field, type, operators]) => ({
         value: name, displayName: name, operators, types: [type], searchable: 'true' as const,
-        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent', 'component'].includes(field)),
+        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent', 'component', 'worklogAuthor', 'worklogDate'].includes(field)),
       })),
       ...activeFields(state).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map((f) => ({
         value: customName(state, f), displayName: `${f.name} - cf[${f.context}]`, cfid: `cf[${f.context}]`, searchable: 'true' as const,
@@ -99,7 +104,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
   if (f?.kind.endsWith('select')) {
     return named(f.options.filter((o) => knowsOption(state, f, o, true)).map((o) => ({ id: o.id, name: o.value })))
   }
-  if (f?.kind.endsWith('userpicker') || ['assignee', 'reporter', 'voter', 'watcher'].includes(field)) {
+  if (f?.kind.endsWith('userpicker') || ['assignee', 'reporter', 'voter', 'watcher', 'worklogAuthor'].includes(field)) {
     const ids = new Set([...visibleUsers(state).map((u) => u.accountId), ...issues.flatMap((i) => [i.reporter, i.assignee])])
     const people = state.users.filter((u) => ids.has(u.accountId)).sort((a, b) => a.displayName.localeCompare(b.displayName))
     return people.map((u) => {

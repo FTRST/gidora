@@ -62,6 +62,8 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 			empty = i.assignee == nil
 		case "labels":
 			empty = len(i.labels) == 0
+		case "timetracking":
+			empty = i.original == nil && i.remaining == nil
 		case "components":
 			empty = len(i.components) == 0
 		case "duedate":

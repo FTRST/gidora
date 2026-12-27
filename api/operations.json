@@ -34,6 +34,7 @@
     "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
     "A11": ["deleteRemoteIssueLinkByGlobalId", "getRemoteIssueLinks", "createOrUpdateRemoteIssueLink", "deleteRemoteIssueLinkById", "getRemoteIssueLinkById", "updateRemoteIssueLink"],
     "A6": ["getHierarchy"],
+    "A9": ["getSharedTimeTrackingConfiguration", "setSharedTimeTrackingConfiguration", "getIssueWorklog", "addWorklog", "deleteWorklog", "getWorklog", "updateWorklog", "getIdsOfWorklogsDeletedSince", "getWorklogsForIds", "getIdsOfWorklogsModifiedSince", "getWorklogsByIssueIdAndWorklogId"],
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"]
   },
   "software": {
