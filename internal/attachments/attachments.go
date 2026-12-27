@@ -25,6 +25,7 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/s3"
 )
 
 const (
@@ -39,6 +40,12 @@ type Service struct {
 	Auth *auth.Service
 	// Limit is the largest file in bytes. With 0 nobody can add files.
 	Limit int64
+	// Store is the bucket that files move to. Nil keeps every file in the
+	// database.
+	Store *s3.Client
+	// KeepDays is how many days an object stays after its file goes. With 0
+	// it is 7.
+	KeepDays int
 	// making has a place for each preview that is made at the same time.
 	making chan struct{}
 }
@@ -134,7 +141,7 @@ func (s *Service) content(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	careful(w.Header(), kind, strconv.FormatInt(a.ID, 10))
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(place, map[string]string{"filename": a.Filename}))
-	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, viewer: u.AccountID, id: a.ID, size: a.Size, held: -1})
+	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, store: s.Store, viewer: u.AccountID, id: a.ID, size: a.Size, key: a.StorageKey, held: -1})
 	return nil
 }
 
@@ -148,15 +155,19 @@ func careful(h http.Header, kind, version string) {
 	h.Set("ETag", `"`+version+`"`)
 }
 
-// file reads the pieces of an attachment one at a time.
+// file reads the pieces of an attachment one at a time, or the ranges of its
+// object in storage.
 type file struct {
 	ctx      context.Context
 	db       *pgxpool.Pool
+	store    *s3.Client
 	viewer   string
 	id, size int64
-	at       int64
-	piece    []byte
-	held     int64 // the number of piece, or -1
+	// key names the object in storage. It is empty while the pieces are here.
+	key   string
+	at    int64
+	piece []byte
+	held  int64 // the number of piece, or -1
 }
 
 func (f *file) Seek(offset int64, whence int) (int64, error) {
@@ -177,13 +188,26 @@ func (f *file) Read(p []byte) (int, error) {
 	if f.at >= f.size {
 		return 0, io.EOF
 	}
-	if number := f.at / pieceSize; number != f.held {
-		err := f.db.QueryRow(f.ctx, `SELECT p.data FROM attachment_pieces p JOIN attachments a ON a.id = p.attachment_id JOIN issues i ON i.id = a.issue_id
-			WHERE p.attachment_id = $1 AND p.number = $2 AND `+access.VisibleIssue("i", "$3"), f.id, number, f.viewer).Scan(&f.piece)
-		if err != nil {
-			return 0, err
+	number := f.at / pieceSize
+	if number != f.held {
+		if f.key != "" {
+			if err := f.loadStored(number); err != nil {
+				return 0, err
+			}
+		} else {
+			err := f.db.QueryRow(f.ctx, `SELECT p.data FROM attachment_pieces p JOIN attachments a ON a.id = p.attachment_id JOIN issues i ON i.id = a.issue_id
+				WHERE p.attachment_id = $1 AND p.number = $2 AND `+access.VisibleIssue("i", "$3"), f.id, number, f.viewer).Scan(&f.piece)
+			if errors.Is(err, pgx.ErrNoRows) {
+				// The pieces went away because the file moved meanwhile.
+				if err := f.loadStored(number); err != nil {
+					return 0, err
+				}
+			} else if err != nil {
+				return 0, err
+			} else {
+				f.held = number
+			}
 		}
-		f.held = number
 	}
 	start := f.at % pieceSize
 	if start >= int64(len(f.piece)) {
@@ -192,6 +216,50 @@ func (f *file) Read(p []byte) (int, error) {
 	n := copy(p, f.piece[start:])
 	f.at += int64(n)
 	return n, nil
+}
+
+// findStored checks again that viewer may see the file, and reads where it is
+// in storage.
+func (f *file) findStored() error {
+	if f.store == nil {
+		return errors.New("the file is in storage but no bucket is set up")
+	}
+	var key string
+	err := f.db.QueryRow(f.ctx, `SELECT coalesce(a.storage_key, '') FROM attachments a JOIN issues i ON i.id = a.issue_id
+		WHERE a.id = $1 AND `+access.VisibleIssue("i", "$2"), f.id, f.viewer).Scan(&key)
+	if err != nil {
+		return err
+	}
+	if key == "" {
+		return errors.New("the file is no longer in the database or in storage")
+	}
+	f.key = key
+	return nil
+}
+
+// loadStored reads one piece of the object in storage. As with a piece from
+// the database, it checks the right to see the file in the database first.
+func (f *file) loadStored(number int64) error {
+	if err := f.findStored(); err != nil {
+		return err
+	}
+	start := number * pieceSize
+	end := min(start+pieceSize, f.size) - 1
+	body, err := f.store.Read(f.ctx, f.key, fmt.Sprintf("bytes=%d-%d", start, end))
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+	data, err := io.ReadAll(io.LimitReader(body, pieceSize))
+	if err != nil {
+		return err
+	}
+	if int64(len(data)) != end-start+1 {
+		return io.ErrUnexpectedEOF
+	}
+	f.piece = data
+	f.held = number
+	return nil
 }
 
 // add stores the files in the form. Nobody sees them before all are complete.

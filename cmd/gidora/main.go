@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/attachments"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/automation"
 	"github.com/occupysaas/gidora/internal/demo"
@@ -30,6 +31,7 @@ import (
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/outbound"
+	"github.com/occupysaas/gidora/internal/s3"
 	"github.com/occupysaas/gidora/internal/server"
 	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/internal/webhooks"
@@ -50,6 +52,8 @@ const usage = `Usage:
   gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] [-check | -admin ADDRESS] [-people people.csv]
                                                  import or resume Jira Cloud projects. Use -check for a preview
                                                  read the API token from the terminal or standard input
+  gidora check-files                             ask storage for every file the database names and list
+                                                 the ones that are missing
   gidora version                                 print the version
   gidora help                                    print this text
 
@@ -67,6 +71,12 @@ Settings, from the environment:
   GIDORA_OIDC_PROVIDERS      IDs of more providers, such as partners. Each has the settings above
                              with its ID in the name, such as GIDORA_OIDC_PARTNERS_ISSUER
   GIDORA_ATTACHMENT_MB       largest file on an issue in MiB, 25 by default; 0 turns files off
+  GIDORA_S3_URL              address of the bucket for files, such as https://s3.example.com/bucket
+                             or https://bucket.s3.example.com; without it files stay in the database
+  GIDORA_S3_REGION           region of the bucket
+  GIDORA_S3_ACCESS_KEY       access key for the bucket, paired with GIDORA_S3_SECRET_KEY
+  GIDORA_S3_SECRET_KEY       secret key for the bucket
+  GIDORA_S3_KEEP_DAYS        days to keep an object after its file is deleted, 7 by default
   GIDORA_WEBHOOK_NETWORKS    networks that webhooks may reach besides public addresses, such as
                              10.0.0.0/8,fd00:1::/64. Only these also work without HTTPS
   GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
@@ -97,6 +107,8 @@ func main() {
 		err = allowPasswords(ctx, os.Stdout)
 	case args[0] == "demo":
 		err = loadDemo(ctx, args[1:], os.Stdin, os.Stdout)
+	case args[0] == "check-files" && len(args) == 1:
+		err = checkFiles(ctx, os.Stdout)
 	case args[0] == "version":
 		fmt.Println(version)
 	case args[0] == "help":
@@ -145,6 +157,29 @@ func fileLimit() (int64, error) {
 	return n << 20, nil
 }
 
+// storageClient reads the bucket's settings. It returns nil if none are set.
+func storageClient() (*s3.Client, error) {
+	return s3.New(s3.Config{
+		URL:       os.Getenv("GIDORA_S3_URL"),
+		Region:    os.Getenv("GIDORA_S3_REGION"),
+		AccessKey: os.Getenv("GIDORA_S3_ACCESS_KEY"),
+		SecretKey: os.Getenv("GIDORA_S3_SECRET_KEY"),
+	})
+}
+
+// s3KeepDays reads GIDORA_S3_KEEP_DAYS.
+func s3KeepDays() (int, error) {
+	text := os.Getenv("GIDORA_S3_KEEP_DAYS")
+	if text == "" {
+		return 7, nil
+	}
+	n, err := strconv.Atoi(text)
+	if err != nil || n < 1 {
+		return 0, errors.New("GIDORA_S3_KEEP_DAYS must be a whole number of days, 1 or more")
+	}
+	return n, nil
+}
+
 // run serves until ctx is cancelled, then lets open requests finish. It calls
 // ready with the site's address once requests are accepted.
 func run(ctx context.Context, ready func(address string)) error {
@@ -177,6 +212,14 @@ func run(ctx context.Context, ready func(address string)) error {
 	if err != nil {
 		return err
 	}
+	bucket, err := storageClient()
+	if err != nil {
+		return err
+	}
+	keep, err := s3KeepDays()
+	if err != nil {
+		return err
+	}
 	networks, err := outbound.ReadNetworks(os.Getenv("GIDORA_WEBHOOK_NETWORKS"))
 	if err != nil {
 		return fmt.Errorf("GIDORA_WEBHOOK_NETWORKS: %w", err)
@@ -199,10 +242,11 @@ func run(ctx context.Context, ready func(address string)) error {
 	live := &notifications.Live{DB: db}
 	hooks := &webhooks.Service{DB: db, Networks: networks, Host: ln.Addr().String()}
 	automatic := &automation.Service{DB: db}
+	files := &attachments.Service{DB: db, Store: bucket, KeepDays: keep}
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: providers, Live: live, Webhooks: hooks, Automation: automatic,
+		OIDC: providers, Live: live, Webhooks: hooks, Automation: automatic, S3: bucket, S3KeepDays: keep,
 	})
 	if err != nil {
 		return err
@@ -232,6 +276,9 @@ func run(ctx context.Context, ready func(address string)) error {
 	work.Go(func() { notifications.Alerts{DB: db, Site: site}.Run(working) })
 	if sender != nil {
 		work.Go(func() { notifications.Emails{DB: db, Mail: sender, Site: site}.Run(working) })
+	}
+	if bucket != nil {
+		work.Go(func() { files.Run(working) })
 	}
 	srv := &http.Server{
 		Handler:           handler,
@@ -343,6 +390,36 @@ func loadDemo(ctx context.Context, args []string, in *os.File, out io.Writer) er
 		text += "The password for all of them, shown only now: " + password + "\n"
 	}
 	_, err = io.WriteString(out, text)
+	return err
+}
+
+// checkFiles asks storage about every file that the database says is there.
+func checkFiles(ctx context.Context, out io.Writer) error {
+	bucket, err := storageClient()
+	if err != nil {
+		return err
+	}
+	if bucket == nil {
+		return errors.New("set GIDORA_S3_URL, GIDORA_S3_REGION, GIDORA_S3_ACCESS_KEY and GIDORA_S3_SECRET_KEY to check files in storage")
+	}
+	db, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	missing, total, err := attachments.MissingFiles(ctx, db, bucket)
+	if err != nil {
+		return err
+	}
+	for _, f := range missing {
+		if _, err := fmt.Fprintf(out, "Missing: attachment %d %q, object %s\n", f.ID, f.Filename, f.Key); err != nil {
+			return err
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("%d of %d files are missing from storage", len(missing), total)
+	}
+	_, err = fmt.Fprintf(out, "All %d files are in storage.\n", total)
 	return err
 }
 

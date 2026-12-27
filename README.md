@@ -132,13 +132,44 @@ once, and how to allow alerts on devices.
 
 ## Files on issues
 
-Files are stored in the database, so a backup of it is complete. Each can have up to
-25 MiB. `GIDORA_ATTACHMENT_MB` changes that, and 0 turns uploads off. A proxy in front
-of Gidora may have a lower limit of its own.
+By default files are stored in the database, so a backup of it is complete. Each can
+have up to 25 MiB. `GIDORA_ATTACHMENT_MB` changes that, and 0 turns uploads off. A
+proxy in front of Gidora may have a lower limit of its own.
 
 Server administrators can limit what the files of each project use together: the page
 Limits for files, linked from Projects, sets a default and a limit for single projects.
 A project at its limit takes no new files and keeps the ones it has.
+
+## Store files in a bucket
+
+Gidora can keep files in a bucket of any service that speaks the Amazon S3 REST API
+instead of in the database. Set the address of the bucket in `GIDORA_S3_URL`, in path
+style such as `https://s3.example.com/bucket` or virtual-hosted style such as
+`https://bucket.s3.example.com`, with `GIDORA_S3_REGION`, `GIDORA_S3_ACCESS_KEY` and
+`GIDORA_S3_SECRET_KEY`. Without these settings nothing changes: files stay in the
+database.
+
+Uploads still arrive in the database and are visible at once. The server then moves
+each complete file to the bucket, oldest first, and deletes its pieces. Files that
+were added before the settings were set move the same way. Previews stay in the
+database. If the database names files in the bucket and the settings are missing,
+the server says so and doesn't start.
+
+### Backups
+
+A backup is a copy of the database and of the bucket. **Copy the database first, then
+the bucket.** Objects never change, and one stays in the bucket for 7 days after its
+file is deleted; `GIDORA_S3_KEEP_DAYS` changes that. So the bucket, or a copy of it
+made after the database copy, holds every file that a database copy of the last 7
+days names.
+
+After restoring a copy, run `gidora check-files`: it asks the bucket for every object
+that the database names and lists the ones that are missing. It exits non-zero when
+any is missing.
+
+A database copy older than `GIDORA_S3_KEEP_DAYS` can name files that are gone, because
+deleted files stay in the bucket only that long. After an older copy is restored,
+files that were added later stay in the bucket and Gidora doesn't know them.
 
 ## Taking part
 

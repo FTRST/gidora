@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -206,24 +207,34 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 
 // Exists says whether an object is in the bucket.
 func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
+	_, found, err := c.Size(ctx, key)
+	return found, err
+}
+
+// Size says how many bytes an object has. found is false if it isn't there.
+func (c *Client) Size(ctx context.Context, key string) (size int64, found bool, err error) {
 	req, err := c.request(ctx, http.MethodHead, key, nil, 0)
 	if err != nil {
-		return false, err
+		return 0, false, err
 	}
 	sign(req, emptyHash, c.creds, time.Now())
 	res, err := c.http.Do(req)
 	if err != nil {
-		return false, fmt.Errorf("Could not reach the storage service: %w", err)
+		return 0, false, fmt.Errorf("Could not reach the storage service: %w", err)
 	}
 	switch res.StatusCode {
 	case http.StatusOK:
 		res.Body.Close()
-		return true, nil
+		size, err = strconv.ParseInt(res.Header.Get("Content-Length"), 10, 64)
+		if err != nil {
+			return 0, false, errors.New("The storage service gave no length for the object.")
+		}
+		return size, true, nil
 	case http.StatusNotFound:
 		res.Body.Close()
-		return false, nil
+		return 0, false, nil
 	default:
-		return false, failure(res)
+		return 0, false, failure(res)
 	}
 }
 
