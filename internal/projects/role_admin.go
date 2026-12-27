@@ -121,7 +121,7 @@ func (s *Service) roleAdmin(w http.ResponseWriter, r *http.Request, u auth.User)
 		}
 		var v role
 		err := tx.QueryRow(ctx, `SELECT `+roleColumns+`, version,
-			(SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE role_id = $1) + (SELECT count(DISTINCT l.scheme_id) FROM security_members m JOIN security_levels l ON l.id=m.level_id WHERE m.role_id=$1),
+			(SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE role_id = $1) + (SELECT count(DISTINCT l.scheme_id) FROM security_members m JOIN security_levels l ON l.id=m.level_id WHERE m.role_id=$1) + (SELECT count(DISTINCT scheme_id) FROM notification_lines WHERE role_id = $1),
 			(SELECT count(*) FROM (SELECT project_id FROM project_members WHERE role_id = $1
 				UNION ALL SELECT project_id FROM project_groups WHERE role_id = $1) used
 				WHERE project_id IN (SELECT visible_projects($2)))

@@ -207,7 +207,8 @@ func (a Alerts) message(ctx context.Context, one alert) (d push.Device, message 
 		WHERE n.id = $1 AND d.id = $2 AND n.read_at IS NULL AND u.active
 			AND `+choice("n.recipient", "i.project_id", "n.kind")+` = 'all'
 			AND `+access.VisibleIssue("i", "n.recipient")+`
-			AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND `+access.VisibleComment("c", "i", "n.recipient")+`))`,
+			AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND `+access.VisibleComment("c", "i", "n.recipient")+`))
+			AND `+seesWork("n.recipient"),
 		one.notification, one.device).Scan(&d.Endpoint, &d.PublicKey, &d.Secret, &private, &issue, &kind, &language)
 	if err != nil {
 		return d, nil, key, err

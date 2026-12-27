@@ -404,6 +404,17 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getSecurityLevelsForProject: ['/rest/api/3/project/DEMO/securitylevel'],
   getIssueSecurityLevel: ['/rest/api/3/securitylevel/60001'],
   saveIssueSecurity: ['/rest/gidora/1/security', { project: 'DEMO', version: 0, previous: 0, schemeId: 60000 }],
+  getEvents: ['/rest/api/3/events'],
+  notify: ['/rest/api/3/issue/DEMO-1/notify', { textBody: 'Please look', to: { users: [{ accountId: 'user-mei' }] } }],
+  getNotificationSchemes: ['/rest/api/3/notificationscheme?expand=all'],
+  createNotificationScheme: ['/rest/api/3/notificationscheme', { name: 'Quiet', notificationSchemeEvents: [{ event: { id: '1' }, notifications: [{ notificationType: 'Group', parameter: 'Customer support' }] }] }],
+  getNotificationSchemeToProjectMappings: ['/rest/api/3/notificationscheme/project'],
+  getNotificationScheme: ['/rest/api/3/notificationscheme/1?expand=all'],
+  updateNotificationScheme: ['/rest/api/3/notificationscheme/1', { name: 'Usual', version: 1 }],
+  addNotifications: ['/rest/api/3/notificationscheme/1/notification', { notificationSchemeEvents: [{ event: { id: '1' }, notifications: [{ notificationType: 'Reporter' }] }] }],
+  deleteNotificationScheme: ['/rest/api/3/notificationscheme/2'],
+  removeNotificationFromNotificationScheme: ['/rest/api/3/notificationscheme/1/notification/1'],
+  getNotificationSchemeForProject: ['/rest/api/3/project/DEMO/notificationscheme'],
   setDefaultPermissionScheme: ['/rest/gidora/1/permissionscheme/1/default'],
   getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
   createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
@@ -553,6 +564,7 @@ describe('the contract', () => {
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'getSharePermission' || id === 'deleteSharePermission') await call('POST', ...examples.addSharePermission)
+    if (id === 'deleteNotificationScheme') examples[id][0] = '/rest/api/3/notificationscheme/' + (await call('POST', ...examples.createNotificationScheme)).body.id
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })

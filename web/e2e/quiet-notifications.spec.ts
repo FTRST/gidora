@@ -106,15 +106,15 @@ test('choose something else for a project', async ({ page, request }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByText('Choose a project.')).toBeVisible()
   await dialog.getByRole('combobox', { name: 'Project', exact: true }).selectOption({ label: `Demo shop (${key})` })
-  const status = dialog.getByRole('combobox', { name: 'An issue you watch changes its status' })
+  const status = dialog.getByRole('combobox', { name: 'An issue changes its status' })
   await expect(status).toHaveValue('general')
   await status.selectOption({ label: 'Not at all' })
   await dialog.getByRole('button', { name: 'Save' }).press('Enter')
   await expect(dialog).toBeHidden()
   const item = list.getByRole('listitem').filter({ hasText: key })
-  await expect(item).toContainText('An issue you watch changes its status: Not at all')
+  await expect(item).toContainText('An issue changes its status: Not at all')
   const mine = async () => ((await (await request.get(projects)).json()) as { key: string; choices: object }[]).find((p) => p.key === key)?.choices
-  expect(await mine()).toEqual({ assignment: 'general', mention: 'general', status: 'none', comment: 'general', rule: 'general' })
+  expect(await mine()).toEqual({ assignment: 'general', mention: 'general', status: 'none', comment: 'general', update: 'general', message: 'general', rule: 'general' })
 
   await item.getByRole('button', { name: /^Change/ }).click()
   await expect(status).toHaveValue('none')
@@ -131,7 +131,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
     await withSchedule(page, { timeZone: 'America/Argentina/ComodRivadavia', daily: '08:00', quiet: { from: '20:00', to: '20:00', days: ['monday'] } })
     await page.route('**' + projects, (route) => route.fulfill({ json: [
-      { id: '10000', key: 'DEMO', name: 'Donaudampfschifffahrtsgesellschaft', choices: { assignment: 'app', mention: 'general', status: 'none', comment: 'all', rule: 'general' } },
+      { id: '10000', key: 'DEMO', name: 'Donaudampfschifffahrtsgesellschaft', choices: { assignment: 'app', mention: 'general', status: 'none', comment: 'all', update: 'general', message: 'general', rule: 'general' } },
     ] }))
     await open(page, '/account', locale, theme)
     const quiet = page.locator('form').filter({ has: page.locator('[data-days]') })
@@ -144,7 +144,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     }
     await check()
     await page.locator('main li').filter({ hasText: 'DEMO' }).getByRole('button').click()
-    await expect(page.locator('dialog[open] select')).toHaveCount(4)
+    await expect(page.locator('dialog[open] select')).toHaveCount(7)
     await check()
   })
 }

@@ -37,6 +37,7 @@
     "A6": ["getHierarchy"],
     "A9": ["getSharedTimeTrackingConfiguration", "setSharedTimeTrackingConfiguration", "getIssueWorklog", "addWorklog", "deleteWorklog", "getWorklog", "updateWorklog", "getIdsOfWorklogsDeletedSince", "getWorklogsForIds", "getIdsOfWorklogsModifiedSince", "getWorklogsByIssueIdAndWorklogId"],
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
+    "A21": ["getEvents", "notify", "getNotificationSchemes", "createNotificationScheme", "getNotificationSchemeToProjectMappings", "getNotificationScheme", "updateNotificationScheme", "addNotifications", "deleteNotificationScheme", "removeNotificationFromNotificationScheme", "getNotificationSchemeForProject"],
     "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"]
   },
   "software": {

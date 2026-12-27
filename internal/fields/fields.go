@@ -313,7 +313,7 @@ func (s service) usage(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		SELECT count(DISTINCT v.issue_id) FROM custom_values v
 		JOIN issues i ON i.id = v.issue_id
 		WHERE v.field_id = f.id AND `+access.VisibleIssue("i", "$1")+`
-	), (SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE field_id = f.id)
+	), (SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE field_id = f.id) + (SELECT count(DISTINCT scheme_id) FROM notification_lines WHERE field_id = f.id)
 		FROM custom_fields f WHERE 'customfield_' || f.id = $2`, u.AccountID, r.PathValue("fieldId")).Scan(&count, &schemes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return missing

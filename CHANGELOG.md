@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Notification schemes](docs/notifications.md#who-hears-of-what) let administrators choose for each project who hears of which
+  changes, including new and edited issues, edited comments and logged work. Every project starts with a scheme that
+  works as before. [Tell people](docs/notifications.md#tell-people-about-an-issue) sends a message about an issue without a comment.
 - [Automation rules](docs/automation.md#tell-people) can notify people in the app and by email. Server administrators can also send signed web requests.
 - [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
 

@@ -781,6 +781,54 @@ func (e EmailSettingsSignIn) Valid() bool {
 	}
 }
 
+// Defines values for EventNotificationNotificationType.
+const (
+	EventNotificationNotificationTypeAllWatchers      EventNotificationNotificationType = "AllWatchers"
+	EventNotificationNotificationTypeComponentLead    EventNotificationNotificationType = "ComponentLead"
+	EventNotificationNotificationTypeCurrentAssignee  EventNotificationNotificationType = "CurrentAssignee"
+	EventNotificationNotificationTypeCurrentUser      EventNotificationNotificationType = "CurrentUser"
+	EventNotificationNotificationTypeEmailAddress     EventNotificationNotificationType = "EmailAddress"
+	EventNotificationNotificationTypeGroup            EventNotificationNotificationType = "Group"
+	EventNotificationNotificationTypeGroupCustomField EventNotificationNotificationType = "GroupCustomField"
+	EventNotificationNotificationTypeProjectLead      EventNotificationNotificationType = "ProjectLead"
+	EventNotificationNotificationTypeProjectRole      EventNotificationNotificationType = "ProjectRole"
+	EventNotificationNotificationTypeReporter         EventNotificationNotificationType = "Reporter"
+	EventNotificationNotificationTypeUser             EventNotificationNotificationType = "User"
+	EventNotificationNotificationTypeUserCustomField  EventNotificationNotificationType = "UserCustomField"
+)
+
+// Valid indicates whether the value is a known member of the EventNotificationNotificationType enum.
+func (e EventNotificationNotificationType) Valid() bool {
+	switch e {
+	case EventNotificationNotificationTypeAllWatchers:
+		return true
+	case EventNotificationNotificationTypeComponentLead:
+		return true
+	case EventNotificationNotificationTypeCurrentAssignee:
+		return true
+	case EventNotificationNotificationTypeCurrentUser:
+		return true
+	case EventNotificationNotificationTypeEmailAddress:
+		return true
+	case EventNotificationNotificationTypeGroup:
+		return true
+	case EventNotificationNotificationTypeGroupCustomField:
+		return true
+	case EventNotificationNotificationTypeProjectLead:
+		return true
+	case EventNotificationNotificationTypeProjectRole:
+		return true
+	case EventNotificationNotificationTypeReporter:
+		return true
+	case EventNotificationNotificationTypeUser:
+		return true
+	case EventNotificationNotificationTypeUserCustomField:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldChangedClauseOperator.
 const (
 	FieldChangedClauseOperatorChanged FieldChangedClauseOperator = "changed"
@@ -1042,13 +1090,42 @@ func (e FunctionReferenceDataSupportsListAndSingleValueOperators) Valid() bool {
 	}
 }
 
+// Defines values for GidoraNotificationEvent.
+const (
+	GidoraNotificationEventAssigned      GidoraNotificationEvent = "assigned"
+	GidoraNotificationEventCommentEdited GidoraNotificationEvent = "commentEdited"
+	GidoraNotificationEventCreated       GidoraNotificationEvent = "created"
+	GidoraNotificationEventUpdated       GidoraNotificationEvent = "updated"
+	GidoraNotificationEventWorkLogged    GidoraNotificationEvent = "workLogged"
+)
+
+// Valid indicates whether the value is a known member of the GidoraNotificationEvent enum.
+func (e GidoraNotificationEvent) Valid() bool {
+	switch e {
+	case GidoraNotificationEventAssigned:
+		return true
+	case GidoraNotificationEventCommentEdited:
+		return true
+	case GidoraNotificationEventCreated:
+		return true
+	case GidoraNotificationEventUpdated:
+		return true
+	case GidoraNotificationEventWorkLogged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GidoraNotificationKind.
 const (
 	GidoraNotificationKindAssignment GidoraNotificationKind = "assignment"
 	GidoraNotificationKindComment    GidoraNotificationKind = "comment"
 	GidoraNotificationKindMention    GidoraNotificationKind = "mention"
+	GidoraNotificationKindMessage    GidoraNotificationKind = "message"
 	GidoraNotificationKindRule       GidoraNotificationKind = "rule"
 	GidoraNotificationKindStatus     GidoraNotificationKind = "status"
+	GidoraNotificationKindUpdate     GidoraNotificationKind = "update"
 )
 
 // Valid indicates whether the value is a known member of the GidoraNotificationKind enum.
@@ -1060,9 +1137,13 @@ func (e GidoraNotificationKind) Valid() bool {
 		return true
 	case GidoraNotificationKindMention:
 		return true
+	case GidoraNotificationKindMessage:
+		return true
 	case GidoraNotificationKindRule:
 		return true
 	case GidoraNotificationKindStatus:
+		return true
+	case GidoraNotificationKindUpdate:
 		return true
 	default:
 		return false
@@ -2050,6 +2131,27 @@ func (e NotificationSettingsMention) Valid() bool {
 	}
 }
 
+// Defines values for NotificationSettingsMessage.
+const (
+	NotificationSettingsMessageAll  NotificationSettingsMessage = "all"
+	NotificationSettingsMessageApp  NotificationSettingsMessage = "app"
+	NotificationSettingsMessageNone NotificationSettingsMessage = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsMessage enum.
+func (e NotificationSettingsMessage) Valid() bool {
+	switch e {
+	case NotificationSettingsMessageAll:
+		return true
+	case NotificationSettingsMessageApp:
+		return true
+	case NotificationSettingsMessageNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationSettingsRule.
 const (
 	NotificationSettingsRuleAll  NotificationSettingsRule = "all"
@@ -2086,6 +2188,27 @@ func (e NotificationSettingsStatus) Valid() bool {
 	case NotificationSettingsStatusApp:
 		return true
 	case NotificationSettingsStatusNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationSettingsUpdate.
+const (
+	NotificationSettingsUpdateAll  NotificationSettingsUpdate = "all"
+	NotificationSettingsUpdateApp  NotificationSettingsUpdate = "app"
+	NotificationSettingsUpdateNone NotificationSettingsUpdate = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsUpdate enum.
+func (e NotificationSettingsUpdate) Valid() bool {
+	switch e {
+	case NotificationSettingsUpdateAll:
+		return true
+	case NotificationSettingsUpdateApp:
+		return true
+	case NotificationSettingsUpdateNone:
 		return true
 	default:
 		return false
@@ -2332,6 +2455,30 @@ func (e ProjectNotificationChoicesMention) Valid() bool {
 	}
 }
 
+// Defines values for ProjectNotificationChoicesMessage.
+const (
+	ProjectNotificationChoicesMessageAll     ProjectNotificationChoicesMessage = "all"
+	ProjectNotificationChoicesMessageApp     ProjectNotificationChoicesMessage = "app"
+	ProjectNotificationChoicesMessageGeneral ProjectNotificationChoicesMessage = "general"
+	ProjectNotificationChoicesMessageNone    ProjectNotificationChoicesMessage = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesMessage enum.
+func (e ProjectNotificationChoicesMessage) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesMessageAll:
+		return true
+	case ProjectNotificationChoicesMessageApp:
+		return true
+	case ProjectNotificationChoicesMessageGeneral:
+		return true
+	case ProjectNotificationChoicesMessageNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectNotificationChoicesRule.
 const (
 	ProjectNotificationChoicesRuleAll     ProjectNotificationChoicesRule = "all"
@@ -2374,6 +2521,30 @@ func (e ProjectNotificationChoicesStatus) Valid() bool {
 	case ProjectNotificationChoicesStatusGeneral:
 		return true
 	case ProjectNotificationChoicesStatusNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectNotificationChoicesUpdate.
+const (
+	ProjectNotificationChoicesUpdateAll     ProjectNotificationChoicesUpdate = "all"
+	ProjectNotificationChoicesUpdateApp     ProjectNotificationChoicesUpdate = "app"
+	ProjectNotificationChoicesUpdateGeneral ProjectNotificationChoicesUpdate = "general"
+	ProjectNotificationChoicesUpdateNone    ProjectNotificationChoicesUpdate = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesUpdate enum.
+func (e ProjectNotificationChoicesUpdate) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesUpdateAll:
+		return true
+	case ProjectNotificationChoicesUpdateApp:
+		return true
+	case ProjectNotificationChoicesUpdateGeneral:
+		return true
+	case ProjectNotificationChoicesUpdateNone:
 		return true
 	default:
 		return false
@@ -4267,6 +4438,12 @@ type AddIssueTypesToContext struct {
 	IssueTypeIds   *[]*string `json:"issueTypeIds"`
 }
 
+// AddNotificationsDetails defines model for AddNotificationsDetails.
+type AddNotificationsDetails struct {
+	NotificationSchemeEvents *[]NotificationSchemeEventDetails `json:"notificationSchemeEvents,omitempty"`
+	AdditionalProperties     map[string]any                    `json:"-"`
+}
+
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
 	Created  time.Time  `json:"created"`
@@ -4956,6 +5133,14 @@ type CreateIssueSecuritySchemeDetails struct {
 	AdditionalProperties map[string]any             `json:"-"`
 }
 
+// CreateNotificationSchemeDetails defines model for CreateNotificationSchemeDetails.
+type CreateNotificationSchemeDetails struct {
+	Description              *string                           `json:"description,omitempty"`
+	Name                     *string                           `json:"name,omitempty"`
+	NotificationSchemeEvents *[]NotificationSchemeEventDetails `json:"notificationSchemeEvents,omitempty"`
+	AdditionalProperties     map[string]any                    `json:"-"`
+}
+
 // CreateProjectDetails defines model for CreateProjectDetails.
 type CreateProjectDetails struct {
 	AssigneeType             *CreateProjectDetailsAssigneeType       `json:"assigneeType,omitempty"`
@@ -5304,6 +5489,23 @@ type EstimationSettings struct {
 	Fields []EstimateField `json:"fields"`
 }
 
+// EventNotification defines model for EventNotification.
+type EventNotification struct {
+	EmailAddress     *string                            `json:"emailAddress,omitempty"`
+	Expand           *string                            `json:"expand,omitempty"`
+	Field            *FieldDetails                      `json:"field,omitempty"`
+	Group            *GroupName                         `json:"group,omitempty"`
+	Id               *int64                             `json:"id,omitempty"`
+	NotificationType *EventNotificationNotificationType `json:"notificationType,omitempty"`
+	Parameter        *string                            `json:"parameter,omitempty"`
+	ProjectRole      *ProjectRole                       `json:"projectRole,omitempty"`
+	Recipient        *string                            `json:"recipient,omitempty"`
+	User             *UserDetails                       `json:"user,omitempty"`
+}
+
+// EventNotificationNotificationType defines model for EventNotification.NotificationType.
+type EventNotificationNotificationType string
+
 // ExpandPrioritySchemePage defines model for ExpandPrioritySchemePage.
 type ExpandPrioritySchemePage struct {
 	MaxResults           *int32         `json:"maxResults,omitempty"`
@@ -5590,21 +5792,27 @@ type GidoraNotification struct {
 		AccountId   string `json:"accountId"`
 		DisplayName string `json:"displayName"`
 	} `json:"actor"`
-	BulkIds       *[]string              `json:"bulkIds,omitempty"`
-	CommentId     *string                `json:"commentId,omitempty"`
-	Created       time.Time              `json:"created"`
-	FromStatus    *string                `json:"fromStatus,omitempty"`
-	Id            string                 `json:"id"`
-	IssueKey      string                 `json:"issueKey"`
-	Kind          GidoraNotificationKind `json:"kind"`
-	Message       *string                `json:"message,omitempty"`
-	ProjectKey    *string                `json:"projectKey,omitempty"`
-	Read          bool                   `json:"read"`
-	RuleName      *string                `json:"ruleName,omitempty"`
-	SecurityLevel *string                `json:"securityLevel,omitempty"`
-	Summary       string                 `json:"summary"`
-	ToStatus      *string                `json:"toStatus,omitempty"`
+	BulkIds   *[]string `json:"bulkIds,omitempty"`
+	CommentId *string   `json:"commentId,omitempty"`
+	Created   time.Time `json:"created"`
+
+	// Event What happened, for the kind update.
+	Event         *GidoraNotificationEvent `json:"event,omitempty"`
+	FromStatus    *string                  `json:"fromStatus,omitempty"`
+	Id            string                   `json:"id"`
+	IssueKey      string                   `json:"issueKey"`
+	Kind          GidoraNotificationKind   `json:"kind"`
+	Message       *string                  `json:"message,omitempty"`
+	ProjectKey    *string                  `json:"projectKey,omitempty"`
+	Read          bool                     `json:"read"`
+	RuleName      *string                  `json:"ruleName,omitempty"`
+	SecurityLevel *string                  `json:"securityLevel,omitempty"`
+	Summary       string                   `json:"summary"`
+	ToStatus      *string                  `json:"toStatus,omitempty"`
 }
+
+// GidoraNotificationEvent What happened, for the kind update.
+type GidoraNotificationEvent string
 
 // GidoraNotificationKind defines model for GidoraNotification.Kind.
 type GidoraNotificationKind string
@@ -5817,6 +6025,12 @@ type IssueCountsRequest struct {
 type IssueError struct {
 	ErrorMessage *string `json:"errorMessage,omitempty"`
 	Id           *string `json:"id,omitempty"`
+}
+
+// IssueEvent defines model for IssueEvent.
+type IssueEvent struct {
+	Id   *int64  `json:"id,omitempty"`
+	Name *string `json:"name,omitempty"`
 }
 
 // IssueFields defines model for IssueFields.
@@ -7039,13 +7253,104 @@ type NewWebhook struct {
 	Url    string  `json:"url"`
 }
 
+// Notification defines model for Notification.
+type Notification struct {
+	HtmlBody             *string                             `json:"htmlBody,omitempty"`
+	Restrict             *NotificationRecipientsRestrictions `json:"restrict,omitempty"`
+	Subject              *string                             `json:"subject,omitempty"`
+	TextBody             *string                             `json:"textBody,omitempty"`
+	To                   *NotificationRecipients             `json:"to,omitempty"`
+	AdditionalProperties map[string]any                      `json:"-"`
+}
+
+// NotificationEvent defines model for NotificationEvent.
+type NotificationEvent struct {
+	Description   *string            `json:"description,omitempty"`
+	Id            *int64             `json:"id,omitempty"`
+	Name          *string            `json:"name,omitempty"`
+	TemplateEvent *NotificationEvent `json:"templateEvent,omitempty"`
+}
+
+// NotificationRecipients defines model for NotificationRecipients.
+type NotificationRecipients struct {
+	Assignee             *bool          `json:"assignee,omitempty"`
+	GroupIds             *[]string      `json:"groupIds,omitempty"`
+	Groups               *[]GroupName   `json:"groups,omitempty"`
+	Reporter             *bool          `json:"reporter,omitempty"`
+	Users                *[]UserDetails `json:"users,omitempty"`
+	Voters               *bool          `json:"voters,omitempty"`
+	Watchers             *bool          `json:"watchers,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// NotificationRecipientsRestrictions defines model for NotificationRecipientsRestrictions.
+type NotificationRecipientsRestrictions struct {
+	GroupIds    *[]string               `json:"groupIds,omitempty"`
+	Groups      *[]GroupName            `json:"groups,omitempty"`
+	Permissions *[]RestrictedPermission `json:"permissions,omitempty"`
+}
+
+// NotificationScheme defines model for NotificationScheme.
+type NotificationScheme struct {
+	Default                  *bool                      `json:"default,omitempty"`
+	Description              *string                    `json:"description,omitempty"`
+	Expand                   *string                    `json:"expand,omitempty"`
+	Id                       *int64                     `json:"id,omitempty"`
+	Name                     *string                    `json:"name,omitempty"`
+	NotificationSchemeEvents *[]NotificationSchemeEvent `json:"notificationSchemeEvents,omitempty"`
+	Projects                 *[]int64                   `json:"projects,omitempty"`
+	Scope                    *Scope                     `json:"scope,omitempty"`
+	Self                     *string                    `json:"self,omitempty"`
+	Version                  *int64                     `json:"version,omitempty"`
+}
+
+// NotificationSchemeAndProjectMappingJsonBean defines model for NotificationSchemeAndProjectMappingJsonBean.
+type NotificationSchemeAndProjectMappingJsonBean struct {
+	NotificationSchemeId *string `json:"notificationSchemeId,omitempty"`
+	ProjectId            *string `json:"projectId,omitempty"`
+}
+
+// NotificationSchemeEvent defines model for NotificationSchemeEvent.
+type NotificationSchemeEvent struct {
+	Event         *NotificationEvent   `json:"event,omitempty"`
+	Notifications *[]EventNotification `json:"notifications,omitempty"`
+}
+
+// NotificationSchemeEventDetails defines model for NotificationSchemeEventDetails.
+type NotificationSchemeEventDetails struct {
+	Event                NotificationSchemeEventTypeId            `json:"event"`
+	Notifications        *[]NotificationSchemeNotificationDetails `json:"notifications,omitempty"`
+	AdditionalProperties map[string]any                           `json:"-"`
+}
+
+// NotificationSchemeEventTypeId defines model for NotificationSchemeEventTypeId.
+type NotificationSchemeEventTypeId struct {
+	Id                   *string        `json:"id,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// NotificationSchemeId defines model for NotificationSchemeId.
+type NotificationSchemeId struct {
+	Id                   *string        `json:"id,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// NotificationSchemeNotificationDetails defines model for NotificationSchemeNotificationDetails.
+type NotificationSchemeNotificationDetails struct {
+	NotificationType     *string        `json:"notificationType,omitempty"`
+	Parameter            *string        `json:"parameter,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // NotificationSettings Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.
 type NotificationSettings struct {
 	Assignment *NotificationSettingsAssignment `json:"assignment,omitempty"`
 	Comment    *NotificationSettingsComment    `json:"comment,omitempty"`
 	Mention    *NotificationSettingsMention    `json:"mention,omitempty"`
+	Message    *NotificationSettingsMessage    `json:"message,omitempty"`
 	Rule       *NotificationSettingsRule       `json:"rule,omitempty"`
 	Status     *NotificationSettingsStatus     `json:"status,omitempty"`
+	Update     *NotificationSettingsUpdate     `json:"update,omitempty"`
 }
 
 // NotificationSettingsAssignment defines model for NotificationSettings.Assignment.
@@ -7057,11 +7362,17 @@ type NotificationSettingsComment string
 // NotificationSettingsMention defines model for NotificationSettings.Mention.
 type NotificationSettingsMention string
 
+// NotificationSettingsMessage defines model for NotificationSettings.Message.
+type NotificationSettingsMessage string
+
 // NotificationSettingsRule defines model for NotificationSettings.Rule.
 type NotificationSettingsRule string
 
 // NotificationSettingsStatus defines model for NotificationSettings.Status.
 type NotificationSettingsStatus string
+
+// NotificationSettingsUpdate defines model for NotificationSettings.Update.
+type NotificationSettingsUpdate string
 
 // Operations defines model for Operations.
 type Operations struct {
@@ -7263,6 +7574,28 @@ type PageBeanIssueTypeToContextMapping struct {
 	StartAt    *int64                       `json:"startAt,omitempty"`
 	Total      *int64                       `json:"total,omitempty"`
 	Values     *[]IssueTypeToContextMapping `json:"values,omitempty"`
+}
+
+// PageBeanNotificationScheme defines model for PageBeanNotificationScheme.
+type PageBeanNotificationScheme struct {
+	IsLast     *bool                 `json:"isLast,omitempty"`
+	MaxResults *int32                `json:"maxResults,omitempty"`
+	NextPage   *string               `json:"nextPage,omitempty"`
+	Self       *string               `json:"self,omitempty"`
+	StartAt    *int64                `json:"startAt,omitempty"`
+	Total      *int64                `json:"total,omitempty"`
+	Values     *[]NotificationScheme `json:"values,omitempty"`
+}
+
+// PageBeanNotificationSchemeAndProjectMappingJsonBean defines model for PageBeanNotificationSchemeAndProjectMappingJsonBean.
+type PageBeanNotificationSchemeAndProjectMappingJsonBean struct {
+	IsLast     *bool                                          `json:"isLast,omitempty"`
+	MaxResults *int32                                         `json:"maxResults,omitempty"`
+	NextPage   *string                                        `json:"nextPage,omitempty"`
+	Self       *string                                        `json:"self,omitempty"`
+	StartAt    *int64                                         `json:"startAt,omitempty"`
+	Total      *int64                                         `json:"total,omitempty"`
+	Values     *[]NotificationSchemeAndProjectMappingJsonBean `json:"values,omitempty"`
 }
 
 // PageBeanPriority defines model for PageBeanPriority.
@@ -7758,8 +8091,10 @@ type ProjectNotificationChoices struct {
 	Assignment *ProjectNotificationChoicesAssignment `json:"assignment,omitempty"`
 	Comment    *ProjectNotificationChoicesComment    `json:"comment,omitempty"`
 	Mention    *ProjectNotificationChoicesMention    `json:"mention,omitempty"`
+	Message    *ProjectNotificationChoicesMessage    `json:"message,omitempty"`
 	Rule       *ProjectNotificationChoicesRule       `json:"rule,omitempty"`
 	Status     *ProjectNotificationChoicesStatus     `json:"status,omitempty"`
+	Update     *ProjectNotificationChoicesUpdate     `json:"update,omitempty"`
 }
 
 // ProjectNotificationChoicesAssignment defines model for ProjectNotificationChoices.Assignment.
@@ -7771,11 +8106,17 @@ type ProjectNotificationChoicesComment string
 // ProjectNotificationChoicesMention defines model for ProjectNotificationChoices.Mention.
 type ProjectNotificationChoicesMention string
 
+// ProjectNotificationChoicesMessage defines model for ProjectNotificationChoices.Message.
+type ProjectNotificationChoicesMessage string
+
 // ProjectNotificationChoicesRule defines model for ProjectNotificationChoices.Rule.
 type ProjectNotificationChoicesRule string
 
 // ProjectNotificationChoicesStatus defines model for ProjectNotificationChoices.Status.
 type ProjectNotificationChoicesStatus string
+
+// ProjectNotificationChoicesUpdate defines model for ProjectNotificationChoices.Update.
+type ProjectNotificationChoicesUpdate string
 
 // ProjectNotificationSettings defines model for ProjectNotificationSettings.
 type ProjectNotificationSettings struct {
@@ -7967,6 +8308,13 @@ type RestoredProject struct {
 	LeftBacklog int                 `json:"leftBacklog"`
 	LostKeys    []string            `json:"lostKeys"`
 	Statuses    []StatusReplacement `json:"statuses"`
+}
+
+// RestrictedPermission defines model for RestrictedPermission.
+type RestrictedPermission struct {
+	Id                   *string        `json:"id,omitempty"`
+	Key                  *string        `json:"key,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // RichTextDocument defines model for RichTextDocument.
@@ -8949,6 +9297,13 @@ type UpdateCustomFieldDetails struct {
 
 // UpdateCustomFieldDetailsSearcherKey defines model for UpdateCustomFieldDetails.SearcherKey.
 type UpdateCustomFieldDetailsSearcherKey string
+
+// UpdateNotificationSchemeDetails defines model for UpdateNotificationSchemeDetails.
+type UpdateNotificationSchemeDetails struct {
+	Description          *string        `json:"description,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // UpdateProjectDetails defines model for UpdateProjectDetails.
 type UpdateProjectDetails struct {
@@ -10254,6 +10609,29 @@ type GetCurrentUserParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetNotificationSchemesParams defines parameters for GetNotificationSchemes.
+type GetNotificationSchemesParams struct {
+	StartAt     *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]string `form:"id,omitempty" json:"id,omitempty"`
+	ProjectId   *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
+	Expand      *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetNotificationSchemeToProjectMappingsParams defines parameters for GetNotificationSchemeToProjectMappings.
+type GetNotificationSchemeToProjectMappingsParams struct {
+	StartAt              *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults           *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	NotificationSchemeId *[]string `form:"notificationSchemeId,omitempty" json:"notificationSchemeId,omitempty"`
+	ProjectId            *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// GetNotificationSchemeParams defines parameters for GetNotificationScheme.
+type GetNotificationSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // GetAllPermissionSchemesParams defines parameters for GetAllPermissionSchemes.
 type GetAllPermissionSchemesParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -10393,6 +10771,11 @@ type GetProjectVersionsPaginatedParamsOrderBy string
 
 // GetProjectVersionsParams defines parameters for GetProjectVersions.
 type GetProjectVersionsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetNotificationSchemeForProjectParams defines parameters for GetNotificationSchemeForProject.
+type GetNotificationSchemeForProjectParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
@@ -10975,6 +11358,9 @@ type AddCommentJSONRequestBody = Comment
 // UpdateCommentJSONRequestBody defines body for UpdateComment for application/json ContentType.
 type UpdateCommentJSONRequestBody = Comment
 
+// NotifyJSONRequestBody defines body for Notify for application/json ContentType.
+type NotifyJSONRequestBody = Notification
+
 // CreateOrUpdateRemoteIssueLinkJSONRequestBody defines body for CreateOrUpdateRemoteIssueLink for application/json ContentType.
 type CreateOrUpdateRemoteIssueLinkJSONRequestBody = RemoteIssueLinkRequest
 
@@ -11028,6 +11414,15 @@ type ReorderIssueTypesInIssueTypeSchemeJSONRequestBody = OrderOfIssueTypes
 
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
+
+// CreateNotificationSchemeJSONRequestBody defines body for CreateNotificationScheme for application/json ContentType.
+type CreateNotificationSchemeJSONRequestBody = CreateNotificationSchemeDetails
+
+// UpdateNotificationSchemeJSONRequestBody defines body for UpdateNotificationScheme for application/json ContentType.
+type UpdateNotificationSchemeJSONRequestBody = UpdateNotificationSchemeDetails
+
+// AddNotificationsJSONRequestBody defines body for AddNotifications for application/json ContentType.
+type AddNotificationsJSONRequestBody = AddNotificationsDetails
 
 // GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
 type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
@@ -11315,6 +11710,74 @@ func (a AddGroupBean) MarshalJSON() ([]byte, error) {
 	object["name"], err = runtime.JSONMarshal(a.Name)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for AddNotificationsDetails. Returns the specified
+// element and whether it was found
+func (a AddNotificationsDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for AddNotificationsDetails
+func (a *AddNotificationsDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for AddNotificationsDetails to handle AdditionalProperties
+func (a *AddNotificationsDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["notificationSchemeEvents"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.NotificationSchemeEvents)
+		if err != nil {
+			return fmt.Errorf("error reading 'notificationSchemeEvents': %w", err)
+		}
+		delete(object, "notificationSchemeEvents")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for AddNotificationsDetails to handle AdditionalProperties
+func (a AddNotificationsDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.NotificationSchemeEvents != nil {
+		object["notificationSchemeEvents"], err = runtime.JSONMarshal(a.NotificationSchemeEvents)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'notificationSchemeEvents': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -12056,6 +12519,102 @@ func (a CreateIssueSecuritySchemeDetails) MarshalJSON() ([]byte, error) {
 	object["name"], err = runtime.JSONMarshal(a.Name)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for CreateNotificationSchemeDetails. Returns the specified
+// element and whether it was found
+func (a CreateNotificationSchemeDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for CreateNotificationSchemeDetails
+func (a *CreateNotificationSchemeDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for CreateNotificationSchemeDetails to handle AdditionalProperties
+func (a *CreateNotificationSchemeDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["notificationSchemeEvents"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.NotificationSchemeEvents)
+		if err != nil {
+			return fmt.Errorf("error reading 'notificationSchemeEvents': %w", err)
+		}
+		delete(object, "notificationSchemeEvents")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for CreateNotificationSchemeDetails to handle AdditionalProperties
+func (a CreateNotificationSchemeDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.NotificationSchemeEvents != nil {
+		object["notificationSchemeEvents"], err = runtime.JSONMarshal(a.NotificationSchemeEvents)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'notificationSchemeEvents': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -13778,6 +14337,586 @@ func (a NewUserDetails) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for Notification. Returns the specified
+// element and whether it was found
+func (a Notification) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Notification
+func (a *Notification) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Notification to handle AdditionalProperties
+func (a *Notification) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["htmlBody"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.HtmlBody)
+		if err != nil {
+			return fmt.Errorf("error reading 'htmlBody': %w", err)
+		}
+		delete(object, "htmlBody")
+	}
+
+	if raw, found := object["restrict"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Restrict)
+		if err != nil {
+			return fmt.Errorf("error reading 'restrict': %w", err)
+		}
+		delete(object, "restrict")
+	}
+
+	if raw, found := object["subject"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Subject)
+		if err != nil {
+			return fmt.Errorf("error reading 'subject': %w", err)
+		}
+		delete(object, "subject")
+	}
+
+	if raw, found := object["textBody"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TextBody)
+		if err != nil {
+			return fmt.Errorf("error reading 'textBody': %w", err)
+		}
+		delete(object, "textBody")
+	}
+
+	if raw, found := object["to"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.To)
+		if err != nil {
+			return fmt.Errorf("error reading 'to': %w", err)
+		}
+		delete(object, "to")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Notification to handle AdditionalProperties
+func (a Notification) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.HtmlBody != nil {
+		object["htmlBody"], err = runtime.JSONMarshal(a.HtmlBody)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'htmlBody': %w", err)
+		}
+	}
+
+	if a.Restrict != nil {
+		object["restrict"], err = runtime.JSONMarshal(a.Restrict)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'restrict': %w", err)
+		}
+	}
+
+	if a.Subject != nil {
+		object["subject"], err = runtime.JSONMarshal(a.Subject)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'subject': %w", err)
+		}
+	}
+
+	if a.TextBody != nil {
+		object["textBody"], err = runtime.JSONMarshal(a.TextBody)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'textBody': %w", err)
+		}
+	}
+
+	if a.To != nil {
+		object["to"], err = runtime.JSONMarshal(a.To)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'to': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for NotificationRecipients. Returns the specified
+// element and whether it was found
+func (a NotificationRecipients) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for NotificationRecipients
+func (a *NotificationRecipients) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for NotificationRecipients to handle AdditionalProperties
+func (a *NotificationRecipients) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["assignee"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Assignee)
+		if err != nil {
+			return fmt.Errorf("error reading 'assignee': %w", err)
+		}
+		delete(object, "assignee")
+	}
+
+	if raw, found := object["groupIds"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.GroupIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'groupIds': %w", err)
+		}
+		delete(object, "groupIds")
+	}
+
+	if raw, found := object["groups"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Groups)
+		if err != nil {
+			return fmt.Errorf("error reading 'groups': %w", err)
+		}
+		delete(object, "groups")
+	}
+
+	if raw, found := object["reporter"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Reporter)
+		if err != nil {
+			return fmt.Errorf("error reading 'reporter': %w", err)
+		}
+		delete(object, "reporter")
+	}
+
+	if raw, found := object["users"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Users)
+		if err != nil {
+			return fmt.Errorf("error reading 'users': %w", err)
+		}
+		delete(object, "users")
+	}
+
+	if raw, found := object["voters"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Voters)
+		if err != nil {
+			return fmt.Errorf("error reading 'voters': %w", err)
+		}
+		delete(object, "voters")
+	}
+
+	if raw, found := object["watchers"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Watchers)
+		if err != nil {
+			return fmt.Errorf("error reading 'watchers': %w", err)
+		}
+		delete(object, "watchers")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for NotificationRecipients to handle AdditionalProperties
+func (a NotificationRecipients) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Assignee != nil {
+		object["assignee"], err = runtime.JSONMarshal(a.Assignee)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'assignee': %w", err)
+		}
+	}
+
+	if a.GroupIds != nil {
+		object["groupIds"], err = runtime.JSONMarshal(a.GroupIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'groupIds': %w", err)
+		}
+	}
+
+	if a.Groups != nil {
+		object["groups"], err = runtime.JSONMarshal(a.Groups)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'groups': %w", err)
+		}
+	}
+
+	if a.Reporter != nil {
+		object["reporter"], err = runtime.JSONMarshal(a.Reporter)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'reporter': %w", err)
+		}
+	}
+
+	if a.Users != nil {
+		object["users"], err = runtime.JSONMarshal(a.Users)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'users': %w", err)
+		}
+	}
+
+	if a.Voters != nil {
+		object["voters"], err = runtime.JSONMarshal(a.Voters)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'voters': %w", err)
+		}
+	}
+
+	if a.Watchers != nil {
+		object["watchers"], err = runtime.JSONMarshal(a.Watchers)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'watchers': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for NotificationSchemeEventDetails. Returns the specified
+// element and whether it was found
+func (a NotificationSchemeEventDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for NotificationSchemeEventDetails
+func (a *NotificationSchemeEventDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for NotificationSchemeEventDetails to handle AdditionalProperties
+func (a *NotificationSchemeEventDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["event"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Event)
+		if err != nil {
+			return fmt.Errorf("error reading 'event': %w", err)
+		}
+		delete(object, "event")
+	}
+
+	if raw, found := object["notifications"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Notifications)
+		if err != nil {
+			return fmt.Errorf("error reading 'notifications': %w", err)
+		}
+		delete(object, "notifications")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for NotificationSchemeEventDetails to handle AdditionalProperties
+func (a NotificationSchemeEventDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["event"], err = runtime.JSONMarshal(a.Event)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'event': %w", err)
+	}
+
+	if a.Notifications != nil {
+		object["notifications"], err = runtime.JSONMarshal(a.Notifications)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'notifications': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for NotificationSchemeEventTypeId. Returns the specified
+// element and whether it was found
+func (a NotificationSchemeEventTypeId) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for NotificationSchemeEventTypeId
+func (a *NotificationSchemeEventTypeId) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for NotificationSchemeEventTypeId to handle AdditionalProperties
+func (a *NotificationSchemeEventTypeId) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for NotificationSchemeEventTypeId to handle AdditionalProperties
+func (a NotificationSchemeEventTypeId) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for NotificationSchemeId. Returns the specified
+// element and whether it was found
+func (a NotificationSchemeId) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for NotificationSchemeId
+func (a *NotificationSchemeId) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for NotificationSchemeId to handle AdditionalProperties
+func (a *NotificationSchemeId) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for NotificationSchemeId to handle AdditionalProperties
+func (a NotificationSchemeId) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for NotificationSchemeNotificationDetails. Returns the specified
+// element and whether it was found
+func (a NotificationSchemeNotificationDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for NotificationSchemeNotificationDetails
+func (a *NotificationSchemeNotificationDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for NotificationSchemeNotificationDetails to handle AdditionalProperties
+func (a *NotificationSchemeNotificationDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["notificationType"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.NotificationType)
+		if err != nil {
+			return fmt.Errorf("error reading 'notificationType': %w", err)
+		}
+		delete(object, "notificationType")
+	}
+
+	if raw, found := object["parameter"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Parameter)
+		if err != nil {
+			return fmt.Errorf("error reading 'parameter': %w", err)
+		}
+		delete(object, "parameter")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for NotificationSchemeNotificationDetails to handle AdditionalProperties
+func (a NotificationSchemeNotificationDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["notificationType"], err = runtime.JSONMarshal(a.NotificationType)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'notificationType': %w", err)
+	}
+
+	if a.Parameter != nil {
+		object["parameter"], err = runtime.JSONMarshal(a.Parameter)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'parameter': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for Operations. Returns the specified
 // element and whether it was found
 func (a Operations) Get(fieldName string) (value any, found bool) {
@@ -15075,6 +16214,89 @@ func (a ResolutionId) MarshalJSON() ([]byte, error) {
 	object["id"], err = runtime.JSONMarshal(a.Id)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for RestrictedPermission. Returns the specified
+// element and whether it was found
+func (a RestrictedPermission) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RestrictedPermission
+func (a *RestrictedPermission) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RestrictedPermission to handle AdditionalProperties
+func (a *RestrictedPermission) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["key"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Key)
+		if err != nil {
+			return fmt.Errorf("error reading 'key': %w", err)
+		}
+		delete(object, "key")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RestrictedPermission to handle AdditionalProperties
+func (a RestrictedPermission) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.Key != nil {
+		object["key"], err = runtime.JSONMarshal(a.Key)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'key': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -17679,6 +18901,89 @@ func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
 		object["validators"], err = runtime.JSONMarshal(a.Validators)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'validators': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdateNotificationSchemeDetails. Returns the specified
+// element and whether it was found
+func (a UpdateNotificationSchemeDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateNotificationSchemeDetails
+func (a *UpdateNotificationSchemeDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateNotificationSchemeDetails to handle AdditionalProperties
+func (a *UpdateNotificationSchemeDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateNotificationSchemeDetails to handle AdditionalProperties
+func (a UpdateNotificationSchemeDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
 		}
 	}
 

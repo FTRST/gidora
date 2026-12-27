@@ -70,6 +70,7 @@ const position = schemas.DashboardGadgetPosition
 position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
 position.required = ['column', 'row']
 Object.assign(schemas.SecurityScheme.properties, overlay.securitySchemeProperties)
+Object.assign(schemas.NotificationScheme.properties, overlay.notificationSchemeProperties)
 for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
 
 const paths = {}

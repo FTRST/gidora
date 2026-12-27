@@ -495,7 +495,20 @@
             "status",
             "comment",
             "mention",
-            "rule"
+            "rule",
+            "message",
+            "update"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "description": "What happened, for the kind update.",
+          "enum": [
+            "created",
+            "updated",
+            "assigned",
+            "commentEdited",
+            "workLogged"
           ]
         },
         "actor": {
@@ -1160,6 +1173,22 @@
           ]
         },
         "rule": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "update": {
           "type": "string",
           "enum": [
             "all",
@@ -2455,6 +2484,24 @@
           ]
         },
         "rule": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "update": {
           "type": "string",
           "enum": [
             "general",
@@ -3936,6 +3983,17 @@
       "items": {
         "$ref": "#/components/schemas/SecurityLevelMember"
       }
+    }
+  },
+  "notificationSchemeProperties": {
+    "version": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+    },
+    "default": {
+      "type": "boolean",
+      "readOnly": true
     }
   },
   "issueFieldsIn": [
