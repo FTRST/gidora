@@ -42,9 +42,11 @@ func (p part) block(note string) string {
 	text := ""
 	switch p.Type {
 	case "paragraph", "heading", "codeBlock":
+		var line strings.Builder
 		for _, child := range p.Content {
-			text += child.words(note)
+			line.WriteString(child.words(note))
 		}
+		text = line.String()
 	case "blockquote":
 		text = indent(p.inside(note, "\n\n"), "> ", "> ")
 	case "bulletList", "orderedList":
