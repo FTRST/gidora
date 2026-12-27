@@ -209,7 +209,7 @@ async function save() {
     <AppDialog v-model:open="open" wide :title="t(title)" :dirty="dirty">
       <form v-if="open" id="screen-form" @submit.prevent="save">
         <p v-if="shared.length && (action === 'update' || action === 'assign')" class="mb-4 wrap-anywhere">
-          {{ t('screens.projects') }} <bdi v-for="p in shared" :key="p.value" class="me-2">{{ p.label }}</bdi>
+          <strong class="block">{{ t('screens.projects') }}</strong> <bdi v-for="p in shared" :key="p.value" class="me-2">{{ p.label }}</bdi>
         </p>
         <p v-if="action === 'delete'" class="wrap-anywhere"><bdi>{{ name }}</bdi></p>
         <template v-else-if="action === 'assign'">
