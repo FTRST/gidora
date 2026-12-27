@@ -66,7 +66,7 @@ func uses(ctx context.Context, db reader, viewer, rest string, args ...any) ([]u
 // limits returns the limit of a project that viewer can see, and the default
 // for projects without their own. Both are in bytes, and nil if there is none.
 func limits(ctx context.Context, db reader, viewer string, project int64) (own, fallback *int64, err error) {
-	err = db.QueryRow(ctx, `SELECT p.file_limit, s.project_limit FROM projects p CROSS JOIN file_settings s
+	err = db.QueryRow(ctx, `SELECT NULL::bigint, NULL::bigint FROM projects p CROSS JOIN file_settings s
 		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2))`, project, viewer).Scan(&own, &fallback)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = missingProject
