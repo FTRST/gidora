@@ -11,6 +11,9 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
+// What a program can have stored.
+const most = 10000
+
 // The caller holds the program row. Repository and child sequences are independent.
 func (b submission) save(ctx context.Context, tx pgx.Tx, u auth.User) error {
 	batch := &pgx.Batch{}
@@ -49,14 +52,24 @@ func (b submission) save(ctx context.Context, tx pgx.Tx, u auth.User) error {
 	if len(changed) == 0 {
 		return nil
 	}
-	var count int
-	if err := tx.QueryRow(ctx, "SELECT count(*) FROM development WHERE client=$1", u.Program).Scan(&count); err != nil {
+	if err := refs.link(ctx, tx, u.AccountID, changed); err != nil {
 		return err
 	}
-	if count > 10000 {
-		return httpapi.Fail(400, "Remove older development information before sending more.")
+	// The oldest make room, so a build server never has to clean up. Repositories
+	// stay, because their children need them.
+	var count, repositories int
+	if err := tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE kind='repositories') FROM development WHERE client=$1", u.Program).Scan(&count, &repositories); err != nil {
+		return err
 	}
-	return refs.link(ctx, tx, u.AccountID, changed)
+	if repositories > most/2 {
+		return httpapi.Fail(400, "Remove repositories before sending more.")
+	}
+	if count <= most {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM development WHERE id IN (
+ SELECT id FROM development WHERE client=$1 AND kind<>'repositories' ORDER BY updated,id LIMIT $2)`, u.Program, count-most)
+	return err
 }
 
 type references struct {

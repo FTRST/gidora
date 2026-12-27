@@ -69,6 +69,7 @@ The person must still have permission for each operation.
 | manage:jira-project | Change projects, versions and components |
 | manage:jira-configuration | Manage configuration, permissions and project creation or deletion |
 | manage:jira-webhook | Manage webhooks, including delivery to other sites |
+| send:gidora-development | [Send commits, builds and deployments](development.md), and read or delete what this program sent |
 | offline_access | Renew access without another browser visit |
 
 See the [operation table](../internal/auth/oauth_scopes.go) for exact

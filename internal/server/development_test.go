@@ -106,3 +106,17 @@ func TestDevelopmentDeployment(t *testing.T) {
 	c.want(202, "DELETE", get+"?_updateSequenceNumber=3", "")
 	c.want(404, "GET", get+"/gating-status", "")
 }
+
+func TestDevelopmentLimit(t *testing.T) {
+	s, ada, mei, _, _ := newIssueSite(t)
+	ada.want(201, "POST", issuePath, newIssueBody("Busy"))
+	c, id := sender(t, ada, mei, "send:gidora-development")
+	if _, err := s.db.Exec(t.Context(), `INSERT INTO development(client,kind,repository,entity,environment,run,version,updated,properties,data)
+ SELECT $1,'builds','','old','',n,1,'2026-01-01'::timestamptz+n*interval '1 minute','{}','{}' FROM generate_series(1,10000) n`, id); err != nil {
+		t.Fatal(err)
+	}
+	c.want(202, "POST", buildPath+"bulk", buildData)
+	equal(t, "newest", mei.want(200, "GET", development, "").at("builds", 0, "title"), "Package")
+	c.want(404, "GET", buildPath+"pipelines/old/builds/1", "")
+	c.want(200, "GET", buildPath+"pipelines/old/builds/2", "")
+}

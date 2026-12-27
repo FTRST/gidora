@@ -1,5 +1,7 @@
 # A26. Development on issues
 
+[Issue 235](https://github.com/occupysaas/gidora/issues/235) · [Guide](../development.md)
+
 ## Why
 
 A team can follow a change from review to deployment without giving Gidora
@@ -36,11 +38,13 @@ matching. Drop email and avatar fields. Never fetch a link.
 
 Bound requests to 1 MiB, 100 repositories or runs, 1,000 children,
 400 per kind per repository, 500 associations per entity and 5,000 per
-request. Legacy build and deployment keys stop at 100. Allow 10,000
-records per program and 1,000 links per issue. Silently skip excess
+request. Legacy build and deployment keys stop at 100. Keep 10,000
+records per program, at most half of them repositories. The oldest builds, commits
+and so on make room for new ones, or a build server would stop working one day.
+Allow 1,000 links per issue. Silently skip excess
 links so a full issue cannot be detected.
 
-Load five lists separately from issue content. Return up to ten per kind
+Load five lists separately from issue content, commits last. Return up to ten per kind
 and page commits. Put open reviews first. Use build number per pipeline
 and deployment time per environment across pipelines. A gate check for
 a known deployment says allowed because Gidora imposes no gates.

@@ -222,6 +222,8 @@ in English.
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
   if you cleared the report.
+- [Commits, builds and deployments](development.md) can't be searched, and nothing reacts to them. Access is always given by a
+  person, so a program has to keep a refresh token. It wasn't tried with a real code host.
 - The [archive](designs/a17-archive.md) has no export of archived issues, and `archiveIssuesAsync` takes up to 10,000 issues.
   The import from Jira doesn't mark anything as archived.
 

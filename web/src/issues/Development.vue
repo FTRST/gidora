@@ -12,7 +12,8 @@ import { webHost } from './webLinks'
 const props = defineProps<{ issue: string }>()
 const { t } = useI18n()
 const { formatTime } = useDates()
-const groups = ['pullRequests', 'branches', 'commits', 'builds', 'deployments'] as const
+// Commits come last, because there can be many.
+const groups = ['pullRequests', 'builds', 'deployments', 'branches', 'commits'] as const
 function message(key: string) {
   const name = `development.${key}`
   return t(name)
