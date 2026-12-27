@@ -18,6 +18,7 @@ import (
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/comments"
 	"github.com/occupysaas/gidora/internal/components"
+	"github.com/occupysaas/gidora/internal/dashboards"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -126,6 +127,7 @@ func New(c Config) (http.Handler, error) {
 	search.Routes(mux, issueList)
 	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
+	dashboards.Routes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
 	notifications.Routes(mux, accounts, c.Live)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)

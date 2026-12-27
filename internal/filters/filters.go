@@ -290,7 +290,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if len(bad) > 0 {
 		return httpapi.Invalid(bad)
 	}
-	var shares []share
+	var shares []Share
 	if in.SharePermissions != nil {
 		if shares, err = resolveShares(ctx, tx, u, fromList(*in.SharePermissions)); err != nil {
 			return err
@@ -303,7 +303,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return err
 		}
 		if everyone && in.SharePermissions == nil {
-			shares = []share{{}}
+			shares = []Share{{}}
 		}
 		if err = checkCount(ctx, tx, u.AccountID); err != nil {
 			return err

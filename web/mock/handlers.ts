@@ -14,6 +14,7 @@ import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
+import { dashboardHandlers } from './dashboards.ts'
 import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
@@ -1052,6 +1053,7 @@ export const handlers: Handlers = {
   },
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 
+  ...dashboardHandlers,
   ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({

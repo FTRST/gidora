@@ -17,11 +17,11 @@ import (
 // maxShares is how many entries the sharing of one filter can have.
 const maxShares = 50
 
-// share says whom a filter is shared with: a project, a role in one, a group, or
+// Share says whom a filter is shared with: a project, a role in one, a group, or
 // everyone signed in if all are empty.
-type share struct {
-	project, role int64
-	group         string
+type Share struct {
+	Project, Role int64
+	Group         string
 }
 
 func refuse(message string) error {
@@ -62,30 +62,30 @@ func number(text *string) int64 {
 
 // resolveShares checks entries that u wants a filter to have, and locks what they
 // name against deletion: projects, groups and roles, in the order of their IDs.
-func resolveShares(ctx context.Context, tx pgx.Tx, u auth.User, in []api.SharePermissionInputBean) ([]share, error) {
+func resolveShares(ctx context.Context, tx pgx.Tx, u auth.User, in []api.SharePermissionInputBean) ([]Share, error) {
 	if len(in) > maxShares {
-		return nil, refuse("Share a filter with at most 50 projects, roles and groups.")
+		return nil, refuse("Share with at most 50 projects, roles and groups.")
 	}
-	out := make([]share, len(in))
+	out := make([]Share, len(in))
 	projects, roles, groups, names := []int64{}, []int64{}, []string{}, []string{}
 	for i, p := range in {
 		if p.Rights != nil && *p.Rights != 1 {
-			return nil, refuse("Others can only view a filter. Leave out rights, or use 1.")
+			return nil, refuse("Only viewing is allowed. Leave out rights, or use 1.")
 		}
 		switch p.Type {
 		case api.SharePermissionInputBeanTypeProject, api.SharePermissionInputBeanTypeProjectRole:
-			out[i].project = number(p.ProjectId)
-			if out[i].project < 1 {
+			out[i].Project = number(p.ProjectId)
+			if out[i].Project < 1 {
 				return nil, refuse("Give the ID of a project.")
 			}
-			projects = append(projects, out[i].project)
+			projects = append(projects, out[i].Project)
 			// A role narrows the sharing, whatever the type says: answers have the type project for both.
 			if p.ProjectRoleId != nil || p.Type == api.SharePermissionInputBeanTypeProjectRole {
-				out[i].role = number(p.ProjectRoleId)
-				if out[i].role < 1 {
+				out[i].Role = number(p.ProjectRoleId)
+				if out[i].Role < 1 {
 					return nil, refuse("Give the ID of a role.")
 				}
-				roles = append(roles, out[i].role)
+				roles = append(roles, out[i].Role)
 			}
 		case api.SharePermissionInputBeanTypeGroup:
 			if (p.GroupId == nil) == (p.Groupname == nil) {
@@ -101,7 +101,7 @@ func resolveShares(ctx context.Context, tx pgx.Tx, u auth.User, in []api.SharePe
 				return nil, refuse("Everyone who is signed in includes all others. Share with nobody else.")
 			}
 		case api.SharePermissionInputBeanTypeGlobal:
-			return nil, refuse("Nobody can see filters without signing in. Use authenticated.")
+			return nil, refuse("Everyone must sign in. Use authenticated.")
 		default:
 			return nil, refuse("Use project, projectRole, group or authenticated.")
 		}
@@ -141,11 +141,11 @@ func resolveShares(ctx context.Context, tx pgx.Tx, u auth.User, in []api.SharePe
 			continue
 		}
 		if p.GroupId != nil {
-			out[i].group = *p.GroupId
+			out[i].Group = *p.GroupId
 		} else {
-			out[i].group = byName[*p.Groupname]
+			out[i].Group = byName[*p.Groupname]
 		}
-		if !byID[out[i].group] {
+		if !byID[out[i].Group] {
 			return nil, refuse("Choose an existing group.")
 		}
 	}
@@ -160,23 +160,23 @@ func lockIDs[T any](ctx context.Context, tx pgx.Tx, query string, args ...any) (
 	return pgx.CollectRows(rows, pgx.RowTo[T])
 }
 
-func insertShare(ctx context.Context, tx pgx.Tx, filter int64, p share) error {
+func insertShare(ctx context.Context, tx pgx.Tx, filter int64, p Share) error {
 	_, err := tx.Exec(ctx, `INSERT INTO filter_shares (filter_id, project_id, role_id, group_id)
 		VALUES ($1, nullif($2::bigint, 0), nullif($3::bigint, 0), nullif($4::text, '')::uuid)
-		ON CONFLICT ON CONSTRAINT filter_shares_once DO NOTHING`, filter, p.project, p.role, p.group)
+		ON CONFLICT ON CONSTRAINT filter_shares_once DO NOTHING`, filter, p.Project, p.Role, p.Group)
 	return err
 }
 
 // replaceShares gives a locked filter exactly these entries. Those that stay keep their IDs.
-func replaceShares(ctx context.Context, tx pgx.Tx, filter int64, want []share) error {
+func replaceShares(ctx context.Context, tx pgx.Tx, filter int64, want []Share) error {
 	rows, err := tx.Query(ctx, "SELECT id, coalesce(project_id, 0), coalesce(role_id, 0), coalesce(group_id::text, '') FROM filter_shares WHERE filter_id = $1", filter)
 	if err != nil {
 		return err
 	}
 	gone := []int64{}
 	var id int64
-	var p share
-	if _, err := pgx.ForEachRow(rows, []any{&id, &p.project, &p.role, &p.group}, func() error {
+	var p Share
+	if _, err := pgx.ForEachRow(rows, []any{&id, &p.Project, &p.Role, &p.Group}, func() error {
 		if !slices.Contains(want, p) {
 			gone = append(gone, id)
 		}
@@ -195,14 +195,33 @@ func replaceShares(ctx context.Context, tx pgx.Tx, filter int64, want []share) e
 	return nil
 }
 
+// DashboardShares checks the same grants as filters and locks their targets.
+func DashboardShares(ctx context.Context, tx pgx.Tx, u auth.User, list []api.SharePermission) ([]Share, error) {
+	for _, p := range list {
+		if p.Role != nil && p.Role.Id == nil {
+			return nil, refuse("Give the ID of a role.")
+		}
+	}
+	return resolveShares(ctx, tx, u, fromList(list))
+}
+
 // readShares returns whom these filters are shared with. Projects that u can't see
 // are left out, except in the filters of all, where they come without a name.
 func readShares(ctx context.Context, tx pgx.Tx, origin string, u auth.User, ids, all []int64) (map[int64][]api.SharePermission, error) {
-	rows, err := tx.Query(ctx, `SELECT s.filter_id, s.id, s.project_id IS NOT NULL, p.id, p.key, p.name,
+	return permissions(ctx, tx, origin, u, ids, all, "filter_shares", "filter_id")
+}
+
+// ReadDashboardShares applies the same project redaction to dashboards.
+func ReadDashboardShares(ctx context.Context, tx pgx.Tx, origin string, u auth.User, ids, all []int64) (map[int64][]api.SharePermission, error) {
+	return permissions(ctx, tx, origin, u, ids, all, "dashboard_shares", "dashboard_id")
+}
+
+func permissions(ctx context.Context, tx pgx.Tx, origin string, u auth.User, ids, all []int64, table, column string) (map[int64][]api.SharePermission, error) {
+	rows, err := tx.Query(ctx, `SELECT s.`+column+`, s.id, s.project_id IS NOT NULL, p.id, p.key, p.name,
 			r.id, r.name, r.description, g.id::text, g.name
-		FROM filter_shares s LEFT JOIN projects p ON p.id = s.project_id AND p.id IN (SELECT visible_projects($1))
+		FROM `+table+` s LEFT JOIN projects p ON p.id = s.project_id AND p.id IN (SELECT visible_projects($1))
 		LEFT JOIN roles r ON r.id = s.role_id LEFT JOIN groups g ON g.id = s.group_id
-		WHERE s.filter_id = ANY($2) AND (s.project_id IS NULL OR p.id IS NOT NULL OR s.filter_id = ANY($3))
+		WHERE s.`+column+` = ANY($2) AND (s.project_id IS NULL OR p.id IS NOT NULL OR s.`+column+` = ANY($3))
 		ORDER BY s.id`, u.AccountID, ids, all)
 	if err != nil {
 		return nil, err
@@ -289,7 +308,7 @@ func (s service) addShare(w http.ResponseWriter, r *http.Request, u auth.User) e
 		if err != nil {
 			return err
 		}
-		if added[0] == (share{}) {
+		if added[0] == (Share{}) {
 			err = replaceShares(ctx, tx, id, added)
 		} else {
 			var everyone bool
@@ -302,7 +321,7 @@ func (s service) addShare(w http.ResponseWriter, r *http.Request, u auth.User) e
 				return refuse("First stop sharing with everyone who is signed in.")
 			}
 			if count >= maxShares {
-				return refuse("Share a filter with at most 50 projects, roles and groups.")
+				return refuse("Share with at most 50 projects, roles and groups.")
 			}
 			err = insertShare(ctx, tx, id, added[0])
 		}

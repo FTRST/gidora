@@ -205,6 +205,54 @@ func (e BoardColumnsFilter) Valid() bool {
 	}
 }
 
+// Defines values for BulkEditShareableEntityRequestAction.
+const (
+	BulkEditShareableEntityRequestActionAddPermission    BulkEditShareableEntityRequestAction = "addPermission"
+	BulkEditShareableEntityRequestActionChangeOwner      BulkEditShareableEntityRequestAction = "changeOwner"
+	BulkEditShareableEntityRequestActionChangePermission BulkEditShareableEntityRequestAction = "changePermission"
+	BulkEditShareableEntityRequestActionRemovePermission BulkEditShareableEntityRequestAction = "removePermission"
+)
+
+// Valid indicates whether the value is a known member of the BulkEditShareableEntityRequestAction enum.
+func (e BulkEditShareableEntityRequestAction) Valid() bool {
+	switch e {
+	case BulkEditShareableEntityRequestActionAddPermission:
+		return true
+	case BulkEditShareableEntityRequestActionChangeOwner:
+		return true
+	case BulkEditShareableEntityRequestActionChangePermission:
+		return true
+	case BulkEditShareableEntityRequestActionRemovePermission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BulkEditShareableEntityResponseAction.
+const (
+	BulkEditShareableEntityResponseActionAddPermission    BulkEditShareableEntityResponseAction = "addPermission"
+	BulkEditShareableEntityResponseActionChangeOwner      BulkEditShareableEntityResponseAction = "changeOwner"
+	BulkEditShareableEntityResponseActionChangePermission BulkEditShareableEntityResponseAction = "changePermission"
+	BulkEditShareableEntityResponseActionRemovePermission BulkEditShareableEntityResponseAction = "removePermission"
+)
+
+// Valid indicates whether the value is a known member of the BulkEditShareableEntityResponseAction enum.
+func (e BulkEditShareableEntityResponseAction) Valid() bool {
+	switch e {
+	case BulkEditShareableEntityResponseActionAddPermission:
+		return true
+	case BulkEditShareableEntityResponseActionChangeOwner:
+		return true
+	case BulkEditShareableEntityResponseActionChangePermission:
+		return true
+	case BulkEditShareableEntityResponseActionRemovePermission:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComponentWithIssueCountAssigneeType.
 const (
 	ComponentWithIssueCountAssigneeTypeCOMPONENTLEAD  ComponentWithIssueCountAssigneeType = "COMPONENT_LEAD"
@@ -550,6 +598,42 @@ func (e CustomFieldDefinitionJsonBeanSearcherKey) Valid() bool {
 	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher:
 		return true
 	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DashboardGadgetColor.
+const (
+	Blue   DashboardGadgetColor = "blue"
+	Cyan   DashboardGadgetColor = "cyan"
+	Gray   DashboardGadgetColor = "gray"
+	Green  DashboardGadgetColor = "green"
+	Purple DashboardGadgetColor = "purple"
+	Red    DashboardGadgetColor = "red"
+	White  DashboardGadgetColor = "white"
+	Yellow DashboardGadgetColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the DashboardGadgetColor enum.
+func (e DashboardGadgetColor) Valid() bool {
+	switch e {
+	case Blue:
+		return true
+	case Cyan:
+		return true
+	case Gray:
+		return true
+	case Green:
+		return true
+	case Purple:
+		return true
+	case Red:
+		return true
+	case White:
+		return true
+	case Yellow:
 		return true
 	default:
 		return false
@@ -2223,19 +2307,19 @@ func (e SoftwareIssueBeanTransitionsToScopeType) Valid() bool {
 
 // Defines values for SprintState.
 const (
-	Active SprintState = "active"
-	Closed SprintState = "closed"
-	Future SprintState = "future"
+	SprintStateActive SprintState = "active"
+	SprintStateClosed SprintState = "closed"
+	SprintStateFuture SprintState = "future"
 )
 
 // Valid indicates whether the value is a known member of the SprintState enum.
 func (e SprintState) Valid() bool {
 	switch e {
-	case Active:
+	case SprintStateActive:
 		return true
-	case Closed:
+	case SprintStateClosed:
 		return true
-	case Future:
+	case SprintStateFuture:
 		return true
 	default:
 		return false
@@ -2902,6 +2986,111 @@ func (e FindComponentsForProjectsParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for GetAllDashboardsParamsFilter.
+const (
+	Favourite GetAllDashboardsParamsFilter = "favourite"
+	My        GetAllDashboardsParamsFilter = "my"
+)
+
+// Valid indicates whether the value is a known member of the GetAllDashboardsParamsFilter enum.
+func (e GetAllDashboardsParamsFilter) Valid() bool {
+	switch e {
+	case Favourite:
+		return true
+	case My:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDashboardsPaginatedParamsOrderBy.
+const (
+	GetDashboardsPaginatedParamsOrderByDescription        GetDashboardsPaginatedParamsOrderBy = "description"
+	GetDashboardsPaginatedParamsOrderByFavoriteCount      GetDashboardsPaginatedParamsOrderBy = "favorite_count"
+	GetDashboardsPaginatedParamsOrderById                 GetDashboardsPaginatedParamsOrderBy = "id"
+	GetDashboardsPaginatedParamsOrderByIsFavorite         GetDashboardsPaginatedParamsOrderBy = "is_favorite"
+	GetDashboardsPaginatedParamsOrderByMinusDescription   GetDashboardsPaginatedParamsOrderBy = "-description"
+	GetDashboardsPaginatedParamsOrderByMinusFavoriteCount GetDashboardsPaginatedParamsOrderBy = "-favorite_count"
+	GetDashboardsPaginatedParamsOrderByMinusId            GetDashboardsPaginatedParamsOrderBy = "-id"
+	GetDashboardsPaginatedParamsOrderByMinusIsFavorite    GetDashboardsPaginatedParamsOrderBy = "-is_favorite"
+	GetDashboardsPaginatedParamsOrderByMinusName          GetDashboardsPaginatedParamsOrderBy = "-name"
+	GetDashboardsPaginatedParamsOrderByMinusOwner         GetDashboardsPaginatedParamsOrderBy = "-owner"
+	GetDashboardsPaginatedParamsOrderByName               GetDashboardsPaginatedParamsOrderBy = "name"
+	GetDashboardsPaginatedParamsOrderByOwner              GetDashboardsPaginatedParamsOrderBy = "owner"
+	GetDashboardsPaginatedParamsOrderByPlusDescription    GetDashboardsPaginatedParamsOrderBy = "+description"
+	GetDashboardsPaginatedParamsOrderByPlusFavoriteCount  GetDashboardsPaginatedParamsOrderBy = "+favorite_count"
+	GetDashboardsPaginatedParamsOrderByPlusId             GetDashboardsPaginatedParamsOrderBy = "+id"
+	GetDashboardsPaginatedParamsOrderByPlusIsFavorite     GetDashboardsPaginatedParamsOrderBy = "+is_favorite"
+	GetDashboardsPaginatedParamsOrderByPlusName           GetDashboardsPaginatedParamsOrderBy = "+name"
+	GetDashboardsPaginatedParamsOrderByPlusOwner          GetDashboardsPaginatedParamsOrderBy = "+owner"
+)
+
+// Valid indicates whether the value is a known member of the GetDashboardsPaginatedParamsOrderBy enum.
+func (e GetDashboardsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetDashboardsPaginatedParamsOrderByDescription:
+		return true
+	case GetDashboardsPaginatedParamsOrderByFavoriteCount:
+		return true
+	case GetDashboardsPaginatedParamsOrderById:
+		return true
+	case GetDashboardsPaginatedParamsOrderByIsFavorite:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusDescription:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusFavoriteCount:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusId:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusIsFavorite:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusName:
+		return true
+	case GetDashboardsPaginatedParamsOrderByMinusOwner:
+		return true
+	case GetDashboardsPaginatedParamsOrderByName:
+		return true
+	case GetDashboardsPaginatedParamsOrderByOwner:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusDescription:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusFavoriteCount:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusId:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusIsFavorite:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusName:
+		return true
+	case GetDashboardsPaginatedParamsOrderByPlusOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDashboardsPaginatedParamsStatus.
+const (
+	GetDashboardsPaginatedParamsStatusActive   GetDashboardsPaginatedParamsStatus = "active"
+	GetDashboardsPaginatedParamsStatusArchived GetDashboardsPaginatedParamsStatus = "archived"
+	GetDashboardsPaginatedParamsStatusDeleted  GetDashboardsPaginatedParamsStatus = "deleted"
+)
+
+// Valid indicates whether the value is a known member of the GetDashboardsPaginatedParamsStatus enum.
+func (e GetDashboardsPaginatedParamsStatus) Valid() bool {
+	switch e {
+	case GetDashboardsPaginatedParamsStatusActive:
+		return true
+	case GetDashboardsPaginatedParamsStatusArchived:
+		return true
+	case GetDashboardsPaginatedParamsStatusDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFieldsPaginatedParamsType.
 const (
 	Custom GetFieldsPaginatedParamsType = "custom"
@@ -3300,19 +3489,19 @@ func (e SearchProjectsParamsAction) Valid() bool {
 
 // Defines values for SearchProjectsParamsStatus.
 const (
-	Archived SearchProjectsParamsStatus = "archived"
-	Deleted  SearchProjectsParamsStatus = "deleted"
-	Live     SearchProjectsParamsStatus = "live"
+	SearchProjectsParamsStatusArchived SearchProjectsParamsStatus = "archived"
+	SearchProjectsParamsStatusDeleted  SearchProjectsParamsStatus = "deleted"
+	SearchProjectsParamsStatusLive     SearchProjectsParamsStatus = "live"
 )
 
 // Valid indicates whether the value is a known member of the SearchProjectsParamsStatus enum.
 func (e SearchProjectsParamsStatus) Valid() bool {
 	switch e {
-	case Archived:
+	case SearchProjectsParamsStatusArchived:
 		return true
-	case Deleted:
+	case SearchProjectsParamsStatusDeleted:
 		return true
-	case Live:
+	case SearchProjectsParamsStatusLive:
 		return true
 	default:
 		return false
@@ -3655,6 +3844,18 @@ type AutomationTrial struct {
 	Problem *string `json:"problem,omitempty"`
 }
 
+// AvailableDashboardGadget defines model for AvailableDashboardGadget.
+type AvailableDashboardGadget struct {
+	ModuleKey *string `json:"moduleKey,omitempty"`
+	Title     *string `json:"title,omitempty"`
+	Uri       *string `json:"uri,omitempty"`
+}
+
+// AvailableDashboardGadgetsResponse defines model for AvailableDashboardGadgetsResponse.
+type AvailableDashboardGadgetsResponse struct {
+	Gadgets *[]AvailableDashboardGadget `json:"gadgets,omitempty"`
+}
+
 // AvatarUrlsBean defines model for AvatarUrlsBean.
 type AvatarUrlsBean struct {
 	N16x16 *string `json:"16x16,omitempty"`
@@ -3718,6 +3919,12 @@ type BoardColumnsSeen struct {
 	Columns   []BoardColumn `json:"columns"`
 }
 
+// BulkChangeOwnerDetails defines model for BulkChangeOwnerDetails.
+type BulkChangeOwnerDetails struct {
+	AutofixName bool   `json:"autofixName"`
+	NewOwner    string `json:"newOwner"`
+}
+
 // BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
 type BulkCustomFieldOptionCreateRequest struct {
 	Options *[]CustomFieldOptionCreate `json:"options,omitempty"`
@@ -3727,6 +3934,33 @@ type BulkCustomFieldOptionCreateRequest struct {
 type BulkCustomFieldOptionUpdateRequest struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
 }
+
+// BulkEditActionError defines model for BulkEditActionError.
+type BulkEditActionError struct {
+	ErrorMessages []string          `json:"errorMessages"`
+	Errors        map[string]string `json:"errors"`
+}
+
+// BulkEditShareableEntityRequest defines model for BulkEditShareableEntityRequest.
+type BulkEditShareableEntityRequest struct {
+	Action                 BulkEditShareableEntityRequestAction `json:"action"`
+	ChangeOwnerDetails     *BulkChangeOwnerDetails              `json:"changeOwnerDetails,omitempty"`
+	EntityIds              []int64                              `json:"entityIds"`
+	ExtendAdminPermissions *bool                                `json:"extendAdminPermissions,omitempty"`
+	PermissionDetails      *PermissionDetails                   `json:"permissionDetails,omitempty"`
+}
+
+// BulkEditShareableEntityRequestAction defines model for BulkEditShareableEntityRequest.Action.
+type BulkEditShareableEntityRequestAction string
+
+// BulkEditShareableEntityResponse defines model for BulkEditShareableEntityResponse.
+type BulkEditShareableEntityResponse struct {
+	Action       BulkEditShareableEntityResponseAction `json:"action"`
+	EntityErrors *map[string]BulkEditActionError       `json:"entityErrors,omitempty"`
+}
+
+// BulkEditShareableEntityResponseAction defines model for BulkEditShareableEntityResponse.Action.
+type BulkEditShareableEntityResponseAction string
 
 // BulkPermissionGrants defines model for BulkPermissionGrants.
 type BulkPermissionGrants struct {
@@ -4072,6 +4306,73 @@ type CustomFieldOptionUpdate struct {
 // CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
+}
+
+// Dashboard defines model for Dashboard.
+type Dashboard struct {
+	AutomaticRefreshMs *int32             `json:"automaticRefreshMs,omitempty"`
+	Description        *string            `json:"description,omitempty"`
+	EditPermissions    *[]SharePermission `json:"editPermissions,omitempty"`
+	Id                 *string            `json:"id,omitempty"`
+	IsFavourite        *bool              `json:"isFavourite,omitempty"`
+	IsWritable         *bool              `json:"isWritable,omitempty"`
+	Name               *string            `json:"name,omitempty"`
+	Owner              *UserBean          `json:"owner,omitempty"`
+	Popularity         *int64             `json:"popularity,omitempty"`
+	Rank               *int32             `json:"rank,omitempty"`
+	Self               *string            `json:"self,omitempty"`
+	SharePermissions   *[]SharePermission `json:"sharePermissions,omitempty"`
+	SystemDashboard    *bool              `json:"systemDashboard,omitempty"`
+	View               *string            `json:"view,omitempty"`
+}
+
+// DashboardDetails defines model for DashboardDetails.
+type DashboardDetails struct {
+	Description      *string           `json:"description,omitempty"`
+	EditPermissions  []SharePermission `json:"editPermissions"`
+	Name             string            `json:"name"`
+	SharePermissions []SharePermission `json:"sharePermissions"`
+}
+
+// DashboardGadget defines model for DashboardGadget.
+type DashboardGadget struct {
+	Color     *DashboardGadgetColor    `json:"color,omitempty"`
+	Id        *int64                   `json:"id,omitempty"`
+	ModuleKey *string                  `json:"moduleKey,omitempty"`
+	Position  *DashboardGadgetPosition `json:"position,omitempty"`
+	Title     *string                  `json:"title,omitempty"`
+	Uri       *string                  `json:"uri,omitempty"`
+}
+
+// DashboardGadgetColor defines model for DashboardGadget.Color.
+type DashboardGadgetColor string
+
+// DashboardGadgetPosition defines model for DashboardGadgetPosition.
+type DashboardGadgetPosition struct {
+	Column int32 `json:"column"`
+	Row    int32 `json:"row"`
+}
+
+// DashboardGadgetResponse defines model for DashboardGadgetResponse.
+type DashboardGadgetResponse struct {
+	Gadgets *[]DashboardGadget `json:"gadgets,omitempty"`
+}
+
+// DashboardGadgetSettings defines model for DashboardGadgetSettings.
+type DashboardGadgetSettings struct {
+	Color                           *string                  `json:"color,omitempty"`
+	IgnoreUriAndModuleKeyValidation *bool                    `json:"ignoreUriAndModuleKeyValidation,omitempty"`
+	ModuleKey                       *string                  `json:"moduleKey,omitempty"`
+	Position                        *DashboardGadgetPosition `json:"position,omitempty"`
+	Title                           *string                  `json:"title,omitempty"`
+	Uri                             *string                  `json:"uri,omitempty"`
+}
+
+// DashboardGadgetUpdateRequest defines model for DashboardGadgetUpdateRequest.
+type DashboardGadgetUpdateRequest struct {
+	Color    *string                  `json:"color,omitempty"`
+	Position *DashboardGadgetPosition `json:"position,omitempty"`
+	Title    *string                  `json:"title,omitempty"`
 }
 
 // DefaultShareScope defines model for DefaultShareScope.
@@ -5673,6 +5974,17 @@ type PageBeanCustomFieldContextProjectMapping struct {
 	Values     *[]CustomFieldContextProjectMapping `json:"values,omitempty"`
 }
 
+// PageBeanDashboard defines model for PageBeanDashboard.
+type PageBeanDashboard struct {
+	IsLast     *bool        `json:"isLast,omitempty"`
+	MaxResults *int32       `json:"maxResults,omitempty"`
+	NextPage   *string      `json:"nextPage,omitempty"`
+	Self       *string      `json:"self,omitempty"`
+	StartAt    *int64       `json:"startAt,omitempty"`
+	Total      *int64       `json:"total,omitempty"`
+	Values     *[]Dashboard `json:"values,omitempty"`
+}
+
 // PageBeanField defines model for PageBeanField.
 type PageBeanField struct {
 	IsLast     *bool    `json:"isLast,omitempty"`
@@ -5864,6 +6176,16 @@ type PageOfCreateMetaIssueTypes struct {
 	AdditionalProperties map[string]any                  `json:"-"`
 }
 
+// PageOfDashboards defines model for PageOfDashboards.
+type PageOfDashboards struct {
+	Dashboards *[]Dashboard `json:"dashboards,omitempty"`
+	MaxResults *int32       `json:"maxResults,omitempty"`
+	Next       *string      `json:"next,omitempty"`
+	Prev       *string      `json:"prev,omitempty"`
+	StartAt    *int32       `json:"startAt,omitempty"`
+	Total      *int32       `json:"total,omitempty"`
+}
+
 // PageOfStatuses defines model for PageOfStatuses.
 type PageOfStatuses struct {
 	IsLast     *bool         `json:"isLast,omitempty"`
@@ -5912,6 +6234,12 @@ type PasswordLink struct {
 type PasswordReset struct {
 	Password string `json:"password"`
 	Token    string `json:"token"`
+}
+
+// PermissionDetails defines model for PermissionDetails.
+type PermissionDetails struct {
+	EditPermissions  []SharePermission `json:"editPermissions"`
+	SharePermissions []SharePermission `json:"sharePermissions"`
 }
 
 // PermissionGrant defines model for PermissionGrant.
@@ -6265,6 +6593,17 @@ type ProjectRoleGroup struct {
 // ProjectRoleUser defines model for ProjectRoleUser.
 type ProjectRoleUser struct {
 	AccountId *string `json:"accountId,omitempty"`
+}
+
+// PropertyKey defines model for PropertyKey.
+type PropertyKey struct {
+	Key  *string `json:"key,omitempty"`
+	Self *string `json:"self,omitempty"`
+}
+
+// PropertyKeys defines model for PropertyKeys.
+type PropertyKeys struct {
+	Keys *[]PropertyKey `json:"keys,omitempty"`
 }
 
 // ProviderGroup defines model for ProviderGroup.
@@ -7979,6 +8318,63 @@ type DeleteComponentParams struct {
 	MoveIssuesTo *string `form:"moveIssuesTo,omitempty" json:"moveIssuesTo,omitempty"`
 }
 
+// GetAllDashboardsParams defines parameters for GetAllDashboards.
+type GetAllDashboardsParams struct {
+	Filter     *GetAllDashboardsParamsFilter `form:"filter,omitempty" json:"filter,omitempty"`
+	StartAt    *int32                        `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                        `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetAllDashboardsParamsFilter defines parameters for GetAllDashboards.
+type GetAllDashboardsParamsFilter string
+
+// CreateDashboardParams defines parameters for CreateDashboard.
+type CreateDashboardParams struct {
+	ExtendAdminPermissions *bool `form:"extendAdminPermissions,omitempty" json:"extendAdminPermissions,omitempty"`
+}
+
+// GetDashboardsPaginatedParams defines parameters for GetDashboardsPaginated.
+type GetDashboardsPaginatedParams struct {
+	DashboardName            *string                              `form:"dashboardName,omitempty" json:"dashboardName,omitempty"`
+	AccountId                *string                              `form:"accountId,omitempty" json:"accountId,omitempty"`
+	Owner                    *string                              `form:"owner,omitempty" json:"owner,omitempty"`
+	Groupname                *string                              `form:"groupname,omitempty" json:"groupname,omitempty"`
+	GroupId                  *string                              `form:"groupId,omitempty" json:"groupId,omitempty"`
+	ProjectId                *int64                               `form:"projectId,omitempty" json:"projectId,omitempty"`
+	OrderBy                  *GetDashboardsPaginatedParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	StartAt                  *int64                               `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults               *int32                               `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Status                   *GetDashboardsPaginatedParamsStatus  `form:"status,omitempty" json:"status,omitempty"`
+	Expand                   *string                              `form:"expand,omitempty" json:"expand,omitempty"`
+	OverrideSharePermissions *bool                                `form:"overrideSharePermissions,omitempty" json:"overrideSharePermissions,omitempty"`
+}
+
+// GetDashboardsPaginatedParamsOrderBy defines parameters for GetDashboardsPaginated.
+type GetDashboardsPaginatedParamsOrderBy string
+
+// GetDashboardsPaginatedParamsStatus defines parameters for GetDashboardsPaginated.
+type GetDashboardsPaginatedParamsStatus string
+
+// GetAllGadgetsParams defines parameters for GetAllGadgets.
+type GetAllGadgetsParams struct {
+	ModuleKey *[]string `form:"moduleKey,omitempty" json:"moduleKey,omitempty"`
+	Uri       *[]string `form:"uri,omitempty" json:"uri,omitempty"`
+	GadgetId  *[]int64  `form:"gadgetId,omitempty" json:"gadgetId,omitempty"`
+}
+
+// SetDashboardItemPropertyJSONBody defines body for SetDashboardItemProperty for application/json ContentType.
+type SetDashboardItemPropertyJSONBody = any
+
+// UpdateDashboardParams defines parameters for UpdateDashboard.
+type UpdateDashboardParams struct {
+	ExtendAdminPermissions *bool `form:"extendAdminPermissions,omitempty" json:"extendAdminPermissions,omitempty"`
+}
+
+// CopyDashboardParams defines parameters for CopyDashboard.
+type CopyDashboardParams struct {
+	ExtendAdminPermissions *bool `form:"extendAdminPermissions,omitempty" json:"extendAdminPermissions,omitempty"`
+}
+
 // GetFieldsPaginatedParams defines parameters for GetFieldsPaginated.
 type GetFieldsPaginatedParams struct {
 	StartAt    *int64                           `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -8903,6 +9299,27 @@ type CreateComponentJSONRequestBody = ProjectComponent
 
 // UpdateComponentJSONRequestBody defines body for UpdateComponent for application/json ContentType.
 type UpdateComponentJSONRequestBody = ProjectComponent
+
+// CreateDashboardJSONRequestBody defines body for CreateDashboard for application/json ContentType.
+type CreateDashboardJSONRequestBody = DashboardDetails
+
+// BulkEditDashboardsJSONRequestBody defines body for BulkEditDashboards for application/json ContentType.
+type BulkEditDashboardsJSONRequestBody = BulkEditShareableEntityRequest
+
+// AddGadgetJSONRequestBody defines body for AddGadget for application/json ContentType.
+type AddGadgetJSONRequestBody = DashboardGadgetSettings
+
+// UpdateGadgetJSONRequestBody defines body for UpdateGadget for application/json ContentType.
+type UpdateGadgetJSONRequestBody = DashboardGadgetUpdateRequest
+
+// SetDashboardItemPropertyJSONRequestBody defines body for SetDashboardItemProperty for application/json ContentType.
+type SetDashboardItemPropertyJSONRequestBody = SetDashboardItemPropertyJSONBody
+
+// UpdateDashboardJSONRequestBody defines body for UpdateDashboard for application/json ContentType.
+type UpdateDashboardJSONRequestBody = DashboardDetails
+
+// CopyDashboardJSONRequestBody defines body for CopyDashboard for application/json ContentType.
+type CopyDashboardJSONRequestBody = DashboardDetails
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean

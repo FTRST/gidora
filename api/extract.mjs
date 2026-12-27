@@ -65,6 +65,10 @@ for (const [name, schema] of Object.entries(overlay.schemas)) {
   if (schemas[name]) throw new Error(`overlay schema ${name} already exists upstream`)
   schemas[name] = schema
 }
+// The description has sentences in place of the column and row keys.
+const position = schemas.DashboardGadgetPosition
+position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
+position.required = ['column', 'row']
 Object.assign(schemas.SecurityScheme.properties, overlay.securitySchemeProperties)
 for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
 
@@ -103,6 +107,9 @@ for (const [path, methods] of Object.entries(overlay.paths)) {
 function renameRefsIf(source, op) {
   return source === 'software' ? renameRefs(op) : op
 }
+
+// Like shared filters, dashboards have a limited administrator search.
+paths['/rest/api/3/dashboard/search'].get.parameters.push({ in: 'query', name: 'overrideSharePermissions', schema: { type: 'boolean' } })
 
 // Keep only the schemas that the chosen operations reach.
 const kept = {}

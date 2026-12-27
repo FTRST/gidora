@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
+  share a dashboard and make a private copy. The page and reports will follow.
+
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
   commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
   Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page

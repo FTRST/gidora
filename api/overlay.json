@@ -3430,6 +3430,48 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/dashboard/{id}/favourite": {
+      "put": {
+        "operationId": "setDashboardFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R4"
+      },
+      "delete": {
+        "operationId": "deleteDashboardFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R4"
+      }
+    },
     "/rest/gidora/1/field/{fieldId}/usage": {
       "get": {
         "operationId": "getFieldUsage",

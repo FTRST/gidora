@@ -80,8 +80,8 @@ nothing limits repeated sign-in attempts.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
   updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
   `issueLinkType`.
-- No [dashboards, and no reports over several sprints](paths/README.md#reports-and-dashboards).
-  The home page is almost empty.
+- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page, gadget
+  contents and reports over several sprints are still missing. The home page is almost empty.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
