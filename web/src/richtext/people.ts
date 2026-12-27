@@ -9,7 +9,7 @@ export type Person = { id: string; name: string }
 
 const most = 50
 
-/** The current names of mentioned people. */
+/** The current names of mentioned people and groups. */
 export const usePeople = defineStore('mentionedPeople', () => {
   const session = useSessionStore()
   const names = reactive(new Map<string, string>())
@@ -22,8 +22,13 @@ export const usePeople = defineStore('mentionedPeople', () => {
     for (let i = 0; i < ids.length; i += most) {
       const some = ids.slice(i, i + most)
       try {
-        const { data } = await api.GET('/rest/api/3/user/bulk', { params: { query: { accountId: some, maxResults: most } } })
-        for (const user of data?.values ?? []) remember({ id: user.accountId!, name: user.displayName! })
+        // A mention doesn't say whether its ID is of a person or of a group, so both are asked.
+        const [people, groups] = await Promise.all([
+          api.GET('/rest/api/3/user/bulk', { params: { query: { accountId: some, maxResults: most } } }),
+          api.GET('/rest/api/3/group/bulk', { params: { query: { groupId: some, maxResults: most } } }),
+        ])
+        for (const user of people.data?.values ?? []) remember({ id: user.accountId!, name: user.displayName! })
+        for (const group of groups.data?.values ?? []) remember({ id: group.groupId!, name: group.name! })
       } catch {
         // The saved name stays. Another text may ask again.
         for (const id of some) asked.delete(id)
@@ -35,7 +40,8 @@ export const usePeople = defineStore('mentionedPeople', () => {
     names.set(id, name)
   }
 
-  /** A person's name. Undefined at first, and for people that the reader can't see. */
+  /** The name of a person or a group. Undefined at first, for people that the reader can't see and for
+   * groups that are gone. */
   function nameOf(id: unknown): string | undefined {
     if (typeof id !== 'string' || !id) return
     if (!asked.has(id)) {

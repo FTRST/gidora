@@ -1182,7 +1182,11 @@ export const handlers: Handlers = {
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,
   ...provisioningHandlers,
-  bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
+  bulkGetGroups: ({ state, view, query }) => {
+    const [ids, names] = [query.getAll('groupId'), query.getAll('groupName')]
+    const wanted = state.groups.filter((g) => (!ids.length && !names.length) || ids.includes(g.groupId) || names.includes(g.name))
+    return page(query, wanted.sort((a, b) => a.name.localeCompare(b.name)).map(view.group))
+  },
   getUsersFromGroup: ({ state, view, query }) => {
     admin(state)
     const group = findGroup(state, query.get('groupId'), query.get('groupname'))

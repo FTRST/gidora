@@ -741,6 +741,13 @@ describe('the mock server', () => {
     expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
   })
 
+  it('returns the groups that are asked for by ID or name', async () => {
+    const names = async (query: string) => (await call('GET', '/rest/api/3/group/bulk' + query)).body.values.map((g: { name: string }) => g.name)
+    expect(await names('?groupId=group-support&groupId=user-mei')).toEqual(['Customer support'])
+    expect(await names('?groupId=group-support&groupName=gidora-users')).toEqual(['Customer support', 'gidora-users'])
+    expect(await names('')).toHaveLength(3)
+  })
+
   it('lists the groups that a text can mention, and says which are too large', async () => {
     const path = '/rest/gidora/1/group/mention/search'
     const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
