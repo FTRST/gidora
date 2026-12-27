@@ -3570,6 +3570,20 @@ type AutomationActionRuleKey string
 // AutomationEvent changed: each new entry in the history of an issue, moves too.
 type AutomationEvent string
 
+// AutomationField A field that an action can set.
+type AutomationField struct {
+	Id string `json:"id"`
+
+	// Kind The last part of the type of a custom field, such as multiselect. For others, the ID.
+	Kind string `json:"kind"`
+
+	// Name Left out for the fields that every project has.
+	Name *string `json:"name,omitempty"`
+
+	// Options The choices in this project, for fields that have them.
+	Options *[]CustomFieldContextOption `json:"options,omitempty"`
+}
+
 // AutomationRule defines model for AutomationRule.
 type AutomationRule struct {
 	Actions []AutomationAction `json:"actions"`

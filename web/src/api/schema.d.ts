@@ -3254,6 +3254,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/rule-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAutomationFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}": {
         parameters: {
             query?: never;
@@ -3881,6 +3897,16 @@ export interface components {
          * @enum {string}
          */
         AutomationEvent: "created" | "changed" | "moved" | "commented";
+        /** @description A field that an action can set. */
+        AutomationField: {
+            id: string;
+            /** @description Left out for the fields that every project has. */
+            name?: string;
+            /** @description The last part of the type of a custom field, such as multiselect. For others, the ID. */
+            kind: string;
+            /** @description The choices in this project, for fields that have them. */
+            options?: components["schemas"]["CustomFieldContextOption"][];
+        };
         AutomationRule: {
             id: string;
             name: string;
@@ -21092,6 +21118,49 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAutomationFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationField"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

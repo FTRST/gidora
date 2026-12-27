@@ -3,13 +3,24 @@
 A rule changes issues by itself: "what arrives with the label `urgent` goes to Mei". It has an event,
 a condition in JQL if you like, and up to ten actions.
 
-People who can administer a project manage its rules. There is no page for them yet, so this needs the API
-and an access token from the account page.
+People who can administer a project manage its rules. The page of the project has a link to them.
 
 > **A rule acts for the person who last saved it, and can do no more than this person.** The history
 > shows this person, and says that it was a rule. Only people who administer the project see which one.
 
 ## Set one up
+
+1. Choose **Add rule**. Give it a name, choose when it acts, and add its actions. They run in the order of the list.
+2. The rule is saved turned off. Try it on an issue: the page says what it would change, or what goes wrong.
+   Nothing is saved or sent.
+3. Turn it on.
+
+Editing a rule that is on counts as soon as you save. If someone else saved it in between, what you typed
+stays, and you see what they saved. A condition that names something you can't see isn't shown to you.
+
+## With the API
+
+This needs an access token from the account page.
 
 ```bash
 curl -u you@example.com:TOKEN https://gidora.example.com/rest/gidora/1/project/DEMO/rule \
@@ -25,6 +36,9 @@ curl -u you@example.com:TOKEN https://gidora.example.com/rest/gidora/1/project/D
     ]
   }'
 ```
+
+`GET /rest/gidora/1/project/DEMO/rule-fields` lists the fields that a rule can set, with the choices of the
+project.
 
 The answer has the `id`. Then try it with an issue. This says whether the condition matches, what would
 change and what goes wrong, and changes nothing:
@@ -75,7 +89,7 @@ assignee. Required fields and the conditions of moves apply too.
 
 ## What a rule did
 
-`GET …/rule/1/runs` lists the last 100 runs for issues that you can see. With a `problem`, nothing
+The page of a rule shows it, and `GET …/rule/1/runs` lists it: the last 100 runs for issues that you can see. With a `problem`, nothing
 was changed, and `action` says which one went wrong, counted from 1.
 
 The server turns a rule off when it can't work any more, and `stopped` says why:
