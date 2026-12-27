@@ -21,7 +21,7 @@ func TestSeesIssueLikeVisibleIssue(t *testing.T) {
 	ada.want(201, "POST", groupUsers+team, person(noamID))
 	ada.want(201, "POST", restPath+"/project", `{"key":"OTHER","name":"Other"}`)
 	members := []string{
-		`{"type":"user","value":"` + s.mei + `"}`, `{"type":"group","value":"` + team + `"}`, `{"type":"projectRole","value":"2"}`,
+		`{"type":"user","parameter":"` + s.mei + `"}`, `{"type":"group","parameter":"Team"}`, `{"type":"projectRole","parameter":"2"}`,
 		`{"type":"projectLead"}`, `{"type":"reporter"}`, `{"type":"assignee"}`,
 	}
 	levels := make([]string, len(members)+1)
