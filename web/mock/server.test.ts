@@ -27,7 +27,9 @@ function plain(node: unknown): unknown {
   const out = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, plain(v)]))
   return nullable === true ? { anyOf: [out, { type: 'null' }] } : out
 }
-const ajv = new Ajv({ strict: false, allErrors: true })
+// The published patterns also use a name for digits that JavaScript doesn't know.
+const regExp = Object.assign((pattern: string, flags: string) => new RegExp(pattern.replaceAll('\\p{Digit}', '\\d'), flags), { code: 'new RegExp' })
+const ajv = new Ajv({ strict: false, allErrors: true, code: { regExp } })
 addFormats(ajv)
 ajv.addSchema(plain(contract) as object, 'contract')
 const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponent(p.replaceAll('~', '~0').replaceAll('/', '~1'))).join('')
