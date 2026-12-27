@@ -33,7 +33,7 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, configs []OIDCCo
 	if err != nil {
 		return err
 	}
-	o := &openID{accounts: s}
+	o := &openID{accounts: s, origin: origin}
 	s.openID = o
 	for _, c := range configs {
 		// An address for each provider shows which one an answer came from, even
@@ -53,6 +53,7 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, configs []OIDCCo
 		return nil
 	}))
 	mux.HandleFunc("GET "+oidcPath+"/start", httpapi.Handle(o.start))
+	mux.HandleFunc("GET "+signedOutPath, httpapi.Handle(o.signedOut))
 	mux.HandleFunc("GET "+oidcPath+"/link", s.Require(signedInOnly(o.linkInfo)))
 	mux.HandleFunc("POST "+oidcPath+"/link", s.Require(signedInOnly(o.startLink)))
 	mux.HandleFunc("DELETE "+oidcPath+"/link", s.Require(signedInOnly(o.unlink)))
@@ -246,6 +247,15 @@ func (o *openID) callback(w http.ResponseWriter, r *http.Request, id string) err
 	}
 	if linking {
 		return o.finishLink(w, r, session, person)
+	}
+	if person.groupsProblem == api.ProviderSettingsGroupsProblemMissing && about.userinfo != "" {
+		matter, err := o.groupsMatter(ctx, p)
+		if err != nil {
+			return fail(w, r, "unavailable", "reading settings")
+		}
+		if matter {
+			about.askGroups(ctx, person, tokens.AccessToken, p.GroupsClaim)
+		}
 	}
 	err = o.accounts.startSession(w, r, person.issuer, func(tx pgx.Tx) (string, time.Duration, error) {
 		// Another administrator may be signing in and losing the rights too.

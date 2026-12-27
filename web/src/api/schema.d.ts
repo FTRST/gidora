@@ -2532,6 +2532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/oidc/signed-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finishSignOut"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/oidc/start": {
         parameters: {
             query?: never;
@@ -5441,6 +5457,16 @@ export interface components {
             providerGroup: string;
             groupId: string;
         };
+        ProviderSettings: {
+            id: string;
+            name: string;
+            groupsClaim: string;
+            signOut: boolean;
+            /** @enum {string} */
+            groupsProblem?: "missing" | "unusable" | "userinfo" | "person";
+            /** Format: date-time */
+            groupsProblemAt?: string;
+        };
         Provisioning: {
             id: string;
             name: string;
@@ -5737,13 +5763,16 @@ export interface components {
         SignInSettings: {
             passwords: boolean;
             accountDomains: components["schemas"]["AccountDomain"][];
-            providers: components["schemas"]["SignInProvider"][];
+            providers: components["schemas"]["ProviderSettings"][];
             viaProvider: boolean;
             groupsProvider: string;
             groups: components["schemas"]["ProviderGroup"][];
             administratorGroups: string[];
             /** @enum {string} */
             groupsSource: "signIn" | "scim";
+        };
+        SignedOut: {
+            url: string;
         };
         SimpleLink: {
             href?: string;
@@ -17348,6 +17377,27 @@ export interface operations {
             };
         };
     };
+    finishSignOut: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     startOidc: {
         parameters: {
             query?: {
@@ -19009,6 +19059,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
             /** @description No Content */
             204: {
                 headers: {

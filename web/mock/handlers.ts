@@ -41,7 +41,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -566,7 +566,8 @@ export const handlers: Handlers = {
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
     admin(state)
-    return { ...state.signInSettings, providers: state.providers, viaProvider: state.viaProvider }
+    const providers = state.providers.map((p) => ({ ...p, groupsClaim: 'groups', signOut: state.signsOutThere.has(p.id) }))
+    return { ...state.signInSettings, providers, viaProvider: !!state.viaProvider }
   },
   changeSignInSettings: ({ state, body }) => {
     admin(state)
@@ -607,11 +608,14 @@ export const handlers: Handlers = {
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
     links.add(provider.id)
     state.me = mei.accountId
-    state.signedIn = state.viaProvider = true
+    state.signedIn = true
+    state.viaProvider = provider.id
     return redirect(dest)
   },
   finishOidc: ({ state }) => finishLink(state, 'main'),
   finishOidcAt: ({ state, params }) => finishLink(state, params.providerId!),
+  // The way back from the provider, which isn't part of the mock.
+  finishSignOut: ({ query }) => redirect(query.get('state') === 'mock' ? '/sign-in?signed-out' : '/sign-in'),
   getOidcLink: ({ state }) => ({
     hasPassword: state.passwords.get(state.me) !== '',
     links: [
@@ -651,7 +655,7 @@ export const handlers: Handlers = {
     passwordsAllowed(c.state)
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
-    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
+    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: '' })
     c.state.devices = c.state.devices.filter((d) => !d.current)
     return session(c)
   },
@@ -659,7 +663,9 @@ export const handlers: Handlers = {
     state.signedIn = false
     state.devices = state.devices.filter((d) => !d.current)
     state.news.forEach((send) => send())
-    return undefined
+    const there = state.signsOutThere.has(state.viaProvider)
+    state.viaProvider = ''
+    return there ? Response.json({ url: '/rest/gidora/1/oidc/signed-out?state=mock' }) : undefined
   },
   getApiTokens: ({ state }) => state.tokens,
   createApiToken: ({ state, body }) => {

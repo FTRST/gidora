@@ -10,19 +10,45 @@ async function signIn(page: Page, person: string) {
   await page.locator('button[type=submit]').first().click()
 }
 
+/** Signs out of Gidora, and of zeroauthy, which asks first. */
+async function signOut(page: Page) {
+  await page.goto('/account')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/^https:\/\/localhost:8443\//)
+  await page.locator('button[type=submit]').first().click()
+  await expect(page.getByText('You are signed out of Gidora and at the provider.')).toBeVisible()
+  await expect(page).toHaveURL('/sign-in')
+}
+
 test('a verified address links the account, and the link works again', async ({ page }) => {
   await signIn(page, 'ada')
   await expect(page).toHaveURL('/account')
   await expect(page.getByText('Linked', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  // Leaving earlier can cancel the request.
-  await expect(page).toHaveURL(/\/sign-in/)
+  await signOut(page)
 
-  // Signing out of Gidora leaves zeroauthy signed in, so it doesn't ask again.
-  await page.goto('/account')
-  await page.getByRole('link', { name: 'Sign in with zeroauthy' }).click()
+  // zeroauthy asks for the password again, or signIn would find no field for it.
+  await signIn(page, 'ada')
   await expect(page).toHaveURL('/account')
   await expect(page.getByText('Linked', { exact: true })).toBeVisible()
+})
+
+test('groups come from a claim inside another one', async ({ page }) => {
+  await signIn(page, 'ada')
+  await expect(page).toHaveURL('/account')
+  const made = await page.request.post('/rest/api/3/group', { data: { name: 'Support' } })
+  expect(made.status()).toBe(201)
+  const { groupId } = await made.json()
+  const settings = { passwords: true, accountDomains: [], groups: [{ providerGroup: 'Team A', groupId }] }
+  expect((await page.request.put('/rest/gidora/1/sign-in-settings', { data: settings })).status()).toBe(204)
+  await signOut(page)
+
+  await signIn(page, 'ada')
+  await expect(page).toHaveURL('/account')
+  await page.goto('/people/groups/' + groupId)
+  await expect(page.getByRole('listitem').filter({ hasText: 'ada' })).toBeVisible()
+  await page.goto('/people/sign-in')
+  await expect(page.getByText('https://gidora.example/access.teams')).toBeVisible()
+  await expect(page.getByText(/^Last problem/)).toHaveCount(0)
 })
 
 for (const [person, message] of [

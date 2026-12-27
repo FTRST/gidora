@@ -1702,6 +1702,30 @@ func (e ProjectNotificationChoicesStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProviderSettingsGroupsProblem.
+const (
+	ProviderSettingsGroupsProblemMissing  ProviderSettingsGroupsProblem = "missing"
+	ProviderSettingsGroupsProblemPerson   ProviderSettingsGroupsProblem = "person"
+	ProviderSettingsGroupsProblemUnusable ProviderSettingsGroupsProblem = "unusable"
+	ProviderSettingsGroupsProblemUserinfo ProviderSettingsGroupsProblem = "userinfo"
+)
+
+// Valid indicates whether the value is a known member of the ProviderSettingsGroupsProblem enum.
+func (e ProviderSettingsGroupsProblem) Valid() bool {
+	switch e {
+	case ProviderSettingsGroupsProblemMissing:
+		return true
+	case ProviderSettingsGroupsProblemPerson:
+		return true
+	case ProviderSettingsGroupsProblemUnusable:
+		return true
+	case ProviderSettingsGroupsProblemUserinfo:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisioningProblem.
 const (
 	ProvisioningProblemAddress       ProvisioningProblem = "address"
@@ -5531,6 +5555,19 @@ type ProviderGroup struct {
 	ProviderGroup string `json:"providerGroup"`
 }
 
+// ProviderSettings defines model for ProviderSettings.
+type ProviderSettings struct {
+	GroupsClaim     string                         `json:"groupsClaim"`
+	GroupsProblem   *ProviderSettingsGroupsProblem `json:"groupsProblem,omitempty"`
+	GroupsProblemAt *time.Time                     `json:"groupsProblemAt,omitempty"`
+	Id              string                         `json:"id"`
+	Name            string                         `json:"name"`
+	SignOut         bool                           `json:"signOut"`
+}
+
+// ProviderSettingsGroupsProblem defines model for ProviderSettings.GroupsProblem.
+type ProviderSettingsGroupsProblem string
+
 // Provisioning defines model for Provisioning.
 type Provisioning struct {
 	Accounts      int                  `json:"accounts"`
@@ -5884,12 +5921,17 @@ type SignInSettings struct {
 	GroupsProvider      string                     `json:"groupsProvider"`
 	GroupsSource        SignInSettingsGroupsSource `json:"groupsSource"`
 	Passwords           bool                       `json:"passwords"`
-	Providers           []SignInProvider           `json:"providers"`
+	Providers           []ProviderSettings         `json:"providers"`
 	ViaProvider         bool                       `json:"viaProvider"`
 }
 
 // SignInSettingsGroupsSource defines model for SignInSettings.GroupsSource.
 type SignInSettingsGroupsSource string
+
+// SignedOut defines model for SignedOut.
+type SignedOut struct {
+	Url string `json:"url"`
+}
 
 // SimpleLink defines model for SimpleLink.
 type SimpleLink struct {
@@ -7792,6 +7834,11 @@ type UnlinkOidcJSONBody struct {
 type LinkOidcJSONBody struct {
 	Current  *string `json:"current,omitempty"`
 	Provider *string `json:"provider,omitempty"`
+}
+
+// FinishSignOutParams defines parameters for FinishSignOut.
+type FinishSignOutParams struct {
+	State *string `form:"state,omitempty" json:"state,omitempty"`
 }
 
 // StartOidcParams defines parameters for StartOidc.

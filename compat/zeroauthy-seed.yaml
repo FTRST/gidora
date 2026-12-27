@@ -15,6 +15,23 @@ tenants:
         token_endpoint_auth_method: client_secret_post
         grant_types: [authorization_code]
         callbacks: ["http://127.0.0.1:8080/rest/gidora/1/oidc/callback"]
+        allowed_logout_urls: ["http://127.0.0.1:8080/rest/gidora/1/oidc/signed-out"]
+    # Puts groups inside a claim whose own name is a URL.
+    actions:
+      - name: groups
+        supported_triggers: [{ id: post-login, version: v3 }]
+        runtime: node22
+        deploy: true
+        code: |
+          exports.onExecutePostLogin = async (event, api) => {
+            const teams = event.user.email === 'ada@example.test' ? ['Team A'] : []
+            api.idToken.setCustomClaim('https://gidora.example/access', { teams })
+          }
+    triggers:
+      post-login:
+        bindings:
+          - ref: { type: action_name, value: groups }
+            display_name: groups
     connections:
       - name: Username-Password-Authentication
         enabled_clients: [gidora]

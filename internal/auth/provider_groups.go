@@ -32,6 +32,35 @@ func validProviderGroup(name string) bool {
 	return strings.TrimSpace(name) != "" && utf8.RuneCountInString(name) <= maxProviderGroupName && !strings.ContainsRune(name, 0)
 }
 
+// findClaim finds a claim by its name, or one inside another by a path such as
+// realm_access.roles. Names can have dots too, so the longest name that is there
+// wins at each level. It returns nil if there is none.
+func findClaim(claims map[string]any, name string) any {
+	for end := len(name); end > 0; end = strings.LastIndexByte(name[:end], '.') {
+		claim := claims[name[:end]]
+		if claim == nil {
+			continue
+		}
+		if end == len(name) {
+			return claim
+		}
+		inside, _ := claim.(map[string]any)
+		return findClaim(inside, name[end+1:])
+	}
+	return nil
+}
+
+// readGroups takes someone's groups from what the provider says about them.
+func (i *identity) readGroups(claims map[string]any, name string) {
+	claim := findClaim(claims, name)
+	i.groups, i.groupsProblem = groupNames(claim), ""
+	if claim == nil {
+		i.groupsProblem = api.ProviderSettingsGroupsProblemMissing
+	} else if i.groups == nil {
+		i.groupsProblem = api.ProviderSettingsGroupsProblemUnusable
+	}
+}
+
 // groupNames reads the claim with someone's groups. It returns nil if the claim
 // can't be used, which is not the same as being in no group. Names that no
 // mapping can have are left out.
@@ -100,8 +129,10 @@ func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, p *prov
 		return groupSessionLife, nil
 	}
 	if person.groups == nil {
-		slog.Warn("OpenID groups were not updated: the claim is missing or can't be used", "claim", p.GroupsClaim)
-		return groupSessionLife, nil
+		slog.Warn("OpenID groups were not updated", "provider", p.ID, "reason", person.groupsProblem, "claim", p.GroupsClaim)
+		_, err := tx.Exec(ctx, `INSERT INTO group_problems (provider, problem, at) VALUES ($1, $2, now())
+			ON CONFLICT (provider) DO UPDATE SET problem = excluded.problem, at = excluded.at`, p.ID, person.groupsProblem)
+		return groupSessionLife, err
 	}
 	if len(admins) > 0 {
 		admin := slices.ContainsFunc(admins, func(name string) bool { return slices.Contains(person.groups, name) })

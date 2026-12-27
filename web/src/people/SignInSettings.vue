@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { useDates } from '../app/dates'
 import { catchFocus, focusError } from '../app/focus'
 import { useUnsaved } from '../app/unsaved'
 import AppButton from '../ui/AppButton.vue'
@@ -18,6 +19,7 @@ import TextInput from '../ui/TextInput.vue'
 import Provisioning from './Provisioning.vue'
 
 const { t } = useI18n()
+const { formatTime } = useDates()
 const path = '/rest/gidora/1/sign-in-settings'
 const saved = ref<Schemas['SignInSettings']>()
 /** Domains by the ID of the provider that they trust. */
@@ -52,6 +54,8 @@ const deciders = computed(() => saved.value ? withGone(saved.value, [decider(sav
 const deciderGone = computed(() => !saved.value?.providers.some((p) => p.id === decides.value))
 // Only a provider with an access token can send its groups at any time.
 const sends = computed(() => !!access.value?.find((p) => p.id === decides.value)?.tokenCreated)
+const problems = { missing: 'signIn.problemMissing', unusable: 'signIn.problemUnusable', userinfo: 'signIn.problemUserinfo', person: 'signIn.problemPerson' }
+const trouble = computed(() => saved.value?.groupsSource === 'signIn' && (saved.value.groups.length || saved.value.administratorGroups.length) ? saved.value.providers.find((p) => p.id === saved.value?.groupsProvider && p.groupsProblem) : undefined)
 const sources = computed(() => [{ value: 'signIn', label: t('signIn.sourceSignIn') }, { value: 'scim', label: t('signIn.sourceScim') }])
 const rows = (settings: Schemas['SignInSettings']) => settings.groups.map((m) => [m.providerGroup, m.groupId])
 useUnsaved(() => !!saved.value && (JSON.stringify(domains.value) !== JSON.stringify(text(saved.value)) || decides.value !== decider(saved.value) || source.value !== saved.value.groupsSource || passwords.value !== saved.value.passwords
@@ -160,6 +164,10 @@ async function save() {
     <section id="mappings" class="my-6">
       <h2 class="mb-3 text-lg">{{ t('signIn.groups') }}</h2>
       <p class="mb-4">{{ t(source === 'scim' ? 'signIn.groupsScim' : 'signIn.groupsAbout') }}</p>
+      <div v-if="trouble?.groupsProblem && trouble.groupsProblemAt" class="mb-4">
+        <p class="font-bold">{{ t('scim.problem', { time: formatTime(trouble.groupsProblemAt) }) }}</p>
+        <p>{{ t(problems[trouble.groupsProblem]) }}</p>
+      </div>
       <FormField v-if="deciders.length > 1" :label="t('signIn.decides')" :hint="t(deciderGone ? 'signIn.decidesGone' : 'signIn.decidesHint')">
         <SelectInput v-model="decides" :options="deciders" />
       </FormField>
@@ -184,5 +192,16 @@ async function save() {
     <AppButton type="submit" variant="primary" class="mt-3">{{ t('action.save') }}</AppButton>
     <p role="status" class="mt-2">{{ message && t(message) }}</p>
   </form>
+  <section v-if="saved?.providers.length && !failed" class="mt-10 max-w-xl wrap-anywhere">
+    <h2 class="mb-3 text-lg">{{ t('signIn.onServer') }}</h2>
+    <p class="mb-4">{{ t('signIn.onServerText') }}</p>
+    <ul>
+      <li v-for="p in saved.providers" :key="p.id" class="border-t border-hair py-4">
+        <p class="font-bold"><bdi>{{ p.name }}</bdi></p>
+        <p>{{ t('signIn.claim', { name: isolate(p.groupsClaim) }) }}</p>
+        <p>{{ t(p.signOut ? 'signIn.signOutThere' : 'signIn.signOutHere') }}</p>
+      </li>
+    </ul>
+  </section>
   <Provisioning v-if="saved && !failed" v-model="access" />
 </template>

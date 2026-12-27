@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Groups and signing out with more providers](docs/designs/l8-provider-groups-signout.md): Gidora
+  finds groups inside another claim (`realm_access.roles`), and asks the provider's userinfo
+  endpoint if the ID token has none. The sign-in settings show what went wrong with groups.
+  With `GIDORA_OIDC_SIGN_OUT=true`, signing out leads on to the provider: see the
+  [guide](docs/single-sign-on.md#sign-out-at-the-provider-too).
 - [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
   change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
   deliveries of the last seven days, and sends one again. What was sent isn't kept.

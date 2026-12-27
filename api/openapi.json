@@ -12574,6 +12574,34 @@
         "x-gidora-item": "L2"
       }
     },
+    "/rest/gidora/1/oidc/signed-out": {
+      "get": {
+        "operationId": "finishSignOut",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L8"
+      }
+    },
     "/rest/gidora/1/oidc/start": {
       "get": {
         "operationId": "startOidc",
@@ -14105,6 +14133,16 @@
       "delete": {
         "operationId": "signOut",
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "204": {
             "description": "No Content"
           }
@@ -22934,6 +22972,42 @@
           }
         }
       },
+      "ProviderSettings": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "groupsClaim",
+          "signOut"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "groupsClaim": {
+            "type": "string"
+          },
+          "signOut": {
+            "type": "boolean"
+          },
+          "groupsProblem": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "unusable",
+              "userinfo",
+              "person"
+            ]
+          },
+          "groupsProblemAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Provisioning": {
         "type": "object",
         "required": [
@@ -24017,7 +24091,7 @@
           "providers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SignInProvider"
+              "$ref": "#/components/schemas/ProviderSettings"
             }
           },
           "viaProvider": {
@@ -24044,6 +24118,17 @@
               "signIn",
               "scim"
             ]
+          }
+        }
+      },
+      "SignedOut": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
           }
         }
       },
