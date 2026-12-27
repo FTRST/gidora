@@ -4123,10 +4123,10 @@ export interface components {
             };
         };
         /**
-         * @description changed: each new entry in the history of an issue, moves too.
+         * @description changed includes moves. scheduled requires a schedule and a nonempty JQL query.
          * @enum {string}
          */
-        AutomationEvent: "created" | "changed" | "moved" | "commented";
+        AutomationEvent: "created" | "changed" | "moved" | "commented" | "scheduled";
         /** @description A field that an action can set. */
         AutomationField: {
             id: string;
@@ -4141,7 +4141,7 @@ export interface components {
             id: string;
             name: string;
             event: components["schemas"]["AutomationEvent"];
-            /** @description Limits the issues. Empty for all. */
+            /** @description Limits the issues. Only rules without a schedule can leave this empty. */
             jql?: string;
             /** @description The JQL names something that the caller can't see, so jql is left out. */
             jqlHidden?: boolean;
@@ -4163,6 +4163,9 @@ export interface components {
             created: string;
             /** Format: date-time */
             changed: string;
+            schedule?: components["schemas"]["AutomationSchedule"];
+            /** Format: date-time */
+            nextRun?: string;
         };
         /** @description What is left out stays. The rule acts for the caller from now on, unless this only turns it off. */
         AutomationRuleChange: {
@@ -4176,6 +4179,7 @@ export interface components {
             jql?: string;
             actions?: components["schemas"]["AutomationAction"][];
             active?: boolean;
+            schedule?: components["schemas"]["AutomationSchedule"];
         };
         AutomationRun: {
             id: string;
@@ -4192,6 +4196,8 @@ export interface components {
             action?: number;
             /** @description What went wrong. Left out if it worked. */
             problem?: string;
+            /** @description The schedule selected the first 100 of more matches. */
+            limited?: boolean;
         };
         /** @description Newest first. Runs for issues that the caller can't see are left out, also from total. */
         AutomationRuns: {
@@ -4203,6 +4209,15 @@ export interface components {
             /** Format: int64 */
             total: number;
             isLast: boolean;
+        };
+        /** @description Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them. */
+        AutomationSchedule: {
+            /** @description Select all seven days to run daily. */
+            days: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday")[];
+            /** @description Local time in HH:mm, in steps of 15 minutes. */
+            time: string;
+            /** @description IANA time zone. */
+            timeZone: string;
         };
         /** @description What the rule would do now for the caller. Nothing of it stays. */
         AutomationTrial: {
@@ -4220,6 +4235,10 @@ export interface components {
              * @description How many comments it would add.
              */
             comments: number;
+            /** Format: int64 */
+            total?: number;
+            /** @description First five matching keys for a schedule. */
+            keys?: string[];
         };
         AvailableDashboardGadget: {
             readonly moduleKey?: string;
@@ -5833,6 +5852,7 @@ export interface components {
             actions: components["schemas"]["AutomationAction"][];
             /** @description True if left out. */
             active?: boolean;
+            schedule?: components["schemas"]["AutomationSchedule"];
         };
         NewDevice: {
             endpoint: string;
@@ -23125,8 +23145,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description The ID or key of an issue of the project. */
-                    issue: string;
+                    /** @description Required except for scheduled rules. Send {} for a scheduled trial. */
+                    issue?: string;
                 };
             };
         };

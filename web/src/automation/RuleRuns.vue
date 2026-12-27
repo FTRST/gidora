@@ -60,6 +60,7 @@ void load()
           <RouterLink :to="'/browse/' + r.issue.key" class="inline-flex min-h-11 items-center font-bold text-accent underline"><bdi>{{ r.issue.key }}</bdi></RouterLink>
           <span class="text-muted"> · {{ formatMoment(r.time) }}</span>
         </p>
+        <p v-if="r.limited" class="font-bold">{{ t('automation.limited') }}</p>
         <p v-if="!r.problem">{{ t('automation.worked') }}</p>
         <template v-else>
           <p class="font-bold">{{ r.action ? t('automation.failed', { number: r.action }) : t('automation.runFailed') }}</p>

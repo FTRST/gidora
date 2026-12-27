@@ -17,6 +17,13 @@ export function useDates() {
     /** The day of a moment, where the reader is. */
     formatDay: (text: string) => day.value.format(readTime(text)),
     formatTime: (text: string) => time.value.format(readTime(text)),
+    formatInZone: (text: string, timeZone: string) => {
+      try {
+        return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(readTime(text))
+      } catch {
+        return readTime(text).toISOString() // The server may know a newer zone.
+      }
+    },
     /** With its time zone, and with seconds if it has any. */
     formatMoment: (text: string) => {
       const date = readTime(text)

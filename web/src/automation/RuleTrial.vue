@@ -24,7 +24,7 @@ const result = ref<{ issue: string; trial: Schemas['AutomationTrial'] }>()
 
 async function submit() {
   if (trying.value) return
-  missing.value = !issue.value
+  missing.value = !props.rule.schedule && !issue.value
   error.value = ''
   result.value = undefined
   if (missing.value) return focusError('#rule-trial')
@@ -32,7 +32,7 @@ async function submit() {
   trying.value = true
   try {
     const { data, response } = await api.POST('/rest/gidora/1/project/{projectIdOrKey}/rule/{id}/try', {
-      params: { path: { projectIdOrKey: props.project, id: props.rule.id } }, body: { issue: chosen },
+      params: { path: { projectIdOrKey: props.project, id: props.rule.id } }, body: props.rule.schedule ? {} : { issue: chosen },
     })
     if (data) result.value = { issue: chosen, trial: data }
     else error.value = [403, 404, 409].includes(response.status) ? 'automation.tryGone' : 'automation.tryFailed'
@@ -46,9 +46,10 @@ async function submit() {
 <template>
   <section class="mt-8">
     <h2 class="mb-2 text-lg">{{ t('automation.try') }}</h2>
-    <p class="mb-4 max-w-prose text-muted">{{ t('automation.tryAbout') }}</p>
+    <p class="mb-4 max-w-prose text-muted">{{ t(rule.schedule ? 'automation.trySchedule' : 'automation.tryAbout') }}</p>
     <form id="rule-trial" novalidate @submit.prevent="submit">
-      <FormRow>
+      <AppButton v-if="rule.schedule" class="mb-4" type="submit">{{ t('automation.tryNow') }}</AppButton>
+      <FormRow v-else>
         <IssuePicker v-model="issue" v-model:query="query" :project="project" :error="missing && !issue ? t('links.choose') : undefined" />
         <FormActions><AppButton type="submit">{{ t('automation.tryNow') }}</AppButton></FormActions>
       </FormRow>
@@ -56,10 +57,18 @@ async function submit() {
     <div role="status">
       <p v-if="trying">{{ t('automation.trying') }}</p>
       <div v-else-if="result" class="border-s-4 border-rule ps-3">
-        <p class="font-bold"><bdi>{{ result.issue }}</bdi></p>
+        <p v-if="result.issue" class="font-bold"><bdi>{{ result.issue }}</bdi></p>
         <template v-if="result.trial.problem">
           <p class="font-bold">{{ result.trial.action ? t('automation.wouldFail', { number: result.trial.action }) : t('automation.wouldNotWork') }}</p>
           <ServerText :text="result.trial.problem" />
+        </template>
+        <template v-else-if="result.trial.total !== undefined">
+          <p class="font-bold">{{ t('automation.matchCount', { total: result.trial.total }) }}</p>
+          <ul>
+            <li v-for="key in result.trial.keys" :key="key">
+              <RouterLink :to="'/browse/' + key" class="inline-flex min-h-11 items-center font-bold text-accent underline"><bdi>{{ key }}</bdi></RouterLink>
+            </li>
+          </ul>
         </template>
         <p v-else-if="!result.trial.matches">{{ t('automation.noMatch') }}</p>
         <p v-else-if="!result.trial.changes.length && !result.trial.comments">{{ t('automation.noChange') }}</p>

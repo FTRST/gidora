@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
+
 - The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
   share a dashboard and make a private copy. The page and reports will follow.
 

@@ -90,11 +90,19 @@ func (s *Service) next(ctx context.Context) (worked bool, err error) {
 	err = pgx.BeginFunc(running, s.DB, func(tx pgx.Tx) error {
 		// The order within a project is that of the events, so an event that has to
 		// wait holds up the later ones. Whoever changes an issue has this lock too.
-		var deleted bool
-		err := tx.QueryRow(running, `SELECT p.id, p.deleted_at IS NOT NULL FROM projects p
-			WHERE p.id IN (SELECT project_id FROM automation_events)
-				AND (SELECT e.due_at FROM automation_events e WHERE e.project_id = p.id ORDER BY e.id LIMIT 1) <= now()
-			ORDER BY random() LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&e.project, &deleted)
+		var deleted, scheduled bool
+		// Queue a due selection even in a project whose events never run out.
+		// Like other new work it goes behind the events that are already there.
+		err := tx.QueryRow(running, `WITH due AS (
+				SELECT DISTINCT r.project_id FROM automation_rules r WHERE r.next_run <= now()
+					AND NOT EXISTS (SELECT FROM automation_events WHERE rule_id = r.id)
+			)
+			SELECT p.id, p.deleted_at IS NOT NULL, d.project_id IS NOT NULL
+			FROM projects p LEFT JOIN due d ON d.project_id = p.id
+			WHERE (p.deleted_at IS NULL AND d.project_id IS NOT NULL)
+				OR (p.id IN (SELECT project_id FROM automation_events)
+					AND (SELECT e.due_at FROM automation_events e WHERE e.project_id = p.id ORDER BY e.id LIMIT 1) <= now())
+			ORDER BY random() LIMIT 1 FOR UPDATE OF p SKIP LOCKED`).Scan(&e.project, &deleted, &scheduled)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -105,6 +113,9 @@ func (s *Service) next(ctx context.Context) (worked bool, err error) {
 		if deleted {
 			_, err := tx.Exec(running, "DELETE FROM automation_events WHERE project_id = $1", e.project)
 			return err
+		}
+		if scheduled {
+			return enqueueSchedule(running, tx, e.project)
 		}
 		err = tx.QueryRow(running, `SELECT id, rule_id, issue_id, change_id, comment_id, chain FROM (
 			SELECT * FROM automation_events WHERE project_id = $1 ORDER BY id LIMIT 1) e WHERE due_at <= now()`, e.project).
@@ -296,7 +307,8 @@ func explain(err error) (text string, known bool) {
 
 // record writes to the log of the rule. Without a problem the run worked.
 func record(ctx context.Context, tx pgx.Tx, e event, action *int, problem string) error {
-	if _, err := tx.Exec(ctx, "INSERT INTO automation_runs (rule_id, issue_id, action, problem) VALUES ($1, $2, $3, nullif($4, ''))", e.rule, e.issue, action, problem); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO automation_runs (rule_id, issue_id, action, problem, limited_by)
+		VALUES ($1, $2, $3, nullif($4, ''), (SELECT limited_by FROM automation_events WHERE id = $5))`, e.rule, e.issue, action, problem, e.id); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM automation_runs WHERE rule_id = $1
@@ -321,7 +333,7 @@ func failed(ctx context.Context, tx pgx.Tx, e event, action *int, problem string
 // stop turns a rule off and says why.
 func stop(ctx context.Context, tx pgx.Tx, rule int64, reason, problem string) error {
 	slog.Warn("an automation rule was turned off", "rule", rule, "reason", reason)
-	if _, err := tx.Exec(ctx, "UPDATE automation_rules SET active = false, stopped = $2, problem = nullif($3, '') WHERE id = $1", rule, reason, problem); err != nil {
+	if _, err := tx.Exec(ctx, "UPDATE automation_rules SET active = false, next_run = NULL, stopped = $2, problem = nullif($3, '') WHERE id = $1", rule, reason, problem); err != nil {
 		return err
 	}
 	return drop(ctx, tx, rule)
