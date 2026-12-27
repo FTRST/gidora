@@ -114,6 +114,7 @@ func (s stream) silent(what string) {
 func TestNews(t *testing.T) {
 	t.Parallel()
 	l := newLimitedSite(t)
+	allow(l.ada, l.role, "ASSIGNABLE_USER")
 	withLive(l.site, &notifications.Live{})
 	l.anonymous().want(401, "GET", newsPath, "")
 	token := l.mei.want(201, "POST", "/rest/gidora/1/tokens", `{"name":"Script"}`).at("token").(string)
