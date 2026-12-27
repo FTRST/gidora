@@ -140,7 +140,9 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 	return nil
 }
 
-func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before issue) error {
+// autoWatch starts the watches of a new reporter or assignee, and of the people
+// that the change mentioned.
+func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before issue, mentioned []string) error {
 	var accounts []string
 	if i.reporter != before.reporter {
 		accounts = append(accounts, i.reporter)
@@ -148,7 +150,7 @@ func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before iss
 	if i.assignee != nil && *i.assignee != deref(before.assignee) {
 		accounts = append(accounts, *i.assignee)
 	}
-	accounts = append(accounts, Mentioned(i.description, before.description)...)
+	accounts = append(accounts, mentioned...)
 	if len(accounts) == 0 {
 		return nil
 	}

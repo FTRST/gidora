@@ -532,11 +532,7 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 			if v.Document == nil {
 				continue
 			}
-			var before json.RawMessage
-			if len(c.old[f.ID]) > 0 {
-				before = c.old[f.ID][0].Document
-			}
-			if err := CheckPictures(ctx, tx, u, i.id, f.Key(), v.Document, before); err != nil {
+			if err := CheckPictures(ctx, tx, u, i.id, f.Key(), v.Document, document(c.old[f.ID])); err != nil {
 				return c, err
 			}
 		}
@@ -549,6 +545,27 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 		return c, httpapi.Invalid(errs)
 	}
 	return c, nil
+}
+
+// document returns the text of a long text field, or nil if it has none.
+func document(list []value) json.RawMessage {
+	if len(list) == 0 {
+		return nil
+	}
+	return list[0].Document
+}
+
+// mentioned returns the accounts that the long text fields mention after the save
+// and didn't before. A field that keeps its value has no new mentions, and no
+// screen is asked, because screens only change forms.
+func (c customChange) mentioned() []string {
+	var accounts []string
+	for _, f := range c.fields {
+		if next, changing := c.next[f.ID]; changing {
+			accounts = append(accounts, Mentioned(document(next), document(c.old[f.ID]))...)
+		}
+	}
+	return accounts
 }
 
 // withKept adds the choices of other contexts that an issue still has. Like disabled

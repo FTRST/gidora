@@ -21,7 +21,8 @@ type Event struct {
 	Assignee            string
 	Status              bool
 	ChangeID, CommentID int64
-	// The accounts that the description and the comment didn't mention before.
+	// The accounts that the description or a long text field, and the comment,
+	// didn't mention before.
 	// Edited says that the comment isn't new, so only they hear about it.
 	Mentioned, InComment []string
 	Edited               bool
