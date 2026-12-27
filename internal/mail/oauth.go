@@ -151,26 +151,41 @@ func tokenError(err error) error {
 // errTokenRefused means that the mail server refused the access token.
 var errTokenRefused = errors.New("the mail server refused the token")
 
-// oauthBearer signs in with OAUTHBEARER (RFC 7628).
-type oauthBearer struct {
+// oauthSignIn signs in to the mail server with the access token: OAUTHBEARER
+// (RFC 7628) when the server offers it, XOAUTH2 otherwise.
+type oauthSignIn struct {
 	user, token string
+	mech        string // the mechanism that Start chose
 }
 
-func (a *oauthBearer) Start(server *smtp.ServerInfo) (string, []byte, error) {
-	if !slices.Contains(server.Auth, "OAUTHBEARER") {
-		return "", nil, errors.New("the mail server doesn't offer OAUTHBEARER")
+func (a *oauthSignIn) Start(server *smtp.ServerInfo) (string, []byte, error) {
+	bearer := slices.Contains(server.Auth, "OAUTHBEARER")
+	if !bearer && !slices.Contains(server.Auth, "XOAUTH2") {
+		return "", nil, errors.New("the mail server offers neither OAUTHBEARER nor XOAUTH2")
 	}
 	if !server.TLS && !isLocalhost(server.Name) {
 		return "", nil, errors.New("unencrypted connection")
 	}
-	// The gs2 header names the mailbox to act as, then the token in one
-	// kvpair; a final \x01 ends the message (RFC 7628, section 3.1).
-	return "OAUTHBEARER", []byte("n,a=" + a.user + ",\x01auth=Bearer " + a.token + "\x01\x01"), nil
+	if bearer {
+		// The gs2 header names the mailbox to act as, then the token in one
+		// kvpair; a final \x01 ends the message (RFC 7628, section 3.1).
+		a.mech = "OAUTHBEARER"
+		return "OAUTHBEARER", []byte("n,a=" + a.user + ",\x01auth=Bearer " + a.token + "\x01\x01"), nil
+	}
+	// XOAUTH2 is in no RFC: Google's and Microsoft's public developer
+	// documentation describe its messages.
+	a.mech = "XOAUTH2"
+	return "XOAUTH2", []byte("user=" + a.user + "\x01auth=Bearer " + a.token + "\x01\x01"), nil
 }
 
-func (a *oauthBearer) Next(fromServer []byte, more bool) ([]byte, error) {
+func (a *oauthSignIn) Next(fromServer []byte, more bool) ([]byte, error) {
 	if !more {
 		return nil, nil // the server took the token
+	}
+	if a.mech == "XOAUTH2" {
+		// After the server's error challenge the client answers with an empty
+		// message, and the server refuses.
+		return []byte{}, nil
 	}
 	// RFC 7628, section 3.2.2: after the server's error challenge the client
 	// sends a single \x01, and the server refuses.

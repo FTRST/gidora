@@ -215,7 +215,7 @@ func (s *Sender) signIn(ctx context.Context, c *smtp.Client, fresh bool) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrLater, err)
 	}
-	err = c.Auth(&oauthBearer{user: s.config.Username, token: token})
+	err = c.Auth(&oauthSignIn{user: s.config.Username, token: token})
 	if err == nil {
 		return nil
 	}

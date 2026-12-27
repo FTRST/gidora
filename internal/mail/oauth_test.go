@@ -283,12 +283,12 @@ func TestOAuthReplacedRefreshToken(t *testing.T) {
 	}
 }
 
-func TestOAuthBearerStart(t *testing.T) {
+func TestOAuthSignInStart(t *testing.T) {
 	t.Parallel()
-	a := &oauthBearer{user: "mailer@example.com", token: "tok"}
+	a := &oauthSignIn{user: "mailer@example.com", token: "tok"}
 	info := &smtp.ServerInfo{Name: "smtp.example.com", TLS: true, Auth: []string{"PLAIN"}}
-	if _, _, err := a.Start(info); err == nil || !strings.Contains(err.Error(), "OAUTHBEARER") {
-		t.Errorf("Start without the mechanism = %v", err)
+	if _, _, err := a.Start(info); err == nil || !strings.Contains(err.Error(), "neither OAUTHBEARER nor XOAUTH2") {
+		t.Errorf("Start without the mechanisms = %v", err)
 	}
 	info = &smtp.ServerInfo{Name: "smtp.example.com", TLS: false, Auth: []string{"OAUTHBEARER"}}
 	if _, _, err := a.Start(info); err == nil || !strings.Contains(err.Error(), "unencrypted") {
@@ -299,15 +299,33 @@ func TestOAuthBearerStart(t *testing.T) {
 	if err != nil || mech != "OAUTHBEARER" || string(msg) != "n,a=mailer@example.com,\x01auth=Bearer tok\x01\x01" {
 		t.Errorf("Start = %q, %q, %v", mech, msg, err)
 	}
-	info = &smtp.ServerInfo{Name: "127.0.0.1", TLS: false, Auth: []string{"OAUTHBEARER"}}
-	if _, _, err := a.Start(info); err != nil {
-		t.Errorf("Start on this computer without TLS = %v", err)
-	}
 	if answer, err := a.Next([]byte("invalid_token\x01"), true); err != nil || string(answer) != "\x01" {
 		t.Errorf("Next after a challenge = %q, %v", answer, err)
 	}
 	if answer, err := a.Next([]byte("ok"), false); err != nil || answer != nil {
 		t.Errorf("Next at the end = %q, %v", answer, err)
+	}
+	// OAUTHBEARER first, also when the server offers both.
+	info = &smtp.ServerInfo{Name: "smtp.example.com", TLS: true, Auth: []string{"XOAUTH2", "OAUTHBEARER"}}
+	if mech, _, err := (&oauthSignIn{user: "mailer@example.com", token: "tok"}).Start(info); err != nil || mech != "OAUTHBEARER" {
+		t.Errorf("Start with both = %q, %v", mech, err)
+	}
+	// XOAUTH2 only.
+	a = &oauthSignIn{user: "mailer@example.com", token: "tok"}
+	info = &smtp.ServerInfo{Name: "127.0.0.1", TLS: false, Auth: []string{"XOAUTH2"}}
+	mech, msg, err = a.Start(info)
+	if err != nil || mech != "XOAUTH2" || string(msg) != "user=mailer@example.com\x01auth=Bearer tok\x01\x01" {
+		t.Errorf("Start with XOAUTH2 = %q, %q, %v", mech, msg, err)
+	}
+	if answer, err := a.Next([]byte("eyJlcnJvciI6ImludmFsaWRfdG9rZW4ifQ=="), true); err != nil || answer == nil || len(answer) != 0 {
+		t.Errorf("Next after an XOAUTH2 challenge = %q, %v", answer, err)
+	}
+	if answer, err := a.Next([]byte("ok"), false); err != nil || answer != nil {
+		t.Errorf("Next at the end = %q, %v", answer, err)
+	}
+	info = &smtp.ServerInfo{Name: "smtp.example.com", TLS: false, Auth: []string{"XOAUTH2"}}
+	if _, _, err := a.Start(info); err == nil || !strings.Contains(err.Error(), "unencrypted") {
+		t.Errorf("XOAUTH2 without TLS = %v", err)
 	}
 }
 
@@ -317,10 +335,53 @@ func TestOAuthNotOffered(t *testing.T) {
 	tokens := mailtest.NewTokens(t)
 	s := oauthSender(t, smtpServer.Addr, OAuth{TokenURL: tokens.URL, ClientID: "gidora", ClientSecret: "s3cr3t"})
 	err := s.Send(t.Context(), Message{To: "a@example.com", Text: Phrase{Key: "email.testText"}})
-	if err == nil || !strings.Contains(err.Error(), "doesn't offer OAUTHBEARER") {
+	if err == nil || !strings.Contains(err.Error(), "neither OAUTHBEARER nor XOAUTH2") {
 		t.Errorf("Send = %v, want an error about the mechanism", err)
 	}
 	if len(smtpServer.Messages()) != 0 {
 		t.Error("a message was sent")
+	}
+}
+
+func TestXOAUTH2SignIn(t *testing.T) {
+	t.Parallel()
+	smtpServer := mailtest.New(t)
+	smtpServer.XOAUTH2("mailer@example.com", "token-1")
+	tokens := mailtest.NewTokens(t)
+	s := oauthSender(t, smtpServer.Addr, OAuth{TokenURL: tokens.URL, ClientID: "gidora", ClientSecret: "s3cr3t"})
+	if err := s.Send(t.Context(), Message{To: "a@example.com", Text: Phrase{Key: "email.testText"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(smtpServer.Messages()) != 1 || len(tokens.Requests()) != 1 {
+		t.Errorf("%d messages, %d tokens asked for", len(smtpServer.Messages()), len(tokens.Requests()))
+	}
+}
+
+func TestXOAUTH2RefusedOnce(t *testing.T) {
+	t.Parallel()
+	smtpServer := mailtest.New(t)
+	smtpServer.XOAUTH2("mailer@example.com", "token-2") // the first token is refused
+	tokens := mailtest.NewTokens(t)
+	s := oauthSender(t, smtpServer.Addr, OAuth{TokenURL: tokens.URL, ClientID: "gidora", ClientSecret: "s3cr3t"})
+	if err := s.Send(t.Context(), Message{To: "a@example.com", Text: Phrase{Key: "email.testText"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(smtpServer.Messages()) != 1 || len(tokens.Requests()) != 2 {
+		t.Errorf("%d messages, %d tokens asked for", len(smtpServer.Messages()), len(tokens.Requests()))
+	}
+}
+
+func TestXOAUTH2RefusedTwice(t *testing.T) {
+	t.Parallel()
+	smtpServer := mailtest.New(t)
+	smtpServer.XOAUTH2("mailer@example.com", "token-99")
+	tokens := mailtest.NewTokens(t)
+	s := oauthSender(t, smtpServer.Addr, OAuth{TokenURL: tokens.URL, ClientID: "gidora", ClientSecret: "s3cr3t"})
+	err := s.Send(t.Context(), Message{To: "a@example.com", Text: Phrase{Key: "email.testText"}})
+	if err == nil || !errors.Is(err, ErrLater) || !strings.Contains(err.Error(), "refused the token") || !strings.Contains(err.Error(), "535") {
+		t.Errorf("Send = %v, want ErrLater about a refused token", err)
+	}
+	if len(smtpServer.Messages()) != 0 || len(tokens.Requests()) != 2 {
+		t.Errorf("%d messages, %d tokens asked for", len(smtpServer.Messages()), len(tokens.Requests()))
 	}
 }

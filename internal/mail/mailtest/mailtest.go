@@ -27,6 +27,7 @@ type Server struct {
 	mu        sync.Mutex
 	messages  []Message
 	answers   map[string]string
+	authMech  string
 	authUser  string
 	authCodes []string
 }
@@ -34,15 +35,25 @@ type Server struct {
 // OAuth makes the server offer OAUTHBEARER and accept these access tokens for
 // one mailbox, as RFC 7628 describes.
 func (s *Server) OAuth(user string, tokens ...string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.authUser, s.authCodes = user, tokens
+	s.auth("OAUTHBEARER", user, tokens)
 }
 
-func (s *Server) oauth() (user string, tokens []string) {
+// XOAUTH2 makes the server offer only XOAUTH2, as Google's and Microsoft's
+// developer documentation describes it, and accept these access tokens.
+func (s *Server) XOAUTH2(user string, tokens ...string) {
+	s.auth("XOAUTH2", user, tokens)
+}
+
+func (s *Server) auth(mech, user string, tokens []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.authUser, s.authCodes
+	s.authMech, s.authUser, s.authCodes = mech, user, tokens
+}
+
+func (s *Server) oauth() (mech, user string, tokens []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.authMech, s.authUser, s.authCodes
 }
 
 // New starts a server that ends with the test.
@@ -117,12 +128,13 @@ func (s *Server) Answer(command, answer string) {
 	}
 }
 
-// auth answers AUTH OAUTHBEARER with the token that OAuth named. A wrong
-// token gets RFC 7628's error challenge first, then the refusal.
-func (s *Server) auth(args string, conn *textproto.Conn) bool {
-	user, tokens := s.oauth()
+// authCommand answers an AUTH command with the token that the server was told
+// to accept. A wrong token gets the mechanism's error challenge first, then the
+// refusal.
+func (s *Server) authCommand(args string, conn *textproto.Conn) bool {
+	wanted, user, tokens := s.oauth()
 	mech, given, _ := strings.Cut(strings.TrimSpace(args), " ")
-	if !strings.EqualFold(mech, "OAUTHBEARER") {
+	if !strings.EqualFold(mech, wanted) {
 		return conn.PrintfLine("504 5.5.4 Unrecognized authentication type") == nil
 	}
 	if strings.TrimSpace(given) == "" {
@@ -136,23 +148,35 @@ func (s *Server) auth(args string, conn *textproto.Conn) bool {
 		given = line
 	}
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(given))
-	if err == nil && accepts(raw, user, tokens) {
+	if err == nil && accepts(wanted, raw, user, tokens) {
 		return conn.PrintfLine("235 2.7.0 Authentication successful") == nil
 	}
-	challenge := base64.StdEncoding.EncodeToString([]byte("invalid_token\x01"))
-	if conn.PrintfLine("334 %s", challenge) != nil {
+	said := "invalid_token\x01"
+	if wanted == "XOAUTH2" {
+		said = `{"error":"invalid_token"}`
+	}
+	if conn.PrintfLine("334 %s", base64.StdEncoding.EncodeToString([]byte(said))) != nil {
 		return false
 	}
-	// The client's answer to the challenge: a single \x01 (RFC 7628, 3.2.2).
+	// The client's answer to the challenge: a single \x01 for OAUTHBEARER, an
+	// empty message for XOAUTH2.
 	if _, err := conn.ReadLine(); err != nil {
 		return false
 	}
 	return conn.PrintfLine("535 5.7.8 Authentication failed") == nil
 }
 
-// accepts checks the client's first message: a gs2 header naming the mailbox,
-// then kvpairs, one of which must be a token the server accepts.
-func accepts(raw []byte, user string, tokens []string) bool {
+// accepts checks the client's first message: for OAUTHBEARER a gs2 header
+// naming the mailbox, then kvpairs, one of which must be a token the server
+// accepts; for XOAUTH2 the user and the token between the separators.
+func accepts(mech string, raw []byte, user string, tokens []string) bool {
+	if mech == "XOAUTH2" {
+		prefix, suffix := "user="+user+"\x01auth=Bearer ", "\x01\x01"
+		if len(raw) < len(prefix)+len(suffix) || string(raw[:len(prefix)]) != prefix || string(raw[len(raw)-len(suffix):]) != suffix {
+			return false
+		}
+		return slices.Contains(tokens, string(raw[len(prefix):len(raw)-len(suffix)]))
+	}
 	header, rest, ok := strings.Cut(string(raw), "\x01")
 	if !ok || header != "n,a="+user+"," {
 		return false
@@ -197,7 +221,7 @@ func (s *Server) serve(raw net.Conn) {
 		command, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
 		command = strings.ToUpper(command)
 		if command == "AUTH" {
-			if !s.auth(rest, conn) {
+			if !s.authCommand(rest, conn) {
 				return
 			}
 			continue
@@ -213,8 +237,8 @@ func (s *Server) serve(raw net.Conn) {
 		case "QUIT":
 			usual = "221 bye"
 		case "EHLO":
-			if user, _ := s.oauth(); user != "" {
-				usual = "250-localhost\r\n250 AUTH OAUTHBEARER"
+			if mech, _, _ := s.oauth(); mech != "" {
+				usual = "250-localhost\r\n250 AUTH " + mech
 			}
 		}
 		if !reply(command, usual) || command == "QUIT" {
