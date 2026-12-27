@@ -47,7 +47,7 @@ test('a password is changed in a dialog', async ({ page }) => {
   await change.click()
   const dialog = page.getByRole('dialog', { name: 'Change password' })
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(dialog.getByLabel('Current password')).toBeFocused()
+  await expect(dialog.getByLabel('New password')).toBeFocused()
   // Everyone here signs in as the same person, so the password stays as it is.
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

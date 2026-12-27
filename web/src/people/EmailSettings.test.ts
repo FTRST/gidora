@@ -80,6 +80,7 @@ it('saves the choice and says so', async () => {
   vi.mocked(api.PUT).mockResolvedValue({ response: { ok: true } } as never)
   await edit()
   box().click()
+  await settle()
   expect(hasUnsaved()).toBe(true)
   expect(api.PUT).not.toHaveBeenCalled()
   save().click()

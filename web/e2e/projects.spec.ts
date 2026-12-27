@@ -38,6 +38,7 @@ test('settings are changed in one dialog, and links with the old key still work'
   const issue = await newIssue(page.request)
   const before = issue.split('-')[0]!
   const after = letters()
+  const taken = (await newIssue(page.request)).split('-')[0]!
   await open(page, `/projects/${before}`)
   const edit = page.getByRole('button', { name: 'Edit project' })
   const dialog = page.getByRole('dialog', { name: 'Edit project' })
@@ -55,7 +56,7 @@ test('settings are changed in one dialog, and links with the old key still work'
   await save.click()
   await expect(dialog.getByLabel('Key')).toBeFocused()
   await expect(dialog.getByLabel('Key')).toHaveAccessibleDescription(/starting with a letter/)
-  await dialog.getByLabel('Key').fill('DEMO')
+  await dialog.getByLabel('Key').fill(taken)
   await save.click()
   await expect(dialog.getByLabel('Key')).toHaveAccessibleDescription(/Another project/)
   await dialog.getByLabel('Key').fill(after)

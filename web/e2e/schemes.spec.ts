@@ -94,7 +94,7 @@ test('a project uses another scheme and says why someone has a permission', asyn
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(main.getByRole('link', { name })).toBeVisible()
   await ask()
-  await expect(main.getByRole('definition')).toHaveText(['Granted by name', 'Granted by name'])
+  await expect(main.locator('#access ~ dl').getByRole('definition')).toHaveText(['Granted by name', 'Granted by name'])
   await main.getByText('Who has which permission').click()
   const comments = main.getByRole('listitem').filter({ has: page.getByText('Add comments', { exact: true }) })
   await expect(comments).toContainText(person.displayName)
