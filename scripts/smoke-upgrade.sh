@@ -87,7 +87,8 @@ snapshot() {
 		curl -sS --globoff -b "$work/$who.cookies" -K "$work/requests"
 	done
 }
-# compare <before> <after> prints everything that is gone or different.
+# compare <before> <after> prints everything that is gone or different. The types for
+# epics and sub-tasks are new, so only administrators see them, and in no old project.
 compare() {
 	local who path n
 	for who in "${people[@]}"; do
@@ -102,7 +103,8 @@ compare() {
 						range(length) as $i | "[\($i)]" + ($a[$i] | changes($b[$i]))
 					elif $a == $b then empty
 					else ": \($a | tojson | .[:300]) became \($b | tojson | .[:300])" end;
-				$before[0] | changes($after[0]) | "\($where) \(.)"'
+				def old: if $where | endswith(" /rest/api/3/issuetype") then map(select(.hierarchyLevel == 0)) else . end;
+				$before[0] | changes($after[0] | old) | "\($where) \(.)"'
 		done <"$1/$who/paths"
 	done
 }
