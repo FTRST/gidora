@@ -25,6 +25,7 @@ shows the same on each issue as "Blocked by".
 | [J4 Import files and watchers](j4-import-files-watchers.md) | Medium | J2 |  | [#129](https://github.com/occupysaas/gidora/issues/129) |
 | [J5 Page to run an import](j5-import-page.md) | Large | J2 |  | [#130](https://github.com/occupysaas/gidora/issues/130) |
 | [J6 Try it with a real Jira, and a guide](j6-import-check-guide.md) | Small | J3, J4 | maintainer-only | [#131](https://github.com/occupysaas/gidora/issues/131) |
+| [J7 Import parents, links, work logs and votes](j7-import-links.md) | Medium | J6 |  | [#289](https://github.com/occupysaas/gidora/issues/289) |
 
 ### Improvements to finished areas
 
@@ -67,8 +68,7 @@ What the areas under [After 0.1.0](#after-010) left open. The same rules apply: 
 
 ### New areas
 
-Tracks R, M, H and A are the areas that come next. The same rules apply: only "Needs"
-decides the order.
+Tracks R, M, H and A. The same rules apply: only "Needs" decides the order.
 
 #### Reports and dashboards
 
@@ -127,6 +127,49 @@ decides the order.
 | [A24 Remaining operations for issues, search and workflows](a24-issue-operations.md) | Medium | nothing | [#233](https://github.com/occupysaas/gidora/issues/233) |
 | [A25 Remaining operations for boards](a25-board-operations.md) | Medium | S12 | [#234](https://github.com/occupysaas/gidora/issues/234) |
 | [A26 Commits, builds and deployments on issues](a26-development-info.md) | Large | H3 | [#235](https://github.com/occupysaas/gidora/issues/235) |
+
+### Before 1.0.0
+
+What has to happen before 1.0.0. The same rules apply: only "Needs" decides the
+order.
+
+#### Interface
+
+| Item | Size | Needs | Notes | Issue |
+|---|---|---|---|---|
+| [U1 Line up fields, lists and buttons](u1-line-up-controls.md) | Medium | nothing |  | [#290](https://github.com/occupysaas/gidora/issues/290) |
+| [U2 Search for a person or thing instead of entering its ID](u2-search-to-choose.md) | Large | nothing |  | [#291](https://github.com/occupysaas/gidora/issues/291) |
+| [U3 A large dialog with tabs](u3-large-dialog.md) | Medium | nothing |  | [#292](https://github.com/occupysaas/gidora/issues/292) |
+| [U4 Create and edit in dialogs everywhere](u4-edit-in-dialogs.md) | Large | U2, U3 |  | [#293](https://github.com/occupysaas/gidora/issues/293) |
+
+#### Database
+
+| Item | Size | Needs | Notes | Issue |
+|---|---|---|---|---|
+| [D1 Store email addresses in lower case](d1-lowercase-emails.md) | Medium | nothing |  | [#294](https://github.com/occupysaas/gidora/issues/294) |
+| [D2 Check the indexes](d2-check-indexes.md) | Large | nothing |  | [#295](https://github.com/occupysaas/gidora/issues/295) |
+| [D3 Faster search for parts of names and texts](d3-faster-text-search.md) | Medium | D2 |  | [#296](https://github.com/occupysaas/gidora/issues/296) |
+
+#### Languages
+
+| Item | Size | Needs | Notes | Issue |
+|---|---|---|---|---|
+| [I6 Get ready for many languages](i6-many-languages.md) | Large | nothing |  | [#297](https://github.com/occupysaas/gidora/issues/297) |
+| [I7 Spanish, Catalan, Italian, Romanian and Dutch](i7-romance-dutch.md) | Large | I6 |  | [#298](https://github.com/occupysaas/gidora/issues/298) |
+| [I8 Danish, Finnish, Norwegian, Swedish and Hungarian](i8-nordic-hungarian.md) | Large | I6 |  | [#299](https://github.com/occupysaas/gidora/issues/299) |
+| [I9 Bulgarian, Croatian, Czech, Polish, Slovak, Slovenian and Ukrainian](i9-slavic.md) | Large | I6 |  | [#300](https://github.com/occupysaas/gidora/issues/300) |
+| [I10 Chinese, Japanese, Korean, Thai and Vietnamese](i10-east-asian.md) | Large | I6 |  | [#301](https://github.com/occupysaas/gidora/issues/301) |
+| [I11 Greek, Hindi, Indonesian and Turkish](i11-greek-hindi-more.md) | Large | I6 |  | [#302](https://github.com/occupysaas/gidora/issues/302) |
+
+#### Security
+
+| Item | Size | Needs | Notes | Issue |
+|---|---|---|---|---|
+| [K1 Slow down repeated sign-in attempts](k1-sign-in-limits.md) | Medium | nothing |  | [#303](https://github.com/occupysaas/gidora/issues/303) |
+| [K2 Review who can see and change what](k2-review-access.md) | Large | nothing |  | [#304](https://github.com/occupysaas/gidora/issues/304) |
+| [K3 Review content that comes from outside](k3-review-outside-content.md) | Large | nothing |  | [#305](https://github.com/occupysaas/gidora/issues/305) |
+| [K4 Safer settings, builds and releases](k4-secure-releases.md) | Medium | nothing |  | [#306](https://github.com/occupysaas/gidora/issues/306) |
+| [K5 Security policy for 1.0.0](k5-security-policy.md) | Small | K1, K2, K3, K4 | maintainer-only | [#307](https://github.com/occupysaas/gidora/issues/307) |
 
 ## After 0.1.0
 
@@ -223,9 +266,6 @@ The live status is always the issue list:
 `gh issue list -R occupysaas/gidora --label path --limit 100`.
 
 ## Later
-
-The [security review](https://github.com/occupysaas/gidora/issues/43) comes last and is
-needed for 1.0.0.
 
 Some operations of the public API descriptions aren't planned. Besides those marked as
 deprecated there, these groups stay out:
