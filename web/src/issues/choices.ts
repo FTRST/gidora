@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { customFields, type Custom } from './customFields'
+import { componentOptions, customFields, type Custom } from './customFields'
 import { useNames, type Kind } from './names'
 
 export interface Option {
@@ -17,6 +17,7 @@ export interface Lists {
   /** The type a new issue starts with. */
   usualType: string
   priority: Option[]
+  components: Option[]
   resolution: Option[]
   security: Option[]
   defaultLevel: string
@@ -48,6 +49,7 @@ export function useChoices() {
       required: fields.filter(f => f.required).map(f => f.key),
       custom: customFields(fields), issuetype: all('type', type),
       subtasks: ((type?.allowedValues ?? []) as Schemas['IssueTypeDetails'][]).filter(v => v.subtask).map(v => v.id!), priority: all('priority', priority), resolution: all('resolution', resolution),
+      components: componentOptions(fields.find(f => f.key === 'components')?.allowedValues as Schemas['ProjectComponent'][] | undefined),
       security: [...(defaultLevel === 'default' ? [{ value: 'default', label: t('security.default') }] : []), { value: '', label: t('security.open') }, ...levels.map(l => ({ value: l.id!, label: l.name! }))],
       defaultLevel,
       usualType: '',

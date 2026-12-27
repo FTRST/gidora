@@ -72,6 +72,9 @@ nothing limits repeated sign-in attempts.
 - [Epics and sub-tasks](designs/a6-epics-subtasks.md) have three fixed levels, and a parent is in
   the same project. The Jira import leaves parents out. Epics have no colors, no page with their
   progress and no order of their own. Sub-tasks can't be ranked by themselves.
+- [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
+  results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
+  neither their leads nor components without issues.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was

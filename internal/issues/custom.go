@@ -18,6 +18,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/components"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -28,6 +29,7 @@ import (
 type formFields struct {
 	system  []api.FieldCreateMetadata
 	types   map[int64][]metadata.Type // by project
+	parts   map[int64][]any           // components, by project
 	custom  []fields.Field
 	uses    fields.Uses
 	options map[int64][]fields.Option // by context
@@ -40,6 +42,14 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 	form.system = fieldInfo(form.origin, u)
 	if form.types, err = metadata.ProjectTypes(r.Context(), s.DB, u.AccountID, projects...); err != nil {
 		return form, err
+	}
+	all, err := components.Read(r.Context(), s.DB, u.AccountID, "c.project_id = ANY($2)", projects)
+	if err != nil {
+		return form, err
+	}
+	form.parts = map[int64][]any{}
+	for _, c := range all {
+		form.parts[c.ProjectID] = append(form.parts[c.ProjectID], c.Short(form.origin))
 	}
 	if form.custom, err = fields.List(r.Context(), s.DB, nil); err != nil {
 		return form, err
@@ -67,13 +77,18 @@ func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, e
 			level = t.Level
 		}
 	}
-	// Only issues that can have a parent have the field.
+	parts := form.parts[project]
+	// Only issues that can have a parent have the field, and only projects with
+	// components have theirs.
 	out = slices.DeleteFunc(out, func(f api.FieldCreateMetadata) bool {
-		return *f.Key == "parent" && (level == metadata.EpicLevel || level == metadata.StandardLevel && !epics)
+		return *f.Key == "components" && len(parts) == 0 || *f.Key == "parent" && (level == metadata.EpicLevel || level == metadata.StandardLevel && !epics)
 	})
 	for n := range out {
 		if *out[n].Key == "issuetype" {
 			out[n].AllowedValues = &types
+		}
+		if *out[n].Key == "components" {
+			out[n].AllowedValues = &parts
 		}
 		if *out[n].Key == "parent" {
 			out[n].Required = new(level == metadata.SubtaskLevel)

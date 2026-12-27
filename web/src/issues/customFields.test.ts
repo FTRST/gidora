@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { draftFor, encode } from './customFields'
+import { componentField, componentOptions, draftFor, encode } from './customFields'
 
 const field = { key: 'customfield_1', name: 'Cost', kind: 'float', options: [] }
 
@@ -29,4 +29,11 @@ it('writes a date and time as one moment and refuses an incomplete one', () => {
   for (const input of ['incomplete', '2027-06-15', '2027-02-30T10:00', '12027-06-15T09:00']) {
     expect(encode(field, input, 'en').error, input).toBeTruthy()
   }
+})
+
+it('offers components like the choices of a field', () => {
+  expect(componentOptions()).toEqual([])
+  const options = componentOptions([{ id: '10000', name: 'Shop', description: 'The cart' }])
+  expect(options).toEqual([{ value: '10000', label: 'Shop' }])
+  expect(encode(componentField(options), options, 'en')).toEqual({ value: [{ id: '10000' }] })
 })

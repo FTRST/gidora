@@ -43,6 +43,7 @@ const labels: Record<string, string> = {
   priority: 'issue.priority',
   assignee: 'issue.assignee',
   labels: 'issue.labels',
+  components: 'issue.components',
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
   attachment: 'attachment.title',

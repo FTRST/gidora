@@ -61,7 +61,7 @@ func TestLoad(t *testing.T) {
 			t.Errorf("%s-1 = %+v", p.key, first.Fields)
 		}
 	}
-	for from, want := range map[string]int{"issue_links": 8, "comments": 8, "issues WHERE in_backlog": 6, "issues WHERE parent_id IS NOT NULL": 4} {
+	for from, want := range map[string]int{"issue_links": 8, "components": 5, "issue_components": 7, "comments": 8, "issues WHERE in_backlog": 6, "issues WHERE parent_id IS NOT NULL": 4} {
 		if n := count(t, db, from); n != want {
 			t.Errorf("%d %s, want %d", n, from, want)
 		}

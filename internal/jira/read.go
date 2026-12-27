@@ -39,13 +39,14 @@ type Issue struct {
 			Name    string
 			Subtask bool
 		}
-		Priority, Resolution                          struct{ Name string }
-		Status                                        Status
-		Security                                      *struct{}
-		Comment                                       *commentPage
-		Attachment                                    []attachment
-		IssueLinks, Components, Versions, FixVersions []json.RawMessage
-		Worklog                                       struct {
+		Priority, Resolution              struct{ Name string }
+		Status                            Status
+		Security                          *struct{}
+		Comment                           *commentPage
+		Attachment                        []attachment
+		IssueLinks, Versions, FixVersions []json.RawMessage
+		Components                        []struct{ Name, Description string }
+		Worklog                           struct {
 			Total    int
 			Worklogs []struct {
 				Author, UpdateAuthor Person

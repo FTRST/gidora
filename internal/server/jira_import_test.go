@@ -99,6 +99,8 @@ func TestJiraImport(t *testing.T) {
 		equal(t, fmt.Sprint(v.path), got.at(append([]any{"fields"}, v.path...)...), v.want)
 	}
 	equal(t, "labels", fmt.Sprint(got.at("fields", "labels")), "[two-words]")
+	equal(t, "components", got.texts(got.at("fields", "components"), "name"), "Cart")
+	equal(t, "components of the project", len(ada.want(200, "GET", project+"/components", "").at().([]any)), 1)
 	if strings.Contains(fmt.Sprint(got.body), "javascript:") {
 		t.Fatal("kept unsafe link")
 	}

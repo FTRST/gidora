@@ -79,6 +79,8 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 		return b.watchers(e, negated)
 	case "sprint":
 		return b.inSprints(e, negated)
+	case "component":
+		return b.inComponents(e, negated)
 	case "parent":
 		return b.parents(e, negated)
 	}
@@ -174,6 +176,30 @@ func (b *builder) inSprints(e *jql.Expr, negated bool) (string, error) {
 	}
 	param := b.bind(ids) + "::bigint[]"
 	match := "(i.sprint_id IS NOT NULL AND i.sprint_id = ANY(" + param + ") OR i.id IN (SELECT m.issue_id FROM sprint_issues m WHERE m.sprint_id = ANY(" + param + ")))"
+	if negative(e, negated) {
+		match = "(" + some + " AND NOT " + match + ")"
+	}
+	return match, nil
+}
+
+// inComponents compares the components of an issue, of which it can have several.
+func (b *builder) inComponents(e *jql.Expr, negated bool) (string, error) {
+	const some = "EXISTS (SELECT 1 FROM issue_components ic WHERE ic.issue_id = i.id)"
+	if e.Values[0].Kind == jql.Empty {
+		if negative(e, negated) {
+			return some, nil
+		}
+		return "NOT " + some, nil
+	}
+	ids := []int64{}
+	for _, v := range e.Values {
+		found := b.refs.components[v.Text]
+		if len(found) == 0 {
+			return "", unknown(e.Field, v)
+		}
+		ids = append(ids, found...)
+	}
+	match := "i.id IN (SELECT ic.issue_id FROM issue_components ic WHERE ic.component_id = ANY(" + b.bind(ids) + "::bigint[]))"
 	if negative(e, negated) {
 		match = "(" + some + " AND NOT " + match + ")"
 	}

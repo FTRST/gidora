@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -151,6 +152,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 	if err := p.saveResolutions(ctx, tx, rows); err != nil {
 		return err
 	}
+	if err := p.saveComponents(ctx, tx, rows); err != nil {
+		return err
+	}
 	for _, i := range rows {
 		if err := p.comments(&content, i); err != nil {
 			return err
@@ -164,6 +168,42 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
  WHERE id=$2 AND id IN (SELECT visible_projects($3)) RETURNING id)
  UPDATE jira_imports SET last_number=greatest(last_number,$1) WHERE project_id IN (SELECT id FROM advanced)`, last, p.id, p.admin)
 	return tx.SendBatch(ctx, &content).Close()
+}
+
+// saveComponents gives issues their components by name, and adds those that the
+// project doesn't have yet. Names that differ only in case are one here. Issues don't
+// tell who leads a component. p.write has locked the project.
+func (p *importProject) saveComponents(ctx context.Context, tx pgx.Tx, rows []*pageIssue) error {
+	var names, descriptions []string // in step, like the next two
+	var on []int64
+	var chosen []string
+	for _, i := range rows {
+		for _, c := range i.Fields.Components {
+			clean := strings.Map(func(r rune) rune {
+				if unicode.IsControl(r) {
+					return ' '
+				}
+				return r
+			}, c.Name)
+			clean = strings.TrimSpace(shorten(strings.TrimSpace(clean), 255))
+			if clean != c.Name {
+				p.add(changes, "Component names adjusted", 1, i.Key)
+			}
+			if clean == "" {
+				continue
+			}
+			names, descriptions = append(names, clean), append(descriptions, shorten(strings.ReplaceAll(c.Description, "\x00", ""), 32767))
+			on, chosen = append(on, i.local), append(chosen, clean)
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO components (project_id, name, description)
+ SELECT $1, name, description FROM unnest($2::text[], $3::text[]) AS c(name, description) ON CONFLICT DO NOTHING`, p.id, names, descriptions); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO issue_components (issue_id, component_id)
+ SELECT x.issue, c.id FROM unnest($2::bigint[], $3::text[]) AS x(issue, name)
+ JOIN components c ON c.project_id = $1 AND lower(c.name) = lower(x.name) ON CONFLICT DO NOTHING`, p.id, on, chosen)
+	return err
 }
 
 // saveResolutions gives finished issues their resolution by name, and adds the

@@ -19,7 +19,9 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import CustomControl from './CustomControl.vue'
 import CustomField from './CustomField.vue'
+import { componentField, componentOptions } from './customFields'
 import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
@@ -138,6 +140,14 @@ async function startChoosing(field: string, current: Option, fetchAll: () => Pro
   const all = await fetchAll()
   if (all) choices.value[field] = all
   else choicesFailed.value[field] = true
+}
+const components = ref<Option[]>([])
+function startComponents() {
+  components.value = componentOptions(fields.value.components)
+}
+async function saveComponents() {
+  const errors = await save({ components: components.value.map((c) => ({ id: c.value })) })
+  if (errors) return t(errors.components ? components.value.length ? 'issue.refused' : 'screens.missing' : 'issue.saveFailed')
 }
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
@@ -271,6 +281,11 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>
           <span v-else class="text-muted">{{ t('issue.none') }}</span>
           <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'components'" :label="t('issue.components') + (f.required ? ' *' : '')" :save="f.edit && canEdit ? saveComponents : undefined" @start="startComponents">
+          <span v-if="fields.components?.length" class="flex flex-wrap gap-1"><bdi v-for="c in fields.components" :key="c.id" class="rounded bg-tag px-2">{{ c.name }}</bdi></span>
+          <span v-else class="text-muted">{{ t('issue.none') }}</span>
+          <template #editor><CustomControl :model-value="components" :field="componentField(metadata?.components ?? [])" :members="[]" @update:model-value="components = $event as Option[]" /></template>
         </InlineEdit>
         <InlineEdit v-else-if="f.key === 'duedate'" :label="t('issue.dueDate') + (f.required ? ' *' : '')" :save="f.edit && canEdit ? saveDueDate : undefined" @start="draft.duedate = fields.duedate ?? ''">
           <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>

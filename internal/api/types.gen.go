@@ -127,6 +127,54 @@ func (e BoardColumnsFilter) Valid() bool {
 	}
 }
 
+// Defines values for ComponentWithIssueCountAssigneeType.
+const (
+	ComponentWithIssueCountAssigneeTypeCOMPONENTLEAD  ComponentWithIssueCountAssigneeType = "COMPONENT_LEAD"
+	ComponentWithIssueCountAssigneeTypePROJECTDEFAULT ComponentWithIssueCountAssigneeType = "PROJECT_DEFAULT"
+	ComponentWithIssueCountAssigneeTypePROJECTLEAD    ComponentWithIssueCountAssigneeType = "PROJECT_LEAD"
+	ComponentWithIssueCountAssigneeTypeUNASSIGNED     ComponentWithIssueCountAssigneeType = "UNASSIGNED"
+)
+
+// Valid indicates whether the value is a known member of the ComponentWithIssueCountAssigneeType enum.
+func (e ComponentWithIssueCountAssigneeType) Valid() bool {
+	switch e {
+	case ComponentWithIssueCountAssigneeTypeCOMPONENTLEAD:
+		return true
+	case ComponentWithIssueCountAssigneeTypePROJECTDEFAULT:
+		return true
+	case ComponentWithIssueCountAssigneeTypePROJECTLEAD:
+		return true
+	case ComponentWithIssueCountAssigneeTypeUNASSIGNED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComponentWithIssueCountRealAssigneeType.
+const (
+	ComponentWithIssueCountRealAssigneeTypeCOMPONENTLEAD  ComponentWithIssueCountRealAssigneeType = "COMPONENT_LEAD"
+	ComponentWithIssueCountRealAssigneeTypePROJECTDEFAULT ComponentWithIssueCountRealAssigneeType = "PROJECT_DEFAULT"
+	ComponentWithIssueCountRealAssigneeTypePROJECTLEAD    ComponentWithIssueCountRealAssigneeType = "PROJECT_LEAD"
+	ComponentWithIssueCountRealAssigneeTypeUNASSIGNED     ComponentWithIssueCountRealAssigneeType = "UNASSIGNED"
+)
+
+// Valid indicates whether the value is a known member of the ComponentWithIssueCountRealAssigneeType enum.
+func (e ComponentWithIssueCountRealAssigneeType) Valid() bool {
+	switch e {
+	case ComponentWithIssueCountRealAssigneeTypeCOMPONENTLEAD:
+		return true
+	case ComponentWithIssueCountRealAssigneeTypePROJECTDEFAULT:
+		return true
+	case ComponentWithIssueCountRealAssigneeTypePROJECTLEAD:
+		return true
+	case ComponentWithIssueCountRealAssigneeTypeUNASSIGNED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CompoundClauseOperator.
 const (
 	And CompoundClauseOperator = "and"
@@ -2746,6 +2794,36 @@ func (e GetConfiguration200JSONResponseBodyLocationType) Valid() bool {
 	}
 }
 
+// Defines values for FindComponentsForProjectsParamsOrderBy.
+const (
+	FindComponentsForProjectsParamsOrderByDescription      FindComponentsForProjectsParamsOrderBy = "description"
+	FindComponentsForProjectsParamsOrderByMinusDescription FindComponentsForProjectsParamsOrderBy = "-description"
+	FindComponentsForProjectsParamsOrderByMinusName        FindComponentsForProjectsParamsOrderBy = "-name"
+	FindComponentsForProjectsParamsOrderByName             FindComponentsForProjectsParamsOrderBy = "name"
+	FindComponentsForProjectsParamsOrderByPlusDescription  FindComponentsForProjectsParamsOrderBy = "+description"
+	FindComponentsForProjectsParamsOrderByPlusName         FindComponentsForProjectsParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the FindComponentsForProjectsParamsOrderBy enum.
+func (e FindComponentsForProjectsParamsOrderBy) Valid() bool {
+	switch e {
+	case FindComponentsForProjectsParamsOrderByDescription:
+		return true
+	case FindComponentsForProjectsParamsOrderByMinusDescription:
+		return true
+	case FindComponentsForProjectsParamsOrderByMinusName:
+		return true
+	case FindComponentsForProjectsParamsOrderByName:
+		return true
+	case FindComponentsForProjectsParamsOrderByPlusDescription:
+		return true
+	case FindComponentsForProjectsParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFieldsPaginatedParamsType.
 const (
 	Custom GetFieldsPaginatedParamsType = "custom"
@@ -3163,6 +3241,96 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectComponentsPaginatedParamsOrderBy.
+const (
+	GetProjectComponentsPaginatedParamsOrderByDescription      GetProjectComponentsPaginatedParamsOrderBy = "description"
+	GetProjectComponentsPaginatedParamsOrderByIssueCount       GetProjectComponentsPaginatedParamsOrderBy = "issueCount"
+	GetProjectComponentsPaginatedParamsOrderByLead             GetProjectComponentsPaginatedParamsOrderBy = "lead"
+	GetProjectComponentsPaginatedParamsOrderByMinusDescription GetProjectComponentsPaginatedParamsOrderBy = "-description"
+	GetProjectComponentsPaginatedParamsOrderByMinusIssueCount  GetProjectComponentsPaginatedParamsOrderBy = "-issueCount"
+	GetProjectComponentsPaginatedParamsOrderByMinusLead        GetProjectComponentsPaginatedParamsOrderBy = "-lead"
+	GetProjectComponentsPaginatedParamsOrderByMinusName        GetProjectComponentsPaginatedParamsOrderBy = "-name"
+	GetProjectComponentsPaginatedParamsOrderByName             GetProjectComponentsPaginatedParamsOrderBy = "name"
+	GetProjectComponentsPaginatedParamsOrderByPlusDescription  GetProjectComponentsPaginatedParamsOrderBy = "+description"
+	GetProjectComponentsPaginatedParamsOrderByPlusIssueCount   GetProjectComponentsPaginatedParamsOrderBy = "+issueCount"
+	GetProjectComponentsPaginatedParamsOrderByPlusLead         GetProjectComponentsPaginatedParamsOrderBy = "+lead"
+	GetProjectComponentsPaginatedParamsOrderByPlusName         GetProjectComponentsPaginatedParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectComponentsPaginatedParamsOrderBy enum.
+func (e GetProjectComponentsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetProjectComponentsPaginatedParamsOrderByDescription:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByIssueCount:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByLead:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByMinusDescription:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByMinusIssueCount:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByMinusLead:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByMinusName:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByName:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByPlusDescription:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByPlusIssueCount:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByPlusLead:
+		return true
+	case GetProjectComponentsPaginatedParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetProjectComponentsPaginatedParamsComponentSource.
+const (
+	GetProjectComponentsPaginatedParamsComponentSourceAuto    GetProjectComponentsPaginatedParamsComponentSource = "auto"
+	GetProjectComponentsPaginatedParamsComponentSourceCompass GetProjectComponentsPaginatedParamsComponentSource = "compass"
+	GetProjectComponentsPaginatedParamsComponentSourceJira    GetProjectComponentsPaginatedParamsComponentSource = "jira"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectComponentsPaginatedParamsComponentSource enum.
+func (e GetProjectComponentsPaginatedParamsComponentSource) Valid() bool {
+	switch e {
+	case GetProjectComponentsPaginatedParamsComponentSourceAuto:
+		return true
+	case GetProjectComponentsPaginatedParamsComponentSourceCompass:
+		return true
+	case GetProjectComponentsPaginatedParamsComponentSourceJira:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetProjectComponentsParamsComponentSource.
+const (
+	GetProjectComponentsParamsComponentSourceAuto    GetProjectComponentsParamsComponentSource = "auto"
+	GetProjectComponentsParamsComponentSourceCompass GetProjectComponentsParamsComponentSource = "compass"
+	GetProjectComponentsParamsComponentSourceJira    GetProjectComponentsParamsComponentSource = "jira"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectComponentsParamsComponentSource enum.
+func (e GetProjectComponentsParamsComponentSource) Valid() bool {
+	switch e {
+	case GetProjectComponentsParamsComponentSourceAuto:
+		return true
+	case GetProjectComponentsParamsComponentSourceCompass:
+		return true
+	case GetProjectComponentsParamsComponentSourceJira:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -3479,6 +3647,46 @@ type Comment struct {
 	Visibility             *Visibility       `json:"visibility,omitempty"`
 	AdditionalProperties   map[string]any    `json:"-"`
 }
+
+// ComponentIssuesCount defines model for ComponentIssuesCount.
+type ComponentIssuesCount struct {
+	IssueCount *int64  `json:"issueCount,omitempty"`
+	Self       *string `json:"self,omitempty"`
+}
+
+// ComponentJsonBean defines model for ComponentJsonBean.
+type ComponentJsonBean struct {
+	Ari                  *string            `json:"ari,omitempty"`
+	Description          *string            `json:"description,omitempty"`
+	Id                   *string            `json:"id,omitempty"`
+	Metadata             *map[string]string `json:"metadata,omitempty"`
+	Name                 *string            `json:"name,omitempty"`
+	Self                 *string            `json:"self,omitempty"`
+	AdditionalProperties map[string]any     `json:"-"`
+}
+
+// ComponentWithIssueCount defines model for ComponentWithIssueCount.
+type ComponentWithIssueCount struct {
+	Assignee            *User                                    `json:"assignee,omitempty"`
+	AssigneeType        *ComponentWithIssueCountAssigneeType     `json:"assigneeType,omitempty"`
+	Description         *string                                  `json:"description,omitempty"`
+	Id                  *string                                  `json:"id,omitempty"`
+	IsAssigneeTypeValid *bool                                    `json:"isAssigneeTypeValid,omitempty"`
+	IssueCount          *int64                                   `json:"issueCount,omitempty"`
+	Lead                *User                                    `json:"lead,omitempty"`
+	Name                *string                                  `json:"name,omitempty"`
+	Project             *string                                  `json:"project,omitempty"`
+	ProjectId           *int64                                   `json:"projectId,omitempty"`
+	RealAssignee        *User                                    `json:"realAssignee,omitempty"`
+	RealAssigneeType    *ComponentWithIssueCountRealAssigneeType `json:"realAssigneeType,omitempty"`
+	Self                *string                                  `json:"self,omitempty"`
+}
+
+// ComponentWithIssueCountAssigneeType defines model for ComponentWithIssueCount.AssigneeType.
+type ComponentWithIssueCountAssigneeType string
+
+// ComponentWithIssueCountRealAssigneeType defines model for ComponentWithIssueCount.RealAssigneeType.
+type ComponentWithIssueCountRealAssigneeType string
 
 // CompoundClause defines model for CompoundClause.
 type CompoundClause struct {
@@ -4210,28 +4418,29 @@ type IssueBean struct {
 
 // IssueFields defines model for IssueFields.
 type IssueFields struct {
-	Assignee             *User             `json:"assignee"`
-	Attachment           *[]Attachment     `json:"attachment,omitempty"`
-	ClosedSprints        *[]Sprint         `json:"closedSprints,omitempty"`
-	Created              *string           `json:"created,omitempty"`
-	Description          *RichTextDocument `json:"description"`
-	Duedate              *string           `json:"duedate"`
-	Issuelinks           *[]IssueLinkEnd   `json:"issuelinks,omitempty"`
-	Issuetype            *IssueTypeDetails `json:"issuetype,omitempty"`
-	Labels               *[]string         `json:"labels,omitempty"`
-	Parent               *LinkedIssue      `json:"parent,omitempty"`
-	Priority             *Priority         `json:"priority,omitempty"`
-	Project              *Project          `json:"project,omitempty"`
-	Reporter             *User             `json:"reporter"`
-	Resolution           *Resolution       `json:"resolution"`
-	Security             *SecurityLevel    `json:"security"`
-	Sprint               *Sprint           `json:"sprint"`
-	Status               *StatusDetails    `json:"status,omitempty"`
-	Subtasks             *[]LinkedIssue    `json:"subtasks,omitempty"`
-	Summary              *string           `json:"summary,omitempty"`
-	Updated              *string           `json:"updated,omitempty"`
-	Watches              *Watchers         `json:"watches,omitempty"`
-	AdditionalProperties map[string]any    `json:"-"`
+	Assignee             *User               `json:"assignee"`
+	Attachment           *[]Attachment       `json:"attachment,omitempty"`
+	ClosedSprints        *[]Sprint           `json:"closedSprints,omitempty"`
+	Components           *[]ProjectComponent `json:"components,omitempty"`
+	Created              *string             `json:"created,omitempty"`
+	Description          *RichTextDocument   `json:"description"`
+	Duedate              *string             `json:"duedate"`
+	Issuelinks           *[]IssueLinkEnd     `json:"issuelinks,omitempty"`
+	Issuetype            *IssueTypeDetails   `json:"issuetype,omitempty"`
+	Labels               *[]string           `json:"labels,omitempty"`
+	Parent               *LinkedIssue        `json:"parent,omitempty"`
+	Priority             *Priority           `json:"priority,omitempty"`
+	Project              *Project            `json:"project,omitempty"`
+	Reporter             *User               `json:"reporter"`
+	Resolution           *Resolution         `json:"resolution"`
+	Security             *SecurityLevel      `json:"security"`
+	Sprint               *Sprint             `json:"sprint"`
+	Status               *StatusDetails      `json:"status,omitempty"`
+	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
+	Summary              *string             `json:"summary,omitempty"`
+	Updated              *string             `json:"updated,omitempty"`
+	Watches              *Watchers           `json:"watches,omitempty"`
+	AdditionalProperties map[string]any      `json:"-"`
 }
 
 // IssueLink defines model for IssueLink.
@@ -5185,6 +5394,17 @@ type OrderOfIssueTypes struct {
 // OrderOfIssueTypesPosition defines model for OrderOfIssueTypes.Position.
 type OrderOfIssueTypesPosition string
 
+// PageBean2ComponentJsonBean defines model for PageBean2ComponentJsonBean.
+type PageBean2ComponentJsonBean struct {
+	IsLast     *bool                `json:"isLast,omitempty"`
+	MaxResults *int32               `json:"maxResults,omitempty"`
+	NextPage   *string              `json:"nextPage,omitempty"`
+	Self       *string              `json:"self,omitempty"`
+	StartAt    *int64               `json:"startAt,omitempty"`
+	Total      *int64               `json:"total,omitempty"`
+	Values     *[]ComponentJsonBean `json:"values,omitempty"`
+}
+
 // PageBeanChangelog defines model for PageBeanChangelog.
 type PageBeanChangelog struct {
 	IsLast     *bool        `json:"isLast,omitempty"`
@@ -5194,6 +5414,17 @@ type PageBeanChangelog struct {
 	StartAt    *int64       `json:"startAt,omitempty"`
 	Total      *int64       `json:"total,omitempty"`
 	Values     *[]Changelog `json:"values,omitempty"`
+}
+
+// PageBeanComponentWithIssueCount defines model for PageBeanComponentWithIssueCount.
+type PageBeanComponentWithIssueCount struct {
+	IsLast     *bool                      `json:"isLast,omitempty"`
+	MaxResults *int32                     `json:"maxResults,omitempty"`
+	NextPage   *string                    `json:"nextPage,omitempty"`
+	Self       *string                    `json:"self,omitempty"`
+	StartAt    *int64                     `json:"startAt,omitempty"`
+	Total      *int64                     `json:"total,omitempty"`
+	Values     *[]ComponentWithIssueCount `json:"values,omitempty"`
 }
 
 // PageBeanContextDefaultValues defines model for PageBeanContextDefaultValues.
@@ -7540,6 +7771,23 @@ type GetAttachmentThumbnailParams struct {
 	Height            *int32 `form:"height,omitempty" json:"height,omitempty"`
 }
 
+// FindComponentsForProjectsParams defines parameters for FindComponentsForProjects.
+type FindComponentsForProjectsParams struct {
+	ProjectIdsOrKeys *[]string                               `form:"projectIdsOrKeys,omitempty" json:"projectIdsOrKeys,omitempty"`
+	StartAt          *int64                                  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults       *int32                                  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	OrderBy          *FindComponentsForProjectsParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Query            *string                                 `form:"query,omitempty" json:"query,omitempty"`
+}
+
+// FindComponentsForProjectsParamsOrderBy defines parameters for FindComponentsForProjects.
+type FindComponentsForProjectsParamsOrderBy string
+
+// DeleteComponentParams defines parameters for DeleteComponent.
+type DeleteComponentParams struct {
+	MoveIssuesTo *string `form:"moveIssuesTo,omitempty" json:"moveIssuesTo,omitempty"`
+}
+
 // GetFieldsPaginatedParams defines parameters for GetFieldsPaginated.
 type GetFieldsPaginatedParams struct {
 	StartAt    *int64                           `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -8018,6 +8266,29 @@ type UpdateProjectParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetProjectComponentsPaginatedParams defines parameters for GetProjectComponentsPaginated.
+type GetProjectComponentsPaginatedParams struct {
+	StartAt         *int64                                              `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults      *int32                                              `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	OrderBy         *GetProjectComponentsPaginatedParamsOrderBy         `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	ComponentSource *GetProjectComponentsPaginatedParamsComponentSource `form:"componentSource,omitempty" json:"componentSource,omitempty"`
+	Query           *string                                             `form:"query,omitempty" json:"query,omitempty"`
+}
+
+// GetProjectComponentsPaginatedParamsOrderBy defines parameters for GetProjectComponentsPaginated.
+type GetProjectComponentsPaginatedParamsOrderBy string
+
+// GetProjectComponentsPaginatedParamsComponentSource defines parameters for GetProjectComponentsPaginated.
+type GetProjectComponentsPaginatedParamsComponentSource string
+
+// GetProjectComponentsParams defines parameters for GetProjectComponents.
+type GetProjectComponentsParams struct {
+	ComponentSource *GetProjectComponentsParamsComponentSource `form:"componentSource,omitempty" json:"componentSource,omitempty"`
+}
+
+// GetProjectComponentsParamsComponentSource defines parameters for GetProjectComponents.
+type GetProjectComponentsParamsComponentSource string
+
 // DeleteActorParams defines parameters for DeleteActor.
 type DeleteActorParams struct {
 	User    *string `form:"user,omitempty" json:"user,omitempty"`
@@ -8423,6 +8694,12 @@ type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 
 // SwapSprintJSONRequestBody defines body for SwapSprint for application/json ContentType.
 type SwapSprintJSONRequestBody SwapSprintJSONBody
+
+// CreateComponentJSONRequestBody defines body for CreateComponent for application/json ContentType.
+type CreateComponentJSONRequestBody = ProjectComponent
+
+// UpdateComponentJSONRequestBody defines body for UpdateComponent for application/json ContentType.
+type UpdateComponentJSONRequestBody = ProjectComponent
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
@@ -9236,6 +9513,149 @@ func (a Comment) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for ComponentJsonBean. Returns the specified
+// element and whether it was found
+func (a ComponentJsonBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for ComponentJsonBean
+func (a *ComponentJsonBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for ComponentJsonBean to handle AdditionalProperties
+func (a *ComponentJsonBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["ari"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Ari)
+		if err != nil {
+			return fmt.Errorf("error reading 'ari': %w", err)
+		}
+		delete(object, "ari")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["metadata"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Metadata)
+		if err != nil {
+			return fmt.Errorf("error reading 'metadata': %w", err)
+		}
+		delete(object, "metadata")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for ComponentJsonBean to handle AdditionalProperties
+func (a ComponentJsonBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Ari != nil {
+		object["ari"], err = runtime.JSONMarshal(a.Ari)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'ari': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.Metadata != nil {
+		object["metadata"], err = runtime.JSONMarshal(a.Metadata)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'metadata': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for CreateIssueSecuritySchemeDetails. Returns the specified
 // element and whether it was found
 func (a CreateIssueSecuritySchemeDetails) Get(fieldName string) (value any, found bool) {
@@ -9921,6 +10341,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "closedSprints")
 	}
 
+	if raw, found := object["components"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Components)
+		if err != nil {
+			return fmt.Errorf("error reading 'components': %w", err)
+		}
+		delete(object, "components")
+	}
+
 	if raw, found := object["created"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Created)
 		if err != nil {
@@ -10102,6 +10530,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["closedSprints"], err = runtime.JSONMarshal(a.ClosedSprints)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'closedSprints': %w", err)
+		}
+	}
+
+	if a.Components != nil {
+		object["components"], err = runtime.JSONMarshal(a.Components)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'components': %w", err)
 		}
 	}
 

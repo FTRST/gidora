@@ -24,7 +24,7 @@ import (
 var fieldTypes = map[jql.Field]string{
 	"project": "project", "key": "issue", "parent": "parent", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user",
-	"level": "securitylevel", "labels": "string", "sprint": "sprint", "attachments": "attachment",
+	"level": "securitylevel", "component": "component", "labels": "string", "sprint": "sprint", "attachments": "attachment",
 	"created": "datetime", "updated": "datetime", "duedate": "date", "summary": "string", "description": "string", "text": "string",
 }
 
@@ -124,6 +124,8 @@ var sprintSuggestions = listSuggestions(`SELECT s.id, s.name,
    ARRAY[CASE s.state WHEN 'active' THEN 0 WHEN 'future' THEN 1 ELSE 2 END, -s.id] AS place
    FROM sprints s WHERE s.project_id IN (SELECT visible_projects($1))`)
 
+var componentSuggestions = listSuggestions(`SELECT c.id, c.name, 0 AS place FROM components c WHERE c.project_id IN (SELECT visible_projects($1))`)
+
 var levelSuggestions = listSuggestions(`SELECT DISTINCT l.id, l.name, 0 AS place FROM security_levels l
    JOIN projects p ON p.security_scheme_id = l.scheme_id WHERE ` + access.VisibleLevel("$1"))
 
@@ -132,7 +134,7 @@ var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.positio
    WHERE o.field_id = $4 AND (NOT o.disabled AND o.context_id IN (SELECT visible_contexts($1)) OR ` + fields.OnVisibleIssue("$1") + `)`)
 
 var suggestionLookups = map[jql.Field]string{
-	"project": projectSuggestions, "key": issueSuggestions, "parent": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions,
+	"project": projectSuggestions, "key": issueSuggestions, "parent": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions, "component": componentSuggestions,
 	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions,
 }
 
