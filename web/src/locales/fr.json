@@ -642,7 +642,7 @@
   "linkTypes.deleteBlocks": "Les tickets n’indiqueront plus en haut de leur page ce qui les bloque.",
   "linkTypes.deleteText": "Tous les liens de ce type seront aussi supprimés : {count}. Cette action est irréversible.",
   "linkTypes.edit": "Modifier le type de lien",
-  "linkTypes.explanation": "Un type de lien indique ce que signifie un lien sur la page de chacun des deux tickets. Si les deux textes sont identiques, le lien n’a pas de sens particulier.",
+  "linkTypes.explanation": "Un type de lien indique ce que signifie un lien sur la page de chacun des deux tickets. Si les deux textes sont identiques, le lien n’a pas de direction.",
   "linkTypes.invalid": "Saisissez de 1 à 60 caractères.",
   "linkTypes.inward": "Texte sur le deuxième ticket",
   "linkTypes.inwardHint": "Par exemple « est bloqué par ».",
