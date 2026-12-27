@@ -36,7 +36,7 @@ func TestDays(t *testing.T) {
 			t.Errorf("%v: %v", tc, got)
 		}
 	}
-	if ends, err := Days("2026-01-01", "2027-02-04", "UTC", now); err != nil || len(ends) != maxDays {
+	if ends, err := Days("2026-01-01", "2027-02-04", "UTC", now); err != nil || len(ends) != MaxDays {
 		t.Errorf("the most days: %d, %v", len(ends), err)
 	}
 	for _, tc := range []struct{ first, last, zone, wrong string }{

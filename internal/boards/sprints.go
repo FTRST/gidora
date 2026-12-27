@@ -39,6 +39,7 @@ func (s *Service) SprintRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+one+"/issue", s.Auth.Require(s.moveToSprint))
 	mux.HandleFunc("GET /rest/software/1.0/sprint/{sprintId}/issue", s.Auth.Require(s.sprintIssues))
 	mux.HandleFunc("GET "+own+"/counts", s.Auth.Require(s.sprintCounts))
+	mux.HandleFunc("GET "+own+"/report", s.Auth.Require(s.sprintReport))
 	mux.HandleFunc("POST "+own+"/complete", s.Auth.Require(s.completeSprint))
 	const project = "/rest/gidora/1/project/{projectIdOrKey}"
 	mux.HandleFunc("GET "+project+"/closed-sprints", s.Auth.Require(s.closedSprints))
@@ -275,8 +276,9 @@ func (s *Service) updateSprint(full bool) func(http.ResponseWriter, *http.Reques
 				}
 			}
 			out = sprint
-			if _, err := tx.Exec(ctx, "UPDATE sprints SET name = $2, goal = $3, state = $4::text::sprint_state, start_at = $5, end_at = $6 WHERE id = $1",
-				sprint.ID, sprint.Name, sprint.Goal, string(sprint.State), sprint.Start, sprint.End); err != nil || ends {
+			if _, err := tx.Exec(ctx, `UPDATE sprints SET name = $2, goal = $3, state = $4::text::sprint_state, start_at = $5, end_at = $6,
+				started_at = CASE WHEN $7 THEN clock_timestamp() ELSE started_at END WHERE id = $1`,
+				sprint.ID, sprint.Name, sprint.Goal, string(sprint.State), sprint.Start, sprint.End, starts); err != nil || ends {
 				return err // closeSprint told webhooks
 			}
 			kind := events.SprintUpdated

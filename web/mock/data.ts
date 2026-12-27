@@ -118,6 +118,8 @@ export interface MockSprint {
   startDate?: string
   endDate?: string
   completeDate?: string
+  /** When someone started it. */
+  startedAt?: string
   /** Its place, if it swapped with another one. Otherwise that's its ID. */
   position?: number
   /** The board on which it was created. */

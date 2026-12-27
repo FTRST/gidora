@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDates } from '../app/dates'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import DateTimeInput from '../ui/DateTimeInput.vue'
@@ -11,6 +12,7 @@ import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import SeriesChart, { type Series } from '../ui/SeriesChart.vue'
 import TextInput from '../ui/TextInput.vue'
 
 // Every shared component on one page. The browser tests measure this page.
@@ -25,6 +27,13 @@ const statuses = computed(() => [
 const dialogOpen = ref(false)
 const moment = ref('')
 const name = ref('')
+const { formatDate, formatShort } = useDates()
+const days = computed(() => ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'].map((day) => ({ short: formatShort(day), long: formatDate(day) })))
+const series = computed<Series[]>(() => [
+  { name: t('report.openWork'), values: [8, 5.5, 6, undefined], look: 'main' },
+  { name: t('report.finishedWork'), values: [0, 2.5, 4, undefined], look: 'done' },
+  { name: t('report.guideline'), values: [8, 5.33, 2.67, 0], look: 'guide' },
+])
 </script>
 
 <template>
@@ -74,6 +83,13 @@ const name = ref('')
       <h2 class="mb-3 text-lg">{{ t('components.states') }}</h2>
       <LoadingSpinner />
       <EmptyState :title="t('components.emptyTitle')" :text="t('components.emptyText')"><AppButton variant="primary">{{ t('components.add') }}</AppButton></EmptyState>
+    </section>
+    <section class="min-w-0">
+      <h2 class="mb-3 text-lg">{{ t('components.chart') }}</h2>
+      <div class="grid gap-6">
+        <SeriesChart :title="t('report.burndown')" :axis="t('report.day')" :labels="days" :series="series" />
+        <SeriesChart bars :title="t('components.chart')" :axis="t('report.day')" :labels="days" :series="series.slice(0, 2)" />
+      </div>
     </section>
   </div>
 </template>

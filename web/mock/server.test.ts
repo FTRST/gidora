@@ -359,6 +359,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIssuesForSprintJSIS: ['/rest/software/1.0/sprint/60000/issue'],
   moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
   getSprintCounts: [`${ownSprint}/counts`],
+  getSprintReport: [`${ownSprint}/report?timeZone=UTC`],
   completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
   swapSprint: [`${sprint}/swap`, { sprintToSwapWith: 60001 }],
   getClosedSprints: ['/rest/gidora/1/project/DEMO/closed-sprints'],
@@ -716,6 +717,30 @@ describe('the mock server', () => {
     await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '1' } })
     const { body } = await call('GET', ...examples.getClosedSprints)
     expect(body.values).toMatchObject([{ sprint: { name: 'A' }, counts: { finished: 1, unfinished: 1 } }])
+  })
+
+  it('reports on a sprint', async () => {
+    await call('POST', '/rest/agile/1.0/sprint', { name: 'A', originBoardId: 1 })
+    const report = async () => (await call('GET', ...examples.getSprintReport)).body
+    expect(await report()).toMatchObject({ noBurndown: 'notStarted', days: [] })
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    const endDate = new Date(Date.now() + 2 * 864e5).toISOString()
+    await call('POST', sprint, { state: 'active', startDate: new Date().toISOString(), endDate })
+    await new Promise((done) => setTimeout(done, 5)) // Its clock has only milliseconds.
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-3'] })
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('POST', '/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-2'] })
+    const active = await report()
+    expect(active.atStart).toMatchObject({ open: { issues: 2 }, finished: { issues: 0 } })
+    expect(active.days.findLast((d: { progress?: object }) => d.progress).progress).toMatchObject({ open: { issues: 1 }, finished: { issues: 1 } })
+    expect(active.days.at(-1)).toEqual({ day: endDate.slice(0, 10) })
+    expect(active.issues).toBeUndefined()
+    await call('POST', sprint, { state: 'closed' })
+    const { issues } = await report()
+    expect(issues).toMatchObject([
+      { key: 'DEMO-1', outcome: 'finished', added: false }, { key: 'DEMO-2', outcome: 'removed', added: false }, { key: 'DEMO-3', outcome: 'unfinished', added: true },
+    ])
+    expect((await call('GET', `${ownSprint}/report?timeZone=Mars`)).status).toBe(400)
   })
 
   it('leaves finished issues out of the backlog when the project says so', async () => {

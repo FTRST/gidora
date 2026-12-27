@@ -89,7 +89,7 @@ void load()
     <p v-if="sprints.length" class="mb-4 max-w-prose">{{ t('sprint.closedAbout') }}</p>
     <div v-if="sprints.length" ref="list">
       <section v-for="{ sprint, counts } in sprints" :key="sprint.id" class="min-w-0 pb-8">
-        <SprintHeader :sprint="sprint" :actions="actions" @act="act($event, sprint)" />
+        <SprintHeader :sprint="sprint" :actions="actions" :report="`/projects/${project}/sprints/${sprint.id}`" @act="act($event, sprint)" />
         <EmptyState v-if="!counts.finished && !counts.unfinished" quiet :title="t('sprint.empty')" />
         <template v-else>
           <p class="mb-3">{{ t('sprint.counts', { ...counts }) }}</p>

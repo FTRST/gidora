@@ -2116,6 +2116,48 @@ func (e SprintState) Valid() bool {
 	}
 }
 
+// Defines values for SprintReportNoBurndown.
+const (
+	SprintReportNoBurndownNotStarted SprintReportNoBurndown = "notStarted"
+	SprintReportNoBurndownTooLong    SprintReportNoBurndown = "tooLong"
+	SprintReportNoBurndownUnknown    SprintReportNoBurndown = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SprintReportNoBurndown enum.
+func (e SprintReportNoBurndown) Valid() bool {
+	switch e {
+	case SprintReportNoBurndownNotStarted:
+		return true
+	case SprintReportNoBurndownTooLong:
+		return true
+	case SprintReportNoBurndownUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintReportIssueOutcome.
+const (
+	Finished   SprintReportIssueOutcome = "finished"
+	Removed    SprintReportIssueOutcome = "removed"
+	Unfinished SprintReportIssueOutcome = "unfinished"
+)
+
+// Valid indicates whether the value is a known member of the SprintReportIssueOutcome enum.
+func (e SprintReportIssueOutcome) Valid() bool {
+	switch e {
+	case Finished:
+		return true
+	case Removed:
+		return true
+	case Unfinished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusCreateStatusCategory.
 const (
 	StatusCreateStatusCategoryDONE       StatusCreateStatusCategory = "DONE"
@@ -6571,6 +6613,65 @@ type SprintCounts struct {
 	Unfinished int `json:"unfinished"`
 }
 
+// SprintProgress defines model for SprintProgress.
+type SprintProgress struct {
+	Finished SprintWork `json:"finished"`
+	Open     SprintWork `json:"open"`
+}
+
+// SprintReport defines model for SprintReport.
+type SprintReport struct {
+	AtStart    *SprintProgress         `json:"atStart,omitempty"`
+	Days       []SprintReportDay       `json:"days"`
+	Field      *EstimateField          `json:"field,omitempty"`
+	Guessed    bool                    `json:"guessed"`
+	Issues     *[]SprintReportIssue    `json:"issues,omitempty"`
+	NoBurndown *SprintReportNoBurndown `json:"noBurndown,omitempty"`
+	PlannedDay *string                 `json:"plannedDay,omitempty"`
+	ProjectKey string                  `json:"projectKey"`
+	Recorded   bool                    `json:"recorded"`
+	Sprint     Sprint                  `json:"sprint"`
+	Start      *string                 `json:"start,omitempty"`
+	Totals     *SprintTotals           `json:"totals,omitempty"`
+}
+
+// SprintReportNoBurndown defines model for SprintReport.NoBurndown.
+type SprintReportNoBurndown string
+
+// SprintReportDay defines model for SprintReportDay.
+type SprintReportDay struct {
+	Day      string          `json:"day"`
+	Progress *SprintProgress `json:"progress,omitempty"`
+}
+
+// SprintReportIssue defines model for SprintReportIssue.
+type SprintReportIssue struct {
+	Added    bool                     `json:"added"`
+	Estimate *string                  `json:"estimate,omitempty"`
+	Id       string                   `json:"id"`
+	Key      string                   `json:"key"`
+	Outcome  SprintReportIssueOutcome `json:"outcome"`
+	Summary  string                   `json:"summary"`
+}
+
+// SprintReportIssueOutcome defines model for SprintReportIssue.Outcome.
+type SprintReportIssueOutcome string
+
+// SprintTotals defines model for SprintTotals.
+type SprintTotals struct {
+	Added      *SprintWork `json:"added,omitempty"`
+	Finished   SprintWork  `json:"finished"`
+	Removed    *SprintWork `json:"removed,omitempty"`
+	Unfinished SprintWork  `json:"unfinished"`
+}
+
+// SprintWork defines model for SprintWork.
+type SprintWork struct {
+	Estimate *string `json:"estimate,omitempty"`
+	Issues   int     `json:"issues"`
+	Missing  *int    `json:"missing,omitempty"`
+}
+
 // StatusCategory defines model for StatusCategory.
 type StatusCategory struct {
 	ColorName            *string        `json:"colorName,omitempty"`
@@ -8226,6 +8327,11 @@ type SetRoleDetailsJSONBody struct {
 
 // SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
 type SetRoleDetailsJSONBodyDefault bool
+
+// GetSprintReportParams defines parameters for GetSprintReport.
+type GetSprintReportParams struct {
+	TimeZone string `form:"timeZone" json:"timeZone"`
+}
 
 // GetWebhookDeliveriesParams defines parameters for GetWebhookDeliveries.
 type GetWebhookDeliveriesParams struct {
