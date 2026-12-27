@@ -3,6 +3,7 @@ package server
 import (
 	"io"
 	"net/http"
+	"path"
 	"strings"
 	"testing"
 
@@ -62,4 +63,64 @@ func TestJiraFiles(t *testing.T) {
 	equal(t, "only explicit watch", watches.at("watchCount"), float64(1))
 	equal(t, "member", watches.at("watchers", 0, "accountId"), id)
 	equal(t, "no auto watch", ada.want(200, "GET", last+"/watchers", "").at("isWatching"), false)
+}
+
+// An import leaves the files in Jira that the project has no room for, whether
+// that is known before a file is fetched or only when it has arrived.
+func TestJiraFilesWithoutRoom(t *testing.T) {
+	// Not parallel, like the other imports: the Jira client uses the default transport.
+	for name, late := range map[string]bool{"known before": false, "known after": true} {
+		t.Run(name, func(t *testing.T) {
+			s, ada, _, _, _ := newIssueSite(t)
+			// SHOP has files of 5 bytes, of 512 KiB and 3 bytes, and of none.
+			ada.want(204, "PUT", allFiles, limitOf(100))
+			if late {
+				ada.want(204, "PUT", allFiles, limitOf(fileLimit))
+			}
+			c, err := jira.New("https://example.org", "ada@example.com", "private")
+			if err != nil {
+				t.Fatal(err)
+			}
+			fake := &jiratest.Site{Extended: true}
+			var fetched []string
+			c.FileTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				id := path.Base(r.URL.Path)
+				fetched = append(fetched, id)
+				if late && id == "103" {
+					// The limit goes down while the large file is on its way.
+					s.exec("UPDATE file_settings SET project_limit = 100")
+				}
+				fake.ServeHTTP(w, r)
+			})}
+			old := http.DefaultTransport
+			defer func() { http.DefaultTransport = old }()
+			http.DefaultTransport = jiraTransport{fake}
+			var out strings.Builder
+			err = c.Import(t.Context(), []string{"SHOP"}, "", "", s.db, &out)
+			http.DefaultTransport = old
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			report := strings.Join(strings.Fields(out.String()), " ")
+			for _, want := range []string{"SHOP-3: skipped", "(no room in the project).", "Files skipped 1", "Files imported 2"} {
+				if !strings.Contains(report, want) {
+					t.Errorf("no %q in %s", want, out.String())
+				}
+			}
+			want := "101 104"
+			if late {
+				want = "101 103 104"
+			}
+			equal(t, "fetched", strings.Join(fetched, " "), want)
+			files := ada.want(200, "GET", issuePath+"/SHOP-3", "").at("fields", "attachment").([]any)
+			equal(t, "files of the issue", len(files), 1)
+			equal(t, "files", s.count("SELECT count(*) FROM attachments"), 2)
+			equal(t, "pieces", s.count("SELECT count(*) FROM attachment_pieces"), 1)
+			equal(t, "waiting", s.count("SELECT count(*) FROM jira_ids WHERE kind = 'pending_attachment'"), 0)
+			got := ada.want(200, "GET", "/rest/gidora/1/project/SHOP/files", "")
+			equal(t, "used", got.at("used"), 5.0)
+			equal(t, "limit", got.at("limit"), 100.0)
+		})
+	}
 }

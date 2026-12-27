@@ -102,7 +102,7 @@ func (s *Service) preview(ctx context.Context, u auth.User, a issues.Attachment,
 	ctx = context.WithoutCancel(ctx)
 	limited, cancel := context.WithTimeout(ctx, previewTime)
 	defer cancel()
-	kind, small, big, err := makePreview(limited, &file{ctx: limited, db: s.DB, viewer: u.AccountID, id: a.ID, size: a.Size, held: -1})
+	kind, small, big, err := makePreview(limited, &file{ctx: limited, db: s.DB, store: s.Store, viewer: u.AccountID, id: a.ID, size: a.Size, key: a.StorageKey, held: -1})
 	if err != nil && !errors.Is(err, errNoPreview) {
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = errNotFound // deleted or hidden meanwhile
