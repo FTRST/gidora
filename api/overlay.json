@@ -51,6 +51,9 @@
             }
           ]
         },
+        "votes": {
+          "$ref": "#/components/schemas/Votes"
+        },
         "watches": {
           "$ref": "#/components/schemas/Watchers"
         },
@@ -3373,6 +3376,34 @@
         },
         "isLast": {
           "type": "boolean"
+        }
+      }
+    },
+    "AutomationField": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "description": "A field that an action can set.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Left out for the fields that every project has."
+        },
+        "kind": {
+          "type": "string",
+          "description": "The last part of the type of a custom field, such as multiselect. For others, the ID."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/CustomFieldContextOption"
+          },
+          "description": "The choices in this project, for fields that have them."
         }
       }
     },
@@ -7257,6 +7288,40 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "M1"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/rule-fields": {
+      "get": {
+        "operationId": "getAutomationFields",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationField"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M2"
       }
     }
   }

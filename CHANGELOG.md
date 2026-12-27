@@ -5,10 +5,14 @@
 - The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
   share a dashboard and make a private copy. The page and reports will follow.
 
+- [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
+- [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
+  Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
   commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
-  Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page
-  follows. A rule has only the rights of the person who saved it, and the history says that a rule did it.
+  Administrators of a project add, try and change rules [on a page](docs/designs/m2-automation-pages.md) that
+  the project links to. It also says why a rule stopped and what it did, as the
+  [guide](docs/automation.md) shows. A rule has only the rights of the person who saved it, and the history says that a rule did it.
 - [Components](docs/designs/a7-components.md): divide a project into parts such as “Shop”, and give an
   issue one or more. A component can have a lead, and can choose who gets new issues created
   without an assignee. JQL finds them with `component = Shop`, search results have a column for

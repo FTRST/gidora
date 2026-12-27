@@ -78,7 +78,7 @@ type issue struct {
 	description                        json.RawMessage // nil when there is none
 	assignee                           *string
 	reporter                           string
-	labels, watchers                   []string
+	labels, watchers, voters           []string
 	components                         []components.Component // only read for a save
 	componentSteps                     []componentStep
 	automatic                          bool // the request asks for the default assignee
@@ -117,7 +117,7 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, reques
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
 			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+leftOut+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
-			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id),coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,''),
+			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id), `+access.VoterIDs(false)+`, coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,''),
 			coalesce(re.id, 0), coalesce(re.name, ''), coalesce(re.description, ''), t.name, t.description, t.icon, t.level, i.parent_id
 		FROM issues i JOIN issue_types t ON t.id = i.type_id JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id LEFT JOIN security_levels l ON l.id=i.level_id
 			LEFT JOIN issue_resolutions ir ON ir.issue_id = i.id LEFT JOIN resolutions re ON re.id = ir.resolution_id
@@ -127,7 +127,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.leftOut, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.kind.ID, &i.priorityID,
-			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.level, &i.levelName, &i.levelDescription,
+			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.voters, &i.level, &i.levelName, &i.levelDescription,
 			&i.resolution.ID, &i.resolution.Name, &i.resolution.Description, &i.kind.Name, &i.kind.Description, &i.kind.Icon, &i.kind.Level, &i.parent)
 		return i, err
 	})
@@ -353,6 +353,7 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			Security: i.security(origin), Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: metadata.ResolutionAPI(i.resolution, origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{}, Issuelinks: linkEnds(linked, i.id, origin), Subtasks: &[]api.LinkedIssue{},
+			Votes:      new(i.voteSummary(origin, viewer)),
 			Components: componentsAPI(inComponents[i.id], origin),
 		}
 		if i.parent != nil {

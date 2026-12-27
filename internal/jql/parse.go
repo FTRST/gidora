@@ -191,7 +191,7 @@ func (p *parser) comparison() (*Expr, error) {
 		t := p.take()
 		p.take()
 		if !p.person(field) {
-			return nil, t.pos.errorf("use membersOf() with watcher, assignee, reporter or a custom people field")
+			return nil, t.pos.errorf("use membersOf() with voter, watcher, assignee, reporter or a custom people field")
 		}
 		if !p.canSeeMembers {
 			return nil, t.pos.errorf("only server administrators can use membersOf()")
@@ -356,7 +356,7 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 			return v, p.peek().pos.errorf("expected ) because currentUser takes no arguments")
 		}
 		if !p.person(field) || op == Is || op == IsNot {
-			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on watcher, assignee or reporter, or a custom people field")
+			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on voter, watcher, assignee or reporter, or a custom people field")
 		}
 		v.Kind, v.Text = CurrentUser, "currentUser()"
 	case t.is("EMPTY") || t.is("NULL"):
@@ -369,7 +369,7 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		return v, t.pos.errorf("expected EMPTY or NULL after %s", op)
 	case !t.literal() || strings.ContainsRune(t.text, 0):
 		return v, t.pos.errorf("expected a value for %s", field)
-	case kind == "float":
+	case kind == "float" || field == "votes":
 		if !decimal.MatchString(t.text) {
 			return v, t.pos.errorf("expected a decimal number")
 		}

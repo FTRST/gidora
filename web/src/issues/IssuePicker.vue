@@ -6,9 +6,16 @@ import { plainText } from '../search/suggestions'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import { findInProject } from './levels'
 
 // Finds one of the issues that the reader can see, by a part of its key or summary.
-const props = defineProps<{ error?: string; /** The key of an issue that can't be chosen. */ except: string }>()
+const props = defineProps<{
+  error?: string
+  /** The key of an issue that can't be chosen. */
+  except?: string
+  /** The key of a project, to find only its issues. */
+  project?: string
+}>()
 const issue = defineModel<string>({ required: true })
 const query = defineModel<string>('query', { required: true })
 const { t } = useI18n()
@@ -24,8 +31,11 @@ watch(query, async (text) => {
   failed.value = false
   let issues: typeof found.value | undefined
   try {
-    const { data } = await api.GET('/rest/api/3/jql/autocompletedata/suggestions', { params: { query: { fieldName: 'issue', fieldValue: typed } } })
-    issues = data?.results?.map(({ value = '', displayName = '' }) => ({ value, label: plainText(displayName) })).filter((i) => i.value !== props.except)
+    if (props.project) issues = await findInProject(props.project, typed)
+    else {
+      const { data } = await api.GET('/rest/api/3/jql/autocompletedata/suggestions', { params: { query: { fieldName: 'issue', fieldValue: typed } } })
+      issues = data?.results?.map(({ value = '', displayName = '' }) => ({ value, label: plainText(displayName) })).filter((i) => i.value !== props.except)
+    }
   } catch {
     // Said in the list, like any other failure.
   }

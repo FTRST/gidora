@@ -54,6 +54,7 @@ nothing limits repeated sign-in attempts.
   There are no group fields. Security levels cannot use field values.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
+- [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved. Jira import reports votes it leaves behind.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
   separately after the graph. When two people change the same thing, the second one
@@ -75,6 +76,7 @@ nothing limits repeated sign-in attempts.
 - [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
   results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
   neither their leads nor components without issues.
+- [Web links](designs/a11-web-links.md) show the title and host only. The app does not load previews or icons. The Jira import skips these links.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
@@ -167,9 +169,9 @@ in English.
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps).
-- [Automation rules](automation.md) have no page yet, only operations of our own. They can't run
-  on a schedule, send messages or look at what a field was before. Changes to many issues at once
-  start none, and nobody is told when the server turns a rule off.
+- [Automation rules](automation.md) can't run on a schedule, send messages or look at what a field was
+  before. Changes to many issues at once start none, and nobody is told when the server turns a rule
+  off. What went wrong with a query, an action or a run is only said in English.
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.

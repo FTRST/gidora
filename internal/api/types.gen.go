@@ -3663,6 +3663,13 @@ type ApiToken struct {
 	Name     string     `json:"name"`
 }
 
+// Application defines model for Application.
+type Application struct {
+	Name                 *string        `json:"name,omitempty"`
+	Type                 *string        `json:"type,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // ApplicationRole defines model for ApplicationRole.
 type ApplicationRole struct {
 	DefaultGroups        *[]string    `json:"defaultGroups,omitempty"`
@@ -3758,6 +3765,20 @@ type AutomationActionRuleKey string
 
 // AutomationEvent changed: each new entry in the history of an issue, moves too.
 type AutomationEvent string
+
+// AutomationField A field that an action can set.
+type AutomationField struct {
+	Id string `json:"id"`
+
+	// Kind The last part of the type of a custom field, such as multiselect. For others, the ID.
+	Kind string `json:"kind"`
+
+	// Name Left out for the fields that every project has.
+	Name *string `json:"name,omitempty"`
+
+	// Options The choices in this project, for fields that have them.
+	Options *[]CustomFieldContextOption `json:"options,omitempty"`
+}
 
 // AutomationRule defines model for AutomationRule.
 type AutomationRule struct {
@@ -4854,6 +4875,14 @@ type HistoryMetadataParticipant struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// Icon defines model for Icon.
+type Icon struct {
+	Link                 *string        `json:"link,omitempty"`
+	Title                *string        `json:"title,omitempty"`
+	Url16x16             *string        `json:"url16x16,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // IdBean defines model for IdBean.
 type IdBean struct {
 	Id int64 `json:"id"`
@@ -4915,6 +4944,7 @@ type IssueFields struct {
 	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
 	Summary              *string             `json:"summary,omitempty"`
 	Updated              *string             `json:"updated,omitempty"`
+	Votes                *Votes              `json:"votes,omitempty"`
 	Watches              *Watchers           `json:"watches,omitempty"`
 	AdditionalProperties map[string]any      `json:"-"`
 }
@@ -6654,6 +6684,41 @@ type QuietHours struct {
 // QuietHoursDays defines model for QuietHours.Days.
 type QuietHoursDays string
 
+// RemoteIssueLink defines model for RemoteIssueLink.
+type RemoteIssueLink struct {
+	Application  *Application  `json:"application,omitempty"`
+	GlobalId     *string       `json:"globalId,omitempty"`
+	Id           *int64        `json:"id,omitempty"`
+	Object       *RemoteObject `json:"object,omitempty"`
+	Relationship *string       `json:"relationship,omitempty"`
+	Self         *string       `json:"self,omitempty"`
+}
+
+// RemoteIssueLinkIdentifies defines model for RemoteIssueLinkIdentifies.
+type RemoteIssueLinkIdentifies struct {
+	Id   *int64  `json:"id,omitempty"`
+	Self *string `json:"self,omitempty"`
+}
+
+// RemoteIssueLinkRequest defines model for RemoteIssueLinkRequest.
+type RemoteIssueLinkRequest struct {
+	Application          *Application   `json:"application,omitempty"`
+	GlobalId             *string        `json:"globalId,omitempty"`
+	Object               RemoteObject   `json:"object"`
+	Relationship         *string        `json:"relationship,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// RemoteObject defines model for RemoteObject.
+type RemoteObject struct {
+	Icon                 *Icon          `json:"icon,omitempty"`
+	Status               *Status        `json:"status,omitempty"`
+	Summary              *string        `json:"summary,omitempty"`
+	Title                string         `json:"title"`
+	Url                  string         `json:"url"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // ReorderIssueResolutionsRequest defines model for ReorderIssueResolutionsRequest.
 type ReorderIssueResolutionsRequest struct {
 	After    *string   `json:"after,omitempty"`
@@ -7433,6 +7498,13 @@ type SprintWork struct {
 	Missing  *int    `json:"missing,omitempty"`
 }
 
+// Status defines model for Status.
+type Status struct {
+	Icon                 *Icon          `json:"icon,omitempty"`
+	Resolved             *bool          `json:"resolved,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // StatusCategory defines model for StatusCategory.
 type StatusCategory struct {
 	ColorName            *string        `json:"colorName,omitempty"`
@@ -7819,6 +7891,14 @@ type Visibility struct {
 
 // VisibilityType defines model for Visibility.Type.
 type VisibilityType string
+
+// Votes defines model for Votes.
+type Votes struct {
+	HasVoted *bool   `json:"hasVoted,omitempty"`
+	Self     *string `json:"self,omitempty"`
+	Voters   *[]User `json:"voters,omitempty"`
+	Votes    *int64  `json:"votes,omitempty"`
+}
 
 // WarningCollection defines model for WarningCollection.
 type WarningCollection struct {
@@ -8651,6 +8731,24 @@ type GetEditIssueMetaParams struct {
 	OverrideEditableFlag   *bool `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
 }
 
+// DeleteRemoteIssueLinkByGlobalIdParams defines parameters for DeleteRemoteIssueLinkByGlobalId.
+type DeleteRemoteIssueLinkByGlobalIdParams struct {
+	GlobalId string `form:"globalId" json:"globalId"`
+}
+
+// GetRemoteIssueLinksParams defines parameters for GetRemoteIssueLinks.
+type GetRemoteIssueLinksParams struct {
+	GlobalId *string `form:"globalId,omitempty" json:"globalId,omitempty"`
+}
+
+// GetRemoteIssueLinks200JSONResponseBody0 defines model for GetRemoteIssueLinks200JSONResponseBody.0.
+type GetRemoteIssueLinks200JSONResponseBody0 = []RemoteIssueLink
+
+// GetRemoteIssueLinks200JSONResponseBody defines the 200 response body for GetRemoteIssueLinks for application/json ContentType.
+type GetRemoteIssueLinks200JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // GetTransitionsParams defines parameters for GetTransitions.
 type GetTransitionsParams struct {
 	Expand                        *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -9405,6 +9503,12 @@ type AddCommentJSONRequestBody = Comment
 // UpdateCommentJSONRequestBody defines body for UpdateComment for application/json ContentType.
 type UpdateCommentJSONRequestBody = Comment
 
+// CreateOrUpdateRemoteIssueLinkJSONRequestBody defines body for CreateOrUpdateRemoteIssueLink for application/json ContentType.
+type CreateOrUpdateRemoteIssueLinkJSONRequestBody = RemoteIssueLinkRequest
+
+// UpdateRemoteIssueLinkJSONRequestBody defines body for UpdateRemoteIssueLink for application/json ContentType.
+type UpdateRemoteIssueLinkJSONRequestBody = RemoteIssueLinkRequest
+
 // DoTransitionJSONRequestBody defines body for DoTransition for application/json ContentType.
 type DoTransitionJSONRequestBody = IssueUpdateDetails
 
@@ -9712,6 +9816,89 @@ func (a AddGroupBean) MarshalJSON() ([]byte, error) {
 	object["name"], err = runtime.JSONMarshal(a.Name)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for Application. Returns the specified
+// element and whether it was found
+func (a Application) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Application
+func (a *Application) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Application to handle AdditionalProperties
+func (a *Application) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["type"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Type)
+		if err != nil {
+			return fmt.Errorf("error reading 'type': %w", err)
+		}
+		delete(object, "type")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Application to handle AdditionalProperties
+func (a Application) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	if a.Type != nil {
+		object["type"], err = runtime.JSONMarshal(a.Type)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'type': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -10921,6 +11108,104 @@ func (a HistoryMetadataParticipant) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for Icon. Returns the specified
+// element and whether it was found
+func (a Icon) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Icon
+func (a *Icon) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Icon to handle AdditionalProperties
+func (a *Icon) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["link"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Link)
+		if err != nil {
+			return fmt.Errorf("error reading 'link': %w", err)
+		}
+		delete(object, "link")
+	}
+
+	if raw, found := object["title"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Title)
+		if err != nil {
+			return fmt.Errorf("error reading 'title': %w", err)
+		}
+		delete(object, "title")
+	}
+
+	if raw, found := object["url16x16"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Url16x16)
+		if err != nil {
+			return fmt.Errorf("error reading 'url16x16': %w", err)
+		}
+		delete(object, "url16x16")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Icon to handle AdditionalProperties
+func (a Icon) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Link != nil {
+		object["link"], err = runtime.JSONMarshal(a.Link)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'link': %w", err)
+		}
+	}
+
+	if a.Title != nil {
+		object["title"], err = runtime.JSONMarshal(a.Title)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'title': %w", err)
+		}
+	}
+
+	if a.Url16x16 != nil {
+		object["url16x16"], err = runtime.JSONMarshal(a.Url16x16)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'url16x16': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for IssueFields. Returns the specified
 // element and whether it was found
 func (a IssueFields) Get(fieldName string) (value any, found bool) {
@@ -11114,6 +11399,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["votes"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Votes)
+		if err != nil {
+			return fmt.Errorf("error reading 'votes': %w", err)
+		}
+		delete(object, "votes")
+	}
+
 	if raw, found := object["watches"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Watches)
 		if err != nil {
@@ -11285,6 +11578,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Votes != nil {
+		object["votes"], err = runtime.JSONMarshal(a.Votes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'votes': %w", err)
 		}
 	}
 
@@ -12704,6 +13004,241 @@ func (a Priority) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'statusColor': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for RemoteIssueLinkRequest. Returns the specified
+// element and whether it was found
+func (a RemoteIssueLinkRequest) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RemoteIssueLinkRequest
+func (a *RemoteIssueLinkRequest) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RemoteIssueLinkRequest to handle AdditionalProperties
+func (a *RemoteIssueLinkRequest) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["application"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Application)
+		if err != nil {
+			return fmt.Errorf("error reading 'application': %w", err)
+		}
+		delete(object, "application")
+	}
+
+	if raw, found := object["globalId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.GlobalId)
+		if err != nil {
+			return fmt.Errorf("error reading 'globalId': %w", err)
+		}
+		delete(object, "globalId")
+	}
+
+	if raw, found := object["object"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Object)
+		if err != nil {
+			return fmt.Errorf("error reading 'object': %w", err)
+		}
+		delete(object, "object")
+	}
+
+	if raw, found := object["relationship"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Relationship)
+		if err != nil {
+			return fmt.Errorf("error reading 'relationship': %w", err)
+		}
+		delete(object, "relationship")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RemoteIssueLinkRequest to handle AdditionalProperties
+func (a RemoteIssueLinkRequest) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Application != nil {
+		object["application"], err = runtime.JSONMarshal(a.Application)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'application': %w", err)
+		}
+	}
+
+	if a.GlobalId != nil {
+		object["globalId"], err = runtime.JSONMarshal(a.GlobalId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'globalId': %w", err)
+		}
+	}
+
+	object["object"], err = runtime.JSONMarshal(a.Object)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'object': %w", err)
+	}
+
+	if a.Relationship != nil {
+		object["relationship"], err = runtime.JSONMarshal(a.Relationship)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'relationship': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for RemoteObject. Returns the specified
+// element and whether it was found
+func (a RemoteObject) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RemoteObject
+func (a *RemoteObject) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RemoteObject to handle AdditionalProperties
+func (a *RemoteObject) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["icon"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Icon)
+		if err != nil {
+			return fmt.Errorf("error reading 'icon': %w", err)
+		}
+		delete(object, "icon")
+	}
+
+	if raw, found := object["status"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Status)
+		if err != nil {
+			return fmt.Errorf("error reading 'status': %w", err)
+		}
+		delete(object, "status")
+	}
+
+	if raw, found := object["summary"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Summary)
+		if err != nil {
+			return fmt.Errorf("error reading 'summary': %w", err)
+		}
+		delete(object, "summary")
+	}
+
+	if raw, found := object["title"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Title)
+		if err != nil {
+			return fmt.Errorf("error reading 'title': %w", err)
+		}
+		delete(object, "title")
+	}
+
+	if raw, found := object["url"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Url)
+		if err != nil {
+			return fmt.Errorf("error reading 'url': %w", err)
+		}
+		delete(object, "url")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RemoteObject to handle AdditionalProperties
+func (a RemoteObject) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Icon != nil {
+		object["icon"], err = runtime.JSONMarshal(a.Icon)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'icon': %w", err)
+		}
+	}
+
+	if a.Status != nil {
+		object["status"], err = runtime.JSONMarshal(a.Status)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'status': %w", err)
+		}
+	}
+
+	if a.Summary != nil {
+		object["summary"], err = runtime.JSONMarshal(a.Summary)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'summary': %w", err)
+		}
+	}
+
+	object["title"], err = runtime.JSONMarshal(a.Title)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'title': %w", err)
+	}
+
+	object["url"], err = runtime.JSONMarshal(a.Url)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'url': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -14366,6 +14901,89 @@ func (a SoftwareIssueBean_Transitions_Item) MarshalJSON() ([]byte, error) {
 		object["to"], err = runtime.JSONMarshal(a.To)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'to': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for Status. Returns the specified
+// element and whether it was found
+func (a Status) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Status
+func (a *Status) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Status to handle AdditionalProperties
+func (a *Status) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["icon"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Icon)
+		if err != nil {
+			return fmt.Errorf("error reading 'icon': %w", err)
+		}
+		delete(object, "icon")
+	}
+
+	if raw, found := object["resolved"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Resolved)
+		if err != nil {
+			return fmt.Errorf("error reading 'resolved': %w", err)
+		}
+		delete(object, "resolved")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Status to handle AdditionalProperties
+func (a Status) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Icon != nil {
+		object["icon"], err = runtime.JSONMarshal(a.Icon)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'icon': %w", err)
+		}
+	}
+
+	if a.Resolved != nil {
+		object["resolved"], err = runtime.JSONMarshal(a.Resolved)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'resolved': %w", err)
 		}
 	}
 
@@ -17727,6 +18345,68 @@ func (t JqlQueryUnitaryOperand) MarshalJSON() ([]byte, error) {
 }
 
 func (t *JqlQueryUnitaryOperand) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsGetRemoteIssueLinks200JSONResponseBody0 returns the union data inside the GetRemoteIssueLinks200JSONResponseBody as a GetRemoteIssueLinks200JSONResponseBody0
+func (t GetRemoteIssueLinks200JSONResponseBody) AsGetRemoteIssueLinks200JSONResponseBody0() (GetRemoteIssueLinks200JSONResponseBody0, error) {
+	var body GetRemoteIssueLinks200JSONResponseBody0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetRemoteIssueLinks200JSONResponseBody0 overwrites any union data inside the GetRemoteIssueLinks200JSONResponseBody as the provided GetRemoteIssueLinks200JSONResponseBody0
+func (t *GetRemoteIssueLinks200JSONResponseBody) FromGetRemoteIssueLinks200JSONResponseBody0(v GetRemoteIssueLinks200JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetRemoteIssueLinks200JSONResponseBody0 performs a merge with any union data inside the GetRemoteIssueLinks200JSONResponseBody, using the provided GetRemoteIssueLinks200JSONResponseBody0
+func (t *GetRemoteIssueLinks200JSONResponseBody) MergeGetRemoteIssueLinks200JSONResponseBody0(v GetRemoteIssueLinks200JSONResponseBody0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoteIssueLink returns the union data inside the GetRemoteIssueLinks200JSONResponseBody as a RemoteIssueLink
+func (t GetRemoteIssueLinks200JSONResponseBody) AsRemoteIssueLink() (RemoteIssueLink, error) {
+	var body RemoteIssueLink
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoteIssueLink overwrites any union data inside the GetRemoteIssueLinks200JSONResponseBody as the provided RemoteIssueLink
+func (t *GetRemoteIssueLinks200JSONResponseBody) FromRemoteIssueLink(v RemoteIssueLink) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRemoteIssueLink performs a merge with any union data inside the GetRemoteIssueLinks200JSONResponseBody, using the provided RemoteIssueLink
+func (t *GetRemoteIssueLinks200JSONResponseBody) MergeRemoteIssueLink(v RemoteIssueLink) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetRemoteIssueLinks200JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetRemoteIssueLinks200JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

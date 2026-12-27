@@ -18,6 +18,8 @@ var columns = map[jql.Field]string{
 	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
+	"voter":   "nullif(" + access.VoterIDs(true) + ", '{}')",
+	"votes":   "cardinality(" + access.VoterIDs(false) + ")",
 	"watcher": "watcher_ids(i.id, i.project_id)", // only for sorting
 	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
@@ -139,8 +141,12 @@ func (b *builder) builtin(e *jql.Expr, negated bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if e.Field == "labels" {
-		match := col + " && ARRAY[" + values + "]::text[]"
+	if e.Field == "labels" || e.Field == "voter" {
+		array := "ARRAY[" + values + "]::text[]"
+		if e.Values[0].Kind == jql.MembersOf {
+			array = "ARRAY(" + values + ")"
+		}
+		match := col + " && " + array
 		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
 			match = "NOT (" + match + ")"
 		}
@@ -298,7 +304,7 @@ func (b *builder) params(e *jql.Expr) (string, error) {
 			return "", err
 		}
 		param := b.bind(value)
-		if b.refs.custom[e.Field].Kind == "float" {
+		if b.refs.custom[e.Field].Kind == "float" || e.Field == "votes" {
 			// The parser checked the decimal syntax and bounded the exponent.
 			param += "::text::numeric"
 		}
