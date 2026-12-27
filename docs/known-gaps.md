@@ -93,7 +93,8 @@ nothing limits repeated sign-in attempts.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
   and the summary. With more than eight columns they are cards, without headings to sort by.
   Not every heading can sort.
-- Saved filters are private.
+- [Shared filters](designs/a13-shared-filters.md) can be changed only by their owner, can't be shared with
+  one person, and can't be sent by email regularly. The dialogs to delete a group or a role don't say that filters are shared with it.
 - [Suggestions while typing JQL](designs/f10-jql-suggestions.md) find built-in statuses,
   types and priorities by their English names only, because JQL needs those. Dates have none.
 - Projects can be deleted through the API only. Server administrators restore them, or

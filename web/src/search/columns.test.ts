@@ -23,7 +23,8 @@ test('unknown and fixed columns do not count towards the limit', () => {
 
 test('the default shows the custom fields of the query', () => {
   const tree = { orderBy: { fields: [{ field: { name: 'cf[10001]' } }] } }
-  expect(standard(tree)).toEqual(['issuetype', 'issuekey', 'summary', 'status', 'priority', 'assignee', 'updated', 'customfield_10001'])
+  expect(standard(tree, ['summary', 'duedate'])).toEqual(['summary', 'duedate', 'customfield_10001'])
+  expect(standard(tree, ['customfield_10001', 'summary'])).toEqual(['customfield_10001', 'summary'])
 })
 
 test('only fields that JQL can sort by get a sorting name', () => {

@@ -27,6 +27,8 @@ const router = useRouter()
 const filters = shallowRef<Schemas['Filter'][] | undefined>()
 const id = computed(() => String(route.query.filter ?? ''))
 const current = computed(() => filters.value?.find((f) => f.id === id.value))
+// Their owner can change it, and someone may lose sight of what it names.
+const hidden = computed(() => !!current.value && current.value.jql === undefined && route.query.jql == null)
 const jql = computed(() => String(route.query.jql ?? current.value?.jql ?? ''))
 const order = shallowRef<Schemas['JqlQuery']['orderBy']>()
 const tree = shallowRef<Schemas['JqlQuery']>()
@@ -52,7 +54,8 @@ const chosen = computed(() => {
   const ids = inAddress.value ?? saved.value ?? last.value
   return ids && known(ids)
 })
-const usual = computed(() => known(standard(tree.value ?? {})))
+const defaults = shallowRef<string[]>([])
+const usual = computed(() => known(standard(tree.value ?? {}, defaults.value)))
 const columns = computed(() => resolve(chosen.value ?? usual.value, all.value))
 const same = (a: string[], b?: string[]) => !!b && a.join() === known(b).join()
 const rearranged = computed(() => !!inAddress.value && !same(known(inAddress.value), saved.value))
@@ -64,6 +67,31 @@ function choose(ids: string[]) {
   const shown = saved.value ? same(ids, saved.value) : plain
   void router.push({ query: { ...route.query, columns: shown ? undefined : ids.join() } })
 }
+
+function changeDefaults(ids: string[]) {
+  defaults.value = ids
+  choose(ids)
+}
+
+// A filter of someone else without a star isn't in the list, so ask for it.
+const lookup = ref<'' | 'missing' | 'failed'>('')
+const again = ref(0)
+watch([id, filters, again], async ([wanted, list], _, cleanup) => {
+  lookup.value = ''
+  if (!wanted || !list || list.some((f) => f.id === wanted)) return
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  const { signal } = controller
+  try {
+    const { data, response } = await api.GET('/rest/api/3/filter/{id}', { signal, params: { path: { id: Number(wanted) } } })
+    if (signal.aborted) return
+    if (data) filters.value = [...list, data]
+    else if (response.status === 404) lookup.value = 'missing'
+    else throw new Error()
+  } catch {
+    if (!signal.aborted) lookup.value = 'failed'
+  }
+}, { immediate: true })
 
 const asking = ref(false)
 let answer: ((discard: boolean) => void) | undefined
@@ -114,7 +142,7 @@ function change(next: Controls) {
 }
 
 // A filter's query is only known once the filters are there.
-const ready = computed(() => !id.value || !!current.value)
+const ready = computed(() => !id.value || (!!current.value && !hidden.value))
 watch([jql, retry, id, ready], async ([text, , filter], [, , before], cleanup) => {
   const controller = new AbortController()
   cleanup(() => controller.abort())
@@ -128,14 +156,16 @@ watch([jql, retry, id, ready], async ([text, , filter], [, , before], cleanup) =
   if (!ready.value) return
   try {
     const { signal } = controller
-    const [result, list, own] = await Promise.all([
+    const [result, list, own, everyone] = await Promise.all([
       text ? api.POST('/rest/api/3/jql/parse', { signal, params: { query: { validation: 'strict' } }, body: { queries: [text] } }) : undefined,
       api.GET('/rest/api/3/field', { signal }),
       id.value ? api.GET('/rest/api/3/filter/{id}/columns', { signal, params: { path: { id: Number(id.value) } } }) : undefined,
+      api.GET('/rest/api/3/settings/columns', { signal }),
     ])
     if (signal.aborted) return
-    if (!list.data || (own && !own.data && own.response.status !== 404)) throw new Error()
+    if (!list.data || !everyone.data || (own && !own.data && own.response.status !== 404)) throw new Error()
     fields.value = list.data
+    defaults.value = everyone.data.map((c) => c.value!)
     saved.value = own?.data?.map((c) => c.value!)
     let parsed: Schemas['JqlQuery'] = {}
     if (result) {
@@ -165,7 +195,9 @@ async function clear() {
 </script>
 
 <template>
-  <PageHeader :title="t('nav.search')" />
+  <PageHeader :title="t('nav.search')">
+    <RouterLink to="/filters" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('filter.browse') }}</RouterLink>
+  </PageHeader>
   <AppDialog v-model:open="asking" :title="t('dialog.discardQuestion')">
     <p>{{ t('dialog.leaveText') }}</p>
     <template #footer>
@@ -174,14 +206,19 @@ async function clear() {
     </template>
   </AppDialog>
   <Filters v-model="filters" v-model:saved="saved" :current="current" :columns="chosen" :rearranged="rearranged" :jql="jql" :valid="!!tree && draft === jql" />
-  <EmptyState v-if="id && filters && !current" :title="t('filter.missing')">
+  <EmptyState v-if="lookup === 'failed'" :title="t('error.title')" :text="t('error.text')">
+    <AppButton @click="again++">{{ t('error.retry') }}</AppButton>
+  </EmptyState>
+  <EmptyState v-else-if="hidden" :title="t('filter.hidden')" :text="t('filter.hiddenText')" />
+  <EmptyState v-else-if="lookup" :title="t('filter.missing')">
     <RouterLink class="inline-flex min-h-11 items-center text-accent underline" to="/search">{{ t('search.clear') }}</RouterLink>
   </EmptyState>
+  <LoadingSpinner v-else-if="id && filters && !current" />
   <template v-else-if="!id || current">
     <div class="mb-4 flex flex-wrap gap-2">
       <AppButton v-if="values" :disabled="dirty" @click="advanced = !advanced">{{ t(advanced ? 'search.simple' : 'search.jql') }}</AppButton>
       <AppButton @click="clear">{{ t('search.clear') }}</AppButton>
-      <ColumnChooser v-if="fields.length" :all="all" :shown="columns.map((c) => c.id)" :standard="usual" :in-filter="!!current" @choose="choose" />
+      <ColumnChooser v-if="fields.length" :all="all" :shown="columns.map((c) => c.id)" :standard="usual" :in-filter="!!current" @choose="choose" @defaults="changeDefaults" />
     </div>
     <SimpleSearch v-if="values && !advanced" :values="values" @change="change" />
     <form v-else-if="advanced || tree || error" @submit.prevent="submit">

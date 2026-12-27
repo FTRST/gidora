@@ -41,7 +41,7 @@ func TestPrivateFilters(t *testing.T) {
 	for _, invalid := range []string{`{"name":" "}`, `{"name":"mine"}`, `{"name":"A","jql":"project ="}`, fmt.Sprintf(`{"name":%q}`, strings.Repeat("界", 256))} {
 		mei.want(400, "POST", filterPath, invalid)
 	}
-	for _, field := range []string{"sharePermissions", "subscriptions", "editPermissions", "sharedUsers"} {
+	for _, field := range []string{"subscriptions", "editPermissions", "sharedUsers"} {
 		mei.want(400, "PUT", path, fmt.Sprintf(`{"name":"New",%q:[]}`, field))
 	}
 	mei.want(200, "PUT", path, `{"name":"Old"}`)

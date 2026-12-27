@@ -36,7 +36,7 @@ func TestFilterColumns(t *testing.T) {
 	mei.want(200, "PUT", filterPath+"/"+id+"/favourite", "")
 	equal(t, "columns after a rename", read(), "duedate issuekey "+field+" summary")
 
-	// Someone else's filter answers like a missing one, also for administrators.
+	// Someone else's private filter answers like a missing one, also for administrators.
 	s.anonymous().want(401, "GET", path, "")
 	for _, method := range []string{"GET", "PUT", "DELETE"} {
 		theirs := ada.want(400, method, path, body)
