@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { pipeline, Readable } from 'node:stream'
 import type { Plugin } from 'vite'
 import { createMockServer } from './server.ts'
 
@@ -16,6 +17,10 @@ export function mockApi(): Plugin {
         method, ...(hasBody && { body: Buffer.concat(chunks), headers: { 'Content-Type': req.headers['content-type'] ?? '' } }),
       }))
       res.writeHead(reply.status, Object.fromEntries(reply.headers))
+      if (reply.body && reply.headers.get('Content-Type') === 'text/event-stream') {
+        // Closing the page ends the stream too.
+        return void pipeline(Readable.fromWeb(reply.body as Parameters<typeof Readable.fromWeb>[0]), res, () => {})
+      }
       res.end(Buffer.from(await reply.arrayBuffer()))
     } catch (error) {
       next(error)

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { open } from './helpers'
+import { answerWith, open } from './helpers'
 
 type Handle = ReturnType<typeof createMockServer>
 const both = [{ id: 'main', name: 'Example' }, { id: 'partners', name: 'Partners' }]
@@ -10,11 +10,7 @@ const both = [{ id: 'main', name: 'Example' }, { id: 'partners', name: 'Partners
 async function serve(page: Page, providers = both, signedOut = true) {
   const handle: Handle = createMockServer(providers)
   if (signedOut) await handle(new Request('http://localhost/rest/gidora/1/session', { method: 'DELETE' }))
-  await page.route('**/rest/**', async (route) => {
-    const req = route.request()
-    const reply = await handle(new Request(req.url(), { method: req.method(), body: req.postData() }))
-    await route.fulfill({ status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() })
-  })
+  await answerWith(page, handle)
   return handle
 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })

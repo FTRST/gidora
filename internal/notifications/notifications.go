@@ -34,7 +34,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned)+len(e.InComment) == 0 {
 		return nil
 	}
-	tag, err := tx.Exec(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
+	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
 		-- Each person hears about the first of these events that they didn't turn off.
 		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1,
 			CASE WHEN candidates.kind <> 'comment' THEN NULLIF($5::bigint, 0) END, CASE WHEN candidates.about_comment THEN NULLIF($6::bigint, 0) END
@@ -60,9 +60,23 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
 				email_at = excluded.email_at, email_attempts = 0, email_held_until = NULL
-			WHERE notifications.kind <> 'mention'`,
+			WHERE notifications.kind <> 'mention'
+		RETURNING id, recipient`,
 		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment)
-	if err != nil || tag.RowsAffected() == 0 {
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	var recipients []string
+	var id int64
+	var recipient string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &recipient}, func() error {
+		ids, recipients = append(ids, id), append(recipients, recipient)
+		return nil
+	}); err != nil || len(ids) == 0 {
+		return err
+	}
+	if err := queueAlerts(ctx, tx, ids, recipients); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
@@ -84,16 +98,22 @@ func Forget(ctx context.Context, tx pgx.Tx, actor string, commentID int64) error
 
 type service struct{ *auth.Service }
 
-func Routes(mux *http.ServeMux, accounts *auth.Service) {
+// Routes adds the operations. Without live, pages have to ask from time to time.
+func Routes(mux *http.ServeMux, accounts *auth.Service, live *Live) {
 	s := service{accounts}
 	const path = "/rest/gidora/1/notifications"
 	mux.HandleFunc("GET "+path, accounts.Require(s.list))
 	mux.HandleFunc("GET "+path+"/count", accounts.Require(s.count))
 	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.setRead))
 	mux.HandleFunc("POST "+path+"/read", accounts.Require(s.readThrough))
+	if live == nil {
+		live = &Live{}
+	}
+	mux.HandleFunc("GET /rest/gidora/1/news", accounts.RequireSession(live.stream))
 	s.emailRoutes(mux)
 	s.settingsRoutes(mux)
 	s.scheduleRoutes(mux)
+	s.deviceRoutes(mux)
 }
 
 var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `

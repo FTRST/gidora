@@ -31,8 +31,12 @@ func (s *Service) session(w http.ResponseWriter, r *http.Request, u User) error 
 	if err != nil {
 		return err
 	}
+	var push bool
+	if err := s.DB.QueryRow(r.Context(), "SELECT enabled FROM push_settings").Scan(&push); err != nil {
+		return err
+	}
 	user, email := u.API(s.Origin(r), u), s.Mail != nil
-	httpapi.JSON(w, http.StatusOK, api.Session{SignedIn: true, Administrator: u.Administrator, User: &user, Language: &language, Email: &email})
+	httpapi.JSON(w, http.StatusOK, api.Session{SignedIn: true, Administrator: u.Administrator, User: &user, Language: &language, Email: &email, Push: &push})
 	return nil
 }
 
@@ -109,6 +113,10 @@ func (s *Service) startSession(w http.ResponseWriter, r *http.Request, issuer st
 		life = lasts
 		batch := &pgx.Batch{}
 		batch.Queue("DELETE FROM sessions WHERE expires_at < now()")
+		if old, err := r.Cookie(cookieName); err == nil {
+			// Someone else may be signing in, who must not get alerts for this one.
+			batch.Queue("DELETE FROM push_devices WHERE session_hash = $1", hashSecret(old.Value))
+		}
 		batch.Queue("INSERT INTO sessions (token_hash, account_id, expires_at, issuer) VALUES ($1, $2, $3, nullif($4, ''))", hashSecret(secret), id, time.Now().Add(life), issuer)
 		return tx.SendBatch(ctx, batch).Close()
 	})

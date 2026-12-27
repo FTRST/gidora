@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -171,23 +172,23 @@ func run(ctx context.Context, ready func(address string)) error {
 	}
 	defer db.Close()
 	imports := &jira.Runner{}
+	live := &notifications.Live{DB: db}
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: providers,
+		OIDC: providers, Live: live,
 	})
 	if err != nil {
 		return err
 	}
+	working, stop := context.WithCancel(ctx)
+	var work sync.WaitGroup
+	// Before the database closes, so that the last message is finished.
+	defer func() { stop(); work.Wait() }()
+	work.Go(func() { live.Run(working) })
+	work.Go(func() { notifications.Alerts{DB: db, Site: site}.Run(working) })
 	if sender != nil {
-		sending, stop := context.WithCancel(ctx)
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			notifications.Emails{DB: db, Mail: sender, Site: site}.Run(sending)
-		}()
-		// Before the database closes, so that the last message is finished.
-		defer func() { stop(); <-done }()
+		work.Go(func() { notifications.Emails{DB: db, Mail: sender, Site: site}.Run(working) })
 	}
 	srv := &http.Server{
 		Handler:           handler,

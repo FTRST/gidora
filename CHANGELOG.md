@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
+  they appear at once and all tabs agree. If a server administrator allows it, people can
+  also turn on alerts in each browser, which appear when Gidora is closed. A proxy must
+  not collect the answers of one address: see the [guide](docs/notifications.md).
 - [Accounts from the provider](docs/designs/l7-deactivate-from-provider.md): a sign-in
   provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
   starts when a server administrator makes an access token for it in the sign-in settings.

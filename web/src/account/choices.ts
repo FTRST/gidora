@@ -9,9 +9,11 @@ export type Choice = 'all' | 'app' | 'none'
 export function useChoices() {
   const { t } = useI18n()
   const session = useSessionStore()
-  /** Without email, "all" and "app" mean the same. */
-  const shown = <T extends string>(choice: T) => choice === 'app' && !session.email ? 'all' : choice
-  const name = (choice: string) => t(shown(choice) === 'all' && !session.email ? 'notify.inApp' : `notify.${choice}`)
-  const options = () => (session.email ? ['all', 'app', 'none'] : ['all', 'none']).map((value) => ({ value, label: name(value) }))
+  const more = () => session.email || session.push
+  /** Without email and devices, "all" and "app" mean the same. */
+  const shown = <T extends string>(choice: T) => choice === 'app' && !more() ? 'all' : choice
+  const everything = () => session.push ? (session.email ? 'notify.everywhere' : 'notify.devices') : session.email ? 'notify.all' : 'notify.inApp'
+  const name = (choice: string) => t(shown(choice) === 'all' ? everything() : `notify.${choice}`)
+  const options = () => (more() ? ['all', 'app', 'none'] : ['all', 'none']).map((value) => ({ value, label: name(value) }))
   return { shown, name, options }
 }

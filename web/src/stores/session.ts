@@ -33,6 +33,8 @@ export const useSessionStore = defineStore('session', () => {
   const administrator = ref(false)
   /** Whether this server can send email. */
   const email = ref(false)
+  /** Whether this server can send alerts to devices. */
+  const push = ref(false)
   const locale = useLocaleStore()
 
   function set(session: Schemas['Session']) {
@@ -41,6 +43,7 @@ export const useSessionStore = defineStore('session', () => {
     user.value = session.user
     administrator.value = session.administrator
     email.value = !!session.email
+    push.value = !!session.push
     if (session.language === '') void saveLanguage()
   }
 
@@ -93,5 +96,5 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  return { status, user, administrator, email, load, signIn, signOut }
+  return { status, user, administrator, email, push, load, signIn, signOut }
 })

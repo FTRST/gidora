@@ -118,6 +118,9 @@ a password. [Single sign-on](docs/single-sign-on.md) says how to set it up, with
 Gidora can send notifications and password links through your mail server.
 [Email](docs/email.md) says how.
 
+[Notifications](docs/notifications.md) says what a proxy needs so that they appear at
+once, and how to allow alerts on devices.
+
 ## Files on issues
 
 Files are stored in the database, so a backup of it is complete. Each can have up to

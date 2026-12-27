@@ -39,7 +39,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -510,7 +510,7 @@ function myFilters(state: State, query = new URLSearchParams()) {
 const redirect = (Location: string) => new Response(null, { status: 302, headers: { Location } })
 
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
-  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)), language: state.languages.get(state.me) ?? '', email: !!state.emails.server } : { signedIn: false, administrator: false }
+  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)), language: state.languages.get(state.me) ?? '', email: !!state.emails.server, push: state.push } : { signedIn: false, administrator: false }
 
 const emailing = (state: State) => {
   admin(state)
@@ -649,10 +649,13 @@ export const handlers: Handlers = {
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
     Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
+    c.state.devices = c.state.devices.filter((d) => !d.current)
     return session(c)
   },
   signOut: ({ state }) => {
     state.signedIn = false
+    state.devices = state.devices.filter((d) => !d.current)
+    state.news.forEach((send) => send())
     return undefined
   },
   getApiTokens: ({ state }) => state.tokens,

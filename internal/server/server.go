@@ -50,6 +50,8 @@ type Config struct {
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
 	FileLimit int64
 	Jira      *jira.Runner
+	// Live is nil if pages can't hear of news and have to ask.
+	Live *notifications.Live
 }
 
 // New returns the handler for the whole site.
@@ -108,7 +110,7 @@ func New(c Config) (http.Handler, error) {
 	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
-	notifications.Routes(mux, accounts)
+	notifications.Routes(mux, accounts, c.Live)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}

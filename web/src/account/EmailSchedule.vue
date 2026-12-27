@@ -5,6 +5,7 @@ import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { catchFocus, focusError } from '../app/focus'
 import { useUnsaved } from '../app/unsaved'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
@@ -18,6 +19,7 @@ const path = '/rest/gidora/1/email-schedule'
 const week: Day[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 const { t } = useI18n()
 const { formatClock, formatWeekday } = useDates()
+const session = useSessionStore()
 const form = useTemplateRef<HTMLFormElement>('form')
 
 /** Keeps the times while the summary or the quiet hours are off. */
@@ -106,10 +108,10 @@ async function save() {
 
 <template>
   <section class="min-w-0 wrap-anywhere">
-    <h2 class="mb-3 text-lg">{{ t('schedule.title') }}</h2>
+    <h2 class="mb-3 text-lg">{{ t(session.email ? 'schedule.title' : 'schedule.quiet') }}</h2>
     <p class="mb-3">{{ t('schedule.about') }}</p>
     <form v-if="draft" ref="form" @submit.prevent="save">
-      <FormRow>
+      <FormRow v-if="session.email">
         <FormField :label="t('schedule.frequency')">
           <SelectInput v-model="draft.frequency" :options="[{ value: 'once', label: t('schedule.once') }, { value: 'daily', label: t('schedule.daily') }]" />
         </FormField>
@@ -117,7 +119,8 @@ async function save() {
           <SelectInput v-model="draft.daily" :options="times" />
         </FormField>
       </FormRow>
-      <CheckBox v-model="draft.quiet" :label="t('schedule.quiet')" :hint="t('schedule.quietHint')" />
+      <CheckBox v-model="draft.quiet" :label="t('schedule.quiet')" :hint="t(session.email ? 'schedule.quietHint' : 'schedule.quietDevices')" />
+      <p v-if="session.email && session.push" class="mb-4 text-sm text-muted">{{ t('schedule.quietDevices') }}</p>
       <template v-if="draft.quiet">
         <FormRow>
           <FormField :label="t('schedule.from')"><SelectInput v-model="draft.from" :options="times" /></FormField>
@@ -134,7 +137,7 @@ async function save() {
         </fieldset>
       </template>
       <div data-zone class="max-w-md">
-        <FormField :label="t('schedule.zone')" :hint="t('schedule.zoneHint')" :error="errors.zone && t(errors.zone)">
+        <FormField :label="t('schedule.zone')" :hint="t(session.email ? 'schedule.zoneHint' : 'schedule.zoneQuiet')" :error="errors.zone && t(errors.zone)">
           <SelectInput v-model="draft.zone" :options="zones" />
         </FormField>
         <AppButton v-if="draft.zone !== browserZone" class="mb-4 max-w-full" @click="useBrowserZone">
