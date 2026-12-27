@@ -6,6 +6,8 @@ import { useSessionStore } from '../stores/session'
 /** Where a text is, which decides whom it can mention. */
 export type Place = { issueKey: string } | { projectKey: string }
 export type Person = { id: string; name: string }
+/** A group that a text can mention. One that is too large would tell nobody, so it can't be chosen. */
+export type Group = Person & { tooLarge: boolean }
 
 const most = 50
 
@@ -62,4 +64,10 @@ export const usePeople = defineStore('mentionedPeople', () => {
 export async function findPeople(place: Place, query: string, signal: AbortSignal): Promise<Person[]> {
   const { data } = await api.GET('/rest/api/3/user/viewissue/search', { params: { query: { ...place, query, maxResults: 8 } }, signal })
   return (data ?? []).map((user: Schemas['User']) => ({ id: user.accountId!, name: user.displayName! }))
+}
+
+/** Groups that the text can mention, by a part of their name. */
+export async function findGroups(place: Place, query: string, signal: AbortSignal): Promise<Group[]> {
+  const { data } = await api.GET('/rest/gidora/1/group/mention/search', { params: { query: { ...place, query, maxResults: 8 } }, signal })
+  return (data ?? []).map((group: Schemas['MentionableGroup']) => ({ id: group.groupId, name: group.name, tooLarge: group.tooLarge }))
 }

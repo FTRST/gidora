@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import { i18n } from '../i18n'
 import type { Doc } from './doc'
-import { usePeople } from './people'
+import { findGroups, usePeople } from './people'
 import RichText from './RichText'
 
 vi.mock('../api/client', () => ({ api: { GET: vi.fn(), use: vi.fn() } }))
@@ -36,4 +36,11 @@ it('shows the current names of people and groups, and the saved name of what nei
     ['/rest/api/3/user/bulk', { accountId: ids, maxResults: 50 }],
     ['/rest/api/3/group/bulk', { groupId: ids, maxResults: 50 }],
   ])
+})
+
+it('finds the groups that a text can mention where it is', async () => {
+  get.mockResolvedValue({ data: [{ groupId: 'team', name: 'Team', tooLarge: true }] })
+  const { signal } = new AbortController()
+  expect(await findGroups({ projectKey: 'DEMO' }, 'te', signal)).toEqual([{ id: 'team', name: 'Team', tooLarge: true }])
+  expect(get).toHaveBeenCalledWith('/rest/gidora/1/group/mention/search', { params: { query: { projectKey: 'DEMO', query: 'te', maxResults: 8 } }, signal })
 })

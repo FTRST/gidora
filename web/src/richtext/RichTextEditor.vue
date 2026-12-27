@@ -28,7 +28,7 @@ import { fromEditor, pictureNode, pictureOut, schema, toEditor } from './schema'
 // Edits a document. Use it inside a FormField, and only for a document that
 // `toEditor` can take. It reads the value once, when it appears.
 const model = defineModel<Doc | null>({ required: true })
-// Without a place, it offers nobody to mention.
+// Without a place, it offers nobody to mention. With one, people and groups.
 const props = defineProps<{ place?: Place }>()
 const { t } = useI18n()
 const people = usePeople()
@@ -61,10 +61,11 @@ const at = computed(() => {
   const box = root.value.getBoundingClientRect()
   return { left: Math.max(0, Math.min(left - box.left, box.width - 288)), top: bottom - box.top }
 })
-function choose(person: Person) {
+/** Puts in a mention of the person or group that was chosen. Both are saved in the same way. */
+function choose(chosen: Person) {
   const { from, to } = typed.value!
-  people.remember(person)
-  const tr = state.value.tr.replaceWith(from, to, [n.mention!.create({ id: person.id, text: `@${person.name}` }), schema.text(' ')])
+  people.remember(chosen)
+  const tr = state.value.tr.replaceWith(from, to, [n.mention!.create({ id: chosen.id, text: `@${chosen.name}` }), schema.text(' ')])
   view!.dispatch(tr.scrollIntoView())
   view!.focus()
 }

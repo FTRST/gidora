@@ -5,7 +5,7 @@ import { doc, newIssue, open } from './helpers'
 const path = '/rest/api/3/field'
 const longText = 'com.atlassian.jira.plugin.system.customfieldtypes:textarea'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const list = (page: Page) => page.getByRole('listbox', { name: 'People to mention' })
+const list = (page: Page) => page.getByRole('listbox', { name: 'People and groups to mention' })
 const mention = (id: string, text: string) => ({ type: 'paragraph', content: [{ type: 'mention', attrs: { id, text } }] })
 const myself = async (request: APIRequestContext) => (await (await request.get('/rest/api/3/myself')).json()).accountId as string
 /** The place that the list next asks about: the issue, or the project of a new one. */
