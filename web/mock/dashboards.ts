@@ -9,9 +9,10 @@ type S = components['schemas']
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query' | 'view'>
 type Gadget = S['DashboardGadget']
 const modules = new Map([
-  ['gidora:created-finished', 'Created and finished'], ['gidora:filter-results', 'Filter results'],
-  ['gidora:field-counts', 'Issues by field'], ['gidora:my-issues', 'My open issues'],
-  ['gidora:sprint-burndown', 'Sprint burndown'], ['gidora:text', 'Text'], ['gidora:velocity', 'Velocity'],
+  ['gidora:created-finished', 'Created and finished'], ['gidora:field-counts', 'Issues by field'],
+  ['gidora:filter-results', 'Filter results'], ['gidora:my-issues', 'My open issues'],
+  ['gidora:sprint-burndown', 'Sprint burndown'], ['gidora:status-history', 'Issues by status'],
+  ['gidora:text', 'Text'], ['gidora:velocity', 'Velocity'],
 ])
 const bad = (key: string): never => { throw new ApiError(400, '', { [key]: 'Invalid dashboard setting.' }) }
 const forbidden = () => new ApiError(403, 'Only the owner can change this dashboard.')

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Reports on dashboards](docs/designs/r6-report-gadgets.md) show sprint burndown, velocity, issues by status and issues created and finished. Each reader sees their own numbers and can open the full report.
+
 - [Workflow schemes](docs/designs/a18-workflow-schemes.md) let projects share a default workflow and choose different workflows for individual issue types.
 
 - [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.

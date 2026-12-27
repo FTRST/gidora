@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { createQueue } from './queue'
+import { createQueue, sharedReads } from './queue'
 
-function setup(most: number, pick: (waiting: number[]) => number | undefined = () => undefined) {
+function setup(most: number, pick: (waiting: number[]) => number | undefined | null = () => undefined) {
   const started: number[] = []
   const end = new Map<number, () => void>()
   const queue = createQueue(most, pick)
@@ -40,4 +40,25 @@ it('forgets what still waits', async () => {
   queue.clear()
   await finish(1)
   expect(started).toEqual([1])
+})
+
+it('shares reads for one refresh and forgets failures', async () => {
+  const read = sharedReads()
+  let calls = 0
+  const load = () => read(['history', 1], async () => ++calls)
+  expect(await Promise.all([load(), load()])).toEqual([1, 1])
+  expect(await load()).toBe(1)
+  await expect(read(['history', 2], async () => { throw new Error() })).rejects.toThrow()
+  expect(await read(['history', 2], async () => ++calls)).toBe(2)
+  expect(await sharedReads()(['history', 1], async () => ++calls)).toBe(3)
+})
+
+it('can leave the queue idle until a gadget comes near the screen', () => {
+  let near: number | null = null
+  const { started, queue, job } = setup(1, () => near)
+  queue.add([1, 2].map(job))
+  expect(started).toEqual([])
+  near = 2
+  queue.resume()
+  expect(started).toEqual([2])
 })

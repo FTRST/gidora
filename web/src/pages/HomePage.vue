@@ -60,7 +60,7 @@ const link = 'inline-flex min-h-11 items-center font-bold text-accent underline'
     <RouterLink v-if="dashboard" :to="`/dashboards/${dashboard.id}`" :class="link">{{ t('home.open') }}</RouterLink>
   </PageHeader>
   <LoadingSpinner v-if="status === 'loading'" />
-  <DashboardView v-else-if="dashboard" :id="Number(dashboard.id)" />
+  <DashboardView v-else-if="dashboard" :id="Number(dashboard.id)" :owner-at-home="dashboard.isWritable" />
   <template v-else>
     <p v-if="total === 0" class="mb-4 text-lg">{{ t('home.summary') }}</p>
     <EmptyState v-if="total === 0" :title="t('home.welcome')" :text="t(session.administrator ? 'home.startAdmin' : 'project.noneMember')">

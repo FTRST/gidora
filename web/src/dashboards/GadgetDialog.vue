@@ -16,6 +16,7 @@ import TextInput from '../ui/TextInput.vue'
 import type { Gadget } from './arrange'
 import { readSettings } from './content'
 import { countable, readFields } from './fields'
+import ReportSettings from './ReportSettings.vue'
 import { modules, property, readConfig, sizes, tooLong, usualTitle, writeConfig, type Config } from './settings'
 
 // Adds a gadget, or changes one.
@@ -29,7 +30,7 @@ const config = ref<Config>(readConfig(undefined))
 const filters = shallowRef<{ value: string; label: string }[]>([])
 const fields = shallowRef<Schemas['FieldDetails'][]>([])
 const status = ref<'loading' | 'ready' | 'failed'>('loading')
-const errors = ref<{ title?: string; filter?: string; columns?: string; text?: string }>({})
+const errors = ref<{ title?: string; board?: string; filter?: string; columns?: string; text?: string }>({})
 const error = ref('')
 const initial = ref('')
 /** The new gadget, if only its settings are still missing. */
@@ -38,10 +39,12 @@ let made: number | undefined
 const state = () => JSON.stringify([module.value, title.value, config.value])
 const dirty = computed(() => status.value === 'ready' && state() !== initial.value)
 const uses = (...keys: string[]) => keys.includes(module.value)
-const withFilter = computed(() => uses('gidora:filter-results', 'gidora:field-counts'))
+const withBoard = computed(() => uses('gidora:sprint-burndown', 'gidora:status-history', 'gidora:velocity'))
+const needsFilter = computed(() => uses('gidora:filter-results', 'gidora:created-finished'))
+const withFilter = computed(() => needsFilter.value || uses('gidora:field-counts'))
 const withColumns = computed(() => uses('gidora:filter-results', 'gidora:my-issues'))
 const filterOptions = computed(() => [
-  { value: '', label: t(uses('gidora:filter-results') ? 'dashboard.chooseFilter' : 'dashboard.allIssues') },
+  { value: '', label: t(needsFilter.value ? 'dashboard.chooseFilter' : 'dashboard.allIssues') },
   ...filters.value,
   // Saving something else must not lose the choice.
   ...(config.value.filterId && !filters.value.some((f) => f.value === config.value.filterId) ? [{ value: config.value.filterId, label: t('dashboard.unknownFilter') }] : []),
@@ -106,7 +109,8 @@ async function save() {
   const { columns, filterId, text } = config.value
   errors.value = {
     title: [...name].length > 255 ? t('dashboard.titleWrong') : undefined,
-    filter: uses('gidora:filter-results') && !filterId ? t('dashboard.filterMissing') : undefined,
+    board: withBoard.value && !config.value.boardId ? t('dashboard.chooseBoard') : undefined,
+    filter: needsFilter.value && !filterId ? t('dashboard.filterMissing') : undefined,
     columns: withColumns.value && columns.length > most ? t('results.limit', { max: n(most), count: n(columns.length) }) : undefined,
     text: !uses('gidora:text') ? undefined : !text.trim() ? t('dashboard.textMissing') : tooLong(settings) ? t('dashboard.textTooLong') : undefined,
   }
@@ -152,6 +156,7 @@ async function save() {
       <FormField v-if="withFilter" :label="t('dashboard.filter')" :hint="filters.length ? undefined : t('filter.empty')" :error="errors.filter">
         <SelectInput v-model="config.filterId" dir="auto" :options="filterOptions" />
       </FormField>
+      <ReportSettings v-if="withBoard || uses('gidora:created-finished')" v-model="config" :module="module" :error="errors.board" />
       <template v-if="uses('gidora:field-counts')">
         <FormField :label="t('actions.field')"><SelectInput v-model="config.field" dir="auto" :options="fieldOptions" /></FormField>
         <FormField :label="t('dashboard.values')" :hint="t('dashboard.valuesHint')"><SelectInput v-model="values" :options="sizeOptions(config.values)" /></FormField>
