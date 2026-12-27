@@ -14,6 +14,7 @@ import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleU
 import { ApiError, notFound } from './errors.ts'
 import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
+import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
@@ -569,14 +570,16 @@ export const handlers: Handlers = {
       .filter((d, i, all) => all.findIndex((x) => x.domain === d.domain && x.provider === d.provider) === i)
     if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d.domain))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
     if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
-    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider } = body
+    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider, groupsSource = state.signInSettings.groupsSource } = body
     const known = [...state.providers.map((p) => p.id), ...state.signInSettings.accountDomains.map((d) => d.provider), state.signInSettings.groupsProvider]
     if (!known.includes(groupsProvider)) throw new ApiError(400, '', { groupsProvider: 'Choose a provider that is set up.' })
     if (!accountDomains.every((d) => known.includes(d.provider))) throw new ApiError(400, '', { accountDomains: 'Choose a provider that is set up.' })
+    const { groupsProvider: before, groupsSource: way } = state.signInSettings
+    if (groupsSource === 'scim' && !state.scimAccess.has(groupsProvider) && (before !== groupsProvider || way !== groupsSource)) throw new ApiError(400, '', { groupsSource: 'Make an access token for the provider first.' })
     const named = (name: string) => !!name.trim() && [...name].length <= 255
     if (groups.length > 500 || !groups.every((m) => named(m.providerGroup) && state.groups.some((g) => g.groupId === m.groupId && !g.builtIn))) throw new ApiError(400, '', { groups: "Choose groups that exist and aren't built in." })
     if (administratorGroups.length > 100 || !administratorGroups.every(named)) throw new ApiError(400, '', { administratorGroups: 'Enter groups with 1 to 255 characters.' })
-    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groups, administratorGroups }
+    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groupsSource, groups, administratorGroups }
     return undefined
   },
   // Every provider has Mei signed in.
@@ -666,7 +669,7 @@ export const handlers: Handlers = {
   listPeople: ({ state, view, query }) => {
     admin(state)
     const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
-    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0 }))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0, ...managerOf(state, u.accountId) }))
   },
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)
@@ -685,6 +688,7 @@ export const handlers: Handlers = {
     const active = body.active ?? u.active
     const administrator = body.administrator ?? state.admins.has(id)
     if (!(active && administrator) && !state.users.some((v) => v.accountId !== id && v.active && state.admins.has(v.accountId))) throw new ApiError(400, 'Keep one active administrator.')
+    if (body.active && state.managed.get(id)?.active === false) throw new ApiError(409, 'The sign-in provider deactivated this account. Manage it in Gidora first.')
     u.active = active
     if (administrator) state.admins.add(id)
     else state.admins.delete(id)
@@ -1159,6 +1163,7 @@ export const handlers: Handlers = {
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,
+  ...provisioningHandlers,
   bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
   getUsersFromGroup: ({ state, view, query }) => {
     admin(state)

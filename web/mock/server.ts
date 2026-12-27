@@ -8,10 +8,15 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const failure = (status: number, message: string, errors: Record<string, string> = {}) => json(status, { errorMessages: message ? [message] : [], errors })
 
 /** A mock of the whole API contract, with its own copy of the made-up data. One
- * sign-in provider can be given by its name alone. */
-export function createMockServer(providers: string | { id: string; name: string }[] = []) {
+ * sign-in provider can be given by its name alone. A provider that manages
+ * accounts isn't part of the mock, so what it did is given here. */
+export function createMockServer(providers: string | { id: string; name: string }[] = [], managed: { accountId: string; provider: string; active: boolean }[] = []) {
   const state = seed()
   state.providers = typeof providers !== 'string' ? providers : providers ? [{ id: 'main', name: providers }] : []
+  for (const { accountId, ...m } of managed) {
+    state.managed.set(accountId, m)
+    if (!m.active) state.users.find((u) => u.accountId === accountId)!.active = false
+  }
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const matching = operationList.filter((o) => o.pattern.test(url.pathname))

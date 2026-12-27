@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Accounts from the provider](docs/designs/l7-deactivate-from-provider.md): a sign-in
+  provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
+  starts when a server administrator makes an access token for it in the sign-in settings.
+  People shows who manages an account.
 - [Several sign-in providers](docs/designs/l6-several-providers.md): add more OpenID Connect
   providers with `GIDORA_OIDC_PROVIDERS`. People link and remove them on their account page.
   Email domains name the providers they trust, and one provider decides about groups.

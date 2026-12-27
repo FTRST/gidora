@@ -23,6 +23,9 @@ const (
 	maxProviderGroupName = 255
 	maxGroupMappings     = 500
 	maxAdminGroups       = 100
+
+	// The deciding provider's groups come from SCIM and not from ID tokens.
+	sourceSCIM = "scim"
 )
 
 func validProviderGroup(name string) bool {
@@ -85,15 +88,15 @@ func (s *Service) begin(ctx context.Context, change func(pgx.Tx) error) error {
 func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, p *provider, person *identity) (time.Duration, error) {
 	var mapped bool
 	var admins []string
-	var decides string
-	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM provider_groups), administrator_groups, groups_provider FROM sign_in_settings").Scan(&mapped, &admins, &decides)
+	var decides, source string
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM provider_groups), administrator_groups, groups_provider, groups_source FROM sign_in_settings").Scan(&mapped, &admins, &decides, &source)
 	if err != nil {
 		return 0, err
 	}
 	if !mapped && len(admins) == 0 {
 		return sessionLife, nil
 	}
-	if p.ID != decides {
+	if p.ID != decides || source == sourceSCIM {
 		return groupSessionLife, nil
 	}
 	if person.groups == nil {
@@ -134,27 +137,95 @@ func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, p *prov
 // who can sign in.
 func (o *openID) setAdministrator(ctx context.Context, tx pgx.Tx, id string, admin bool) error {
 	if !admin {
-		var last bool
-		if err := tx.QueryRow(ctx, `SELECT u.administrator AND NOT EXISTS (
-				SELECT FROM users other CROSS JOIN sign_in_settings s
-				WHERE other.account_id <> u.account_id AND other.active AND other.administrator
-					AND (s.passwords AND other.password_hash <> ''
-						OR EXISTS (SELECT FROM oidc_links l WHERE l.account_id = other.account_id AND l.issuer = ANY($2))))
-			FROM users u WHERE u.account_id = $1`, id, o.issuers()).Scan(&last); err != nil {
+		var is bool
+		if err := tx.QueryRow(ctx, "SELECT administrator FROM users WHERE account_id = $1", id).Scan(&is); err != nil || !is {
 			return err
 		}
-		if last {
+		if err := o.administratorLeft(ctx, tx, id); err == errLastAdministrator {
 			slog.Warn("The last administrator who can sign in is in no administrator group at the provider, and stays an administrator")
 			return nil
+		} else if err != nil {
+			return err
 		}
 	}
 	_, err := tx.Exec(ctx, "UPDATE users SET administrator = $2 WHERE account_id = $1 AND administrator <> $2", id, admin)
 	return err
 }
 
+var errLastAdministrator = errors.New("no other active administrator can sign in")
+
+// administratorLeft fails unless an active administrator other than this
+// account can sign in.
+func (o *openID) administratorLeft(ctx context.Context, tx pgx.Tx, except string) error {
+	var left bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (
+			SELECT FROM users u CROSS JOIN sign_in_settings s
+			WHERE u.account_id <> $1 AND u.active AND u.administrator
+				AND (s.passwords AND u.password_hash <> ''
+					OR EXISTS (SELECT FROM oidc_links l WHERE l.account_id = u.account_id AND l.issuer = ANY($2))))`, except, o.issuers()).Scan(&left)
+	if err == nil && !left {
+		return errLastAdministrator
+	}
+	return err
+}
+
+// syncGroups gives the groups here that are mapped from any of these names the
+// members that the provider's groups say (SCIM), if they count. It does the same with
+// administrator rights, among the accounts that the provider manages. The
+// caller holds lockAdministration.
+func (o *openID) syncGroups(ctx context.Context, tx pgx.Tx, provider string, names []string) error {
+	var decides, source string
+	var admins []string
+	if err := tx.QueryRow(ctx, "SELECT groups_provider, groups_source, administrator_groups FROM sign_in_settings").Scan(&decides, &source, &admins); err != nil {
+		return err
+	}
+	if decides != provider || source != sourceSCIM {
+		return nil
+	}
+	// Whoever changes a project with a role from one of these groups finishes first.
+	rows, err := tx.Query(ctx, `SELECT id::text FROM groups
+		WHERE id IN (SELECT group_id FROM provider_groups WHERE provider_group = ANY($1)) ORDER BY id FOR UPDATE`, names)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	const members = `SELECT p.group_id, m.account_id FROM provider_groups p
+		JOIN scim_groups g ON g.provider = $2 AND g.name = p.provider_group JOIN scim_group_members m ON m.group_id = g.id
+		WHERE p.group_id::text = ANY($1)`
+	if _, err := tx.Exec(ctx, "DELETE FROM group_members WHERE group_id::text = ANY($1) AND (group_id, account_id) NOT IN ("+members+")", ids, provider); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "INSERT INTO group_members (group_id, account_id) "+members+" ON CONFLICT DO NOTHING", ids, provider); err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(admins, func(name string) bool { return slices.Contains(names, name) }) {
+		return nil
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `WITH now AS (
+			SELECT s.account_id, s.account_id IN (SELECT m.account_id FROM scim_groups g JOIN scim_group_members m ON m.group_id = g.id
+				WHERE g.provider = $1 AND g.name = ANY($2)) AS administrator
+			FROM scim_users s WHERE s.provider = $1
+		), changed AS (
+			UPDATE users u SET administrator = now.administrator FROM now
+			WHERE u.account_id = now.account_id AND u.administrator <> now.administrator RETURNING now.administrator
+		) SELECT EXISTS (SELECT FROM changed WHERE NOT administrator)`, provider, admins).Scan(&taken); err != nil || !taken {
+		return err
+	}
+	return o.administratorLeft(ctx, tx, "")
+}
+
 // mapGroups saves the parts of the settings about groups that were sent.
 // The caller holds lockAdministration.
-func mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
+func (o *openID) mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
+	var before, after [2]string
+	const chosen = "SELECT groups_provider, groups_source FROM sign_in_settings"
+	if err := tx.QueryRow(ctx, chosen).Scan(&before[0], &before[1]); err != nil {
+		return err
+	}
 	if in.Groups != nil {
 		names, ids := []string{}, []string{}
 		for _, m := range *in.Groups {
@@ -191,6 +262,31 @@ func mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
 			return err
 		}
 	}
+	if in.GroupsSource != nil {
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET groups_source = $1", *in.GroupsSource); err != nil {
+			return err
+		}
+	}
+	if err := tx.QueryRow(ctx, chosen).Scan(&after[0], &after[1]); err != nil {
+		return err
+	}
+	if after[1] == sourceSCIM {
+		var names []string
+		var works bool
+		if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM scim_groups WHERE provider = $1),
+			EXISTS (SELECT FROM scim_access WHERE provider = $1)`, after[0]).Scan(&names, &works); err != nil {
+			return err
+		}
+		// It may stay when the token is gone, so that the rest can still be saved.
+		if !works && after != before {
+			return httpapi.Invalid(map[string]string{"groupsSource": "Make an access token for the provider first."})
+		}
+		if err := o.syncGroups(ctx, tx, after[0], names); err == errLastAdministrator {
+			return httpapi.Invalid(map[string]string{"groupsSource": "The provider's groups would lock out the last administrator who can sign in."})
+		} else if err != nil {
+			return err
+		}
+	}
 	// Sessions that began before must not outlast the ones that begin now.
 	_, err := tx.Exec(ctx, `UPDATE sessions SET expires_at = least(expires_at, $1) WHERE issuer IS NOT NULL
 		AND (EXISTS (SELECT FROM provider_groups) OR EXISTS (SELECT FROM sign_in_settings WHERE administrator_groups <> '{}'))`,
@@ -199,6 +295,9 @@ func mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
 }
 
 func checkGroups(in api.SignInChange) error {
+	if in.GroupsSource != nil && !in.GroupsSource.Valid() {
+		return httpapi.Invalid(map[string]string{"groupsSource": "Choose signIn or scim."})
+	}
 	if in.Groups != nil {
 		if len(*in.Groups) > maxGroupMappings {
 			return httpapi.Invalid(map[string]string{"groups": "Enter at most 500 groups."})

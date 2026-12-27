@@ -19,6 +19,7 @@ async function asAdministrator(page: Page) {
   await page.route('**/rest/gidora/1/session', (route) => route.fulfill({ json: { signedIn: true, administrator: true } }))
   await page.route('**/rest/gidora/1/notifications/count', (route) => route.fulfill({ json: { count: 0 } }))
   await page.route('**/rest/gidora/1/group', (route) => route.fulfill({ json: [] }))
+  await page.route('**/rest/gidora/1/provisioning', (route) => route.fulfill({ json: [] }))
 }
 
 test('keyboard sign-in returns to the account and removal checks the password', async ({ page }) => {
@@ -127,7 +128,7 @@ test('a linked account without a password gets instructions instead of removal',
 
 test('administrators choose who gets an account and turn passwords off', async ({ page }) => {
   await provider(page)
-  const settings = { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groups: [], administratorGroups: [] }
+  const settings = { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] }
   const sent: unknown[] = []
   await asAdministrator(page)
   await page.route('**/rest/gidora/1/sign-in-settings', async (route) => {
@@ -153,7 +154,7 @@ test('administrators choose who gets an account and turn passwords off', async (
   await passwords.uncheck()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
-  expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'].map((domain) => ({ domain, provider: 'main' })), groupsProvider: 'main', groups: [], administratorGroups: [] }])
+  expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'].map((domain) => ({ domain, provider: 'main' })), groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] }])
 })
 
 test('the sign-in page has no password form when passwords are off', async ({ page }) => {
@@ -178,7 +179,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`sign-in settings fit and pass accessibility checks in ${locale}, ${theme}`, async ({ page }) => {
     await provider(page)
     await asAdministrator(page)
-    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groups: [], administratorGroups: [] } }))
+    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] } }))
     await open(page, '/people/sign-in', locale, theme)
     await expect(page.getByRole('checkbox')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

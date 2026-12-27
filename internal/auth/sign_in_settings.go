@@ -57,7 +57,7 @@ func (o *openID) getSettings(w http.ResponseWriter, r *http.Request, u User) err
 		return adminOnly
 	}
 	out := api.SignInSettings{Providers: o.names()}
-	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, administrator_groups, groups_provider FROM sign_in_settings").Scan(&out.Passwords, &out.AdministratorGroups, &out.GroupsProvider)
+	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, administrator_groups, groups_provider, groups_source FROM sign_in_settings").Scan(&out.Passwords, &out.AdministratorGroups, &out.GroupsProvider, &out.GroupsSource)
 	if err != nil {
 		return err
 	}
@@ -139,7 +139,7 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 				return err
 			}
 		}
-		return mapGroups(ctx, tx, body)
+		return o.mapGroups(ctx, tx, body)
 	})
 	if err != nil {
 		return err
@@ -169,12 +169,30 @@ func (o *openID) checkProviders(ctx context.Context, tx pgx.Tx, domains []api.Ac
 	return nil
 }
 
+// domainTrust says if the settings list the address's domain, and if they trust
+// the provider with it.
+func domainTrust(ctx context.Context, tx pgx.Tx, email, provider string) (listed, trusted bool, err error) {
+	domain := strings.ToLower(email[strings.LastIndexByte(email, '@')+1:])
+	err = tx.QueryRow(ctx, "SELECT count(*) > 0, coalesce(bool_or(provider = $2), false) FROM account_domains WHERE domain = $1", domain, provider).Scan(&listed, &trusted)
+	return listed, trusted, err
+}
+
 func validDomain(d string) bool {
 	if len(d) > 253 || !strings.Contains(d, ".") {
 		return false
 	}
 	a, err := mail.ParseAddress("someone@" + d)
 	return err == nil && a.Address == "someone@"+d && !strings.ContainsAny(d, "[]@*")
+}
+
+// cleanName makes a name from a provider fit on one line.
+func cleanName(name string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, name))
 }
 
 // newAccount makes an account for someone whose verified address is in a domain
@@ -185,12 +203,7 @@ func newAccount(ctx context.Context, tx pgx.Tx, person *identity) (id string, er
 	if err != nil || a.Address != person.email {
 		return "", pgx.ErrNoRows
 	}
-	name := strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, person.name))
+	name := cleanName(person.name)
 	if name == "" || utf8.RuneCountInString(name) > 255 {
 		name = person.email[:strings.LastIndexByte(person.email, '@')]
 	}

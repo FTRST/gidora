@@ -2212,6 +2212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/people/{accountId}/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["releaseAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/permissionscheme/{schemeId}/default": {
         parameters: {
             query?: never;
@@ -2398,6 +2414,54 @@ export interface paths {
         get: operations["getProjectWorkflow"];
         put: operations["setProjectWorkflow"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/provisioning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProvisioning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/provisioning/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeProvisioning"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/provisioning/{providerId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createProvisioningToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2992,6 +3056,9 @@ export interface components {
             readonly self?: string;
             readonly transition?: components["schemas"]["NestedResponse"];
             readonly watchers?: components["schemas"]["NestedResponse"];
+        };
+        CreatedProvisioningToken: {
+            token: string;
         };
         CustomFieldContext: {
             description: string;
@@ -3754,6 +3821,9 @@ export interface components {
         NewApiToken: {
             name: string;
         };
+        NewProvisioningToken: {
+            keepOld: boolean;
+        };
         NewUserDetails: {
             applicationKeys?: string[];
             displayName?: string;
@@ -4102,6 +4172,8 @@ export interface components {
             user: components["schemas"]["User"];
             administrator: boolean;
             oidcLinked: boolean;
+            managedBy?: components["schemas"]["SignInProvider"];
+            deactivatedByProvider?: boolean;
         };
         Priority: {
             /** Format: int64 */
@@ -4318,6 +4390,22 @@ export interface components {
         ProviderGroup: {
             providerGroup: string;
             groupId: string;
+        };
+        Provisioning: {
+            id: string;
+            name: string;
+            available: boolean;
+            accounts: number;
+            /** Format: date-time */
+            tokenCreated?: string;
+            /** Format: date-time */
+            oldTokenUntil?: string;
+            /** Format: date-time */
+            lastCall?: string;
+            /** @enum {string} */
+            problem?: "address" | "domain" | "administrator" | "request" | "server";
+            /** Format: date-time */
+            problemAt?: string;
         };
         QuietHours: {
             from: string;
@@ -4573,6 +4661,8 @@ export interface components {
             groupsProvider?: string;
             groups?: components["schemas"]["ProviderGroup"][];
             administratorGroups?: string[];
+            /** @enum {string} */
+            groupsSource?: "signIn" | "scim";
         };
         SignInDetails: {
             email: string;
@@ -4600,6 +4690,8 @@ export interface components {
             groupsProvider: string;
             groups: components["schemas"]["ProviderGroup"][];
             administratorGroups: string[];
+            /** @enum {string} */
+            groupsSource: "signIn" | "scim";
         };
         SimpleLink: {
             href?: string;
@@ -14370,6 +14462,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     passwordLink: {
@@ -14423,6 +14522,47 @@ export interface operations {
         };
     };
     unlinkPersonOidc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    releaseAccount: {
         parameters: {
             query?: never;
             header?: never;
@@ -15228,6 +15368,144 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProvisioning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Provisioning"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeProvisioning: {
+        parameters: {
+            query?: {
+                release?: boolean;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createProvisioningToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProvisioningToken"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedProvisioningToken"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

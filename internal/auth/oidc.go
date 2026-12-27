@@ -34,6 +34,7 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, configs []OIDCCo
 		return err
 	}
 	o := &openID{accounts: s}
+	s.openID = o
 	for _, c := range configs {
 		// An address for each provider shows which one an answer came from, even
 		// if it doesn't say. The main one keeps the address registered there.
@@ -57,6 +58,8 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, configs []OIDCCo
 	mux.HandleFunc("DELETE "+oidcPath+"/link", s.Require(signedInOnly(o.unlink)))
 	mux.HandleFunc("GET "+settingsPath, s.Require(signedInOnly(o.getSettings)))
 	mux.HandleFunc("PUT "+settingsPath, s.Require(signedInOnly(o.changeSettings)))
+	o.provisioningRoutes(mux)
+	o.scimRoutes(mux)
 	mux.HandleFunc("GET "+callbackPath, httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
 		return o.callback(w, r, mainProvider)
 	}))
@@ -76,6 +79,18 @@ func (o *openID) names() []api.SignInProvider {
 		all = append(all, api.SignInProvider{Id: p.ID, Name: p.Name})
 	}
 	return all
+}
+
+// name is what a provider is called, or its ID if it isn't set up any more.
+func (o *openID) name(id string) string {
+	if o != nil {
+		for _, p := range o.providers {
+			if p.ID == id {
+				return p.Name
+			}
+		}
+	}
+	return id
 }
 
 func oidcFailure(w http.ResponseWriter, r *http.Request, code, reason string) error {
@@ -289,9 +304,8 @@ func (p *provider) linkedAccount(ctx context.Context, tx pgx.Tx, person *identit
 		return "", errNoAccount
 	}
 	// A domain that is listed names the providers that are trusted with its addresses.
-	domain := strings.ToLower(person.email[strings.LastIndexByte(person.email, '@')+1:])
-	var listed, trusted bool
-	if err := tx.QueryRow(ctx, "SELECT count(*) > 0, coalesce(bool_or(provider = $2), false) FROM account_domains WHERE domain = $1", domain, p.ID).Scan(&listed, &trusted); err != nil {
+	listed, trusted, err := domainTrust(ctx, tx, person.email, p.ID)
+	if err != nil {
 		return "", err
 	}
 	if listed && !trusted {
@@ -299,10 +313,13 @@ func (p *provider) linkedAccount(ctx context.Context, tx pgx.Tx, person *identit
 	}
 	// users_email is unique on lower(email). Both ends of the link are unique too.
 	// Another provider than the main one must not open an account that someone
-	// already uses, or a new administrator's.
-	var guarded bool
+	// already uses, or a new administrator's. One that a provider manages (SCIM)
+	// is only opened by that provider.
+	var guarded, managed bool
 	find := func() error {
-		return tx.QueryRow(ctx, "SELECT account_id, active, password_hash <> '' OR administrator FROM users WHERE lower(email) = lower($1) FOR NO KEY UPDATE", person.email).Scan(&id, &active, &guarded)
+		return tx.QueryRow(ctx, `SELECT account_id, active, password_hash <> '' OR administrator,
+				EXISTS (SELECT FROM scim_users m WHERE m.account_id = users.account_id AND m.provider <> $2)
+			FROM users WHERE lower(email) = lower($1) FOR NO KEY UPDATE`, person.email, p.ID).Scan(&id, &active, &guarded, &managed)
 	}
 	err = find()
 	if err == pgx.ErrNoRows && trusted {
@@ -323,7 +340,7 @@ func (p *provider) linkedAccount(ctx context.Context, tx pgx.Tx, person *identit
 		FROM oidc_links WHERE account_id = $1`, id, person.issuer, person.subject).Scan(&linked, &same); err != nil {
 		return "", err
 	}
-	if guarded && !same && p.ID != mainProvider {
+	if !same && (managed || guarded && p.ID != mainProvider) {
 		return "", errNotByAddress
 	}
 	if !active {

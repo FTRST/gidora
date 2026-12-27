@@ -64,6 +64,8 @@ type Service struct {
 	Origin func(*http.Request) string
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
+	// openID is set by OIDCRoutes.
+	openID *openID
 }
 
 var errSignIn = httpapi.Fail(http.StatusUnauthorized, "Sign in, or send an email address and API token that work.")
