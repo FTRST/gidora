@@ -274,6 +274,7 @@
   "email.failed": "Die Nachricht wurde nicht gesendet. Der Grund, auf Englisch:",
   "email.fixed": "Diese Einstellungen lassen sich nur dort ändern, wo der Server läuft.",
   "email.from": "Absender",
+  "email.invitation": "{actor} hat Sie zu Gidora hinzugefügt",
   "email.link": "{actor} hat Ihnen einen Link gesendet, mit dem Sie Ihr Passwort für Gidora festlegen können",
   "email.linkNote": "Der Link kann innerhalb von 7 Tagen einmal verwendet werden. Wenn Sie diese Nachricht nicht erwartet haben, können Sie sie ignorieren.",
   "email.notText": "[Ein Bild oder anderer Inhalt, der hier nicht angezeigt wird]",

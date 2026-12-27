@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -317,4 +318,70 @@ func TestCommentTextInSummary(t *testing.T) {
 	equal(t, "letters in the page", strings.Count(page, "\u00e4"), 199)
 	equal(t, "texts in the page", strings.Count(page, "<blockquote"), 3)
 	nowhere(t, q.smtp, "Only for some")
+}
+
+func TestInvitationEmail(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	noamID := s.addUser("noam@example.com", "Noam Levy", false)
+	former := s.addUser("kim@example.com", "Kim Former", false)
+	s.deactivate(former)
+	invitation := func(id string) string { return peoplePath + "/" + id + "/invitation" }
+	passwords := func(on bool) { s.exec("UPDATE sign_in_settings SET passwords = $1", on) }
+	ada, mei, noam := s.signIn("ada@example.com"), s.signIn("mei@example.com"), s.signIn("noam@example.com")
+	token := ada.want(201, "POST", "/rest/gidora/1/tokens", `{"name":"Script"}`).at("token").(string)
+
+	// Without a mail server there is nothing to send, with passwords or without.
+	for _, on := range []bool{false, true} {
+		passwords(on)
+		equal(t, "without a mail server", ada.want(409, "POST", invitation(noamID), "").at("errorMessages", 0), "Email isn't set up.")
+	}
+
+	// While passwords are on, the password link is the invitation.
+	smtp, _ := withMail(s)
+	refused := ada.want(409, "POST", invitation(noamID), "").at("errorMessages", 0).(string)
+	if !strings.Contains(refused, "password link") {
+		t.Errorf("the answer is %q", refused)
+	}
+
+	passwords(false)
+	mei.want(403, "POST", invitation(noamID), "")
+	s.withToken("ada@example.com", token).want(403, "POST", invitation(noamID), "")
+	s.anonymous().want(401, "POST", invitation(noamID), "")
+	missing := ada.want(404, "POST", invitation("nobody"), "")
+	equal(t, "inactive is like missing", fmt.Sprint(ada.want(404, "POST", invitation(former), "").body), fmt.Sprint(missing.body))
+	equal(t, "nothing sent yet", len(smtp.Messages()), 0)
+
+	// Noam has chosen no language yet, so the email is in Ada's.
+	ada.want(204, "PUT", "/rest/gidora/1/language", `"fr"`)
+	ada.want(204, "POST", invitation(noamID), "")
+	noam.want(204, "PUT", "/rest/gidora/1/language", `"de"`)
+	ada.want(204, "POST", invitation(noamID), "") // again, as often as needed
+	got := smtp.Messages()
+	if len(got) != 2 {
+		t.Fatalf("%d emails, want 2", len(got))
+	}
+	for i, language := range []string{"fr", "de"} {
+		equal(t, "to", got[i].To, "noam@example.com")
+		_, text, page := mailtest.Read(t, got[i].Data)
+		// Who added them, and a button to the page where they sign in.
+		button := "\n\n" + mail.Translate(language, "signIn.submit") + "\n" + s.url + "/sign-in\n\n"
+		if !strings.HasPrefix(text, "Ada Bello ") || !strings.Contains(text, button) || !strings.Contains(text, "Gidora") {
+			t.Errorf("the text in %s is %q", language, text)
+		}
+		for _, want := range []string{`lang="` + language + `"`, "<bdi>Ada Bello</bdi>", `<a href="` + s.url + `/sign-in"`} {
+			if !strings.Contains(page, want) {
+				t.Errorf("no %q in %q", want, page)
+			}
+		}
+	}
+	// No secret is in it, and nothing was stored for it.
+	nowhere(t, smtp, "/password")
+	equal(t, "password links", s.count("SELECT count(*) FROM users WHERE reset_hash IS NOT NULL"), 0)
+
+	smtp.Answer("RCPT", "550 no such person")
+	answer := ada.want(http.StatusBadGateway, "POST", invitation(noamID), "")
+	if text := answer.at("errorMessages", 0).(string); !strings.Contains(text, "no such person") {
+		t.Errorf("the answer is %q", text)
+	}
 }

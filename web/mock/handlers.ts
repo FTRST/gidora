@@ -544,6 +544,12 @@ export const handlers: Handlers = {
     if (![...state.links.values()].some((l) => l.hash === hash(body.token) && l.until > Date.now())) throw notFound('The password link')
     return undefined
   },
+  emailInvitation: ({ state, params }) => {
+    emailing(state)
+    if (state.signInSettings.passwords) throw new ApiError(409, 'Passwords are turned on. Send a password link instead.')
+    if (!state.users.some((u) => u.accountId === params.accountId && u.active)) throw notFound('The person')
+    return undefined
+  },
   getEmailNotifications: ({ state }) => !state.noEmails.has(state.me),
   setEmailNotifications: ({ state, body }) => {
     if (typeof body !== 'boolean') throw new ApiError(400, 'Send true or false.')
