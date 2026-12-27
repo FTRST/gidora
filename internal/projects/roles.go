@@ -241,6 +241,8 @@ func (s *Service) changeMembers(w http.ResponseWriter, r *http.Request, u auth.U
 				if values == nil || slices.ContainsFunc(values, func(v string) bool { return v == "" || strings.ContainsRune(v, 0) }) {
 					return httpapi.Fail(400, "Send lists of actor IDs or names.")
 				}
+				slices.Sort(values)
+				values = slices.Compact(values)
 				switch kind {
 				case "atlassian-user-role-actor":
 					ids = values

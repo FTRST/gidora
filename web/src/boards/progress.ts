@@ -1,5 +1,5 @@
 import { ref, shallowRef, watch, type WatchSource } from 'vue'
-import type { Schemas } from '../api/client'
+import { api, type Schemas } from '../api/client'
 import { amount, type Count, type Work } from './burndown'
 import { toDay } from './sprints'
 
@@ -46,14 +46,32 @@ export const known = (work: Work | undefined, by: Count) => work && amount(work,
 /** Imported statuses can lack an ID, and two statuses can have the same name. */
 export const statusKey = ({ id, name }: Schemas['StatusCounts']) => id ?? `name:${name}`
 
+export const velocity = (projectIdOrKey: string, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/project/{projectIdOrKey}/velocity', { signal, params: { path: { projectIdOrKey } } })
+
+export const history = (projectIdOrKey: string, days: number, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/project/{projectIdOrKey}/status-history', { signal, params: { path: { projectIdOrKey }, query: period(days) } })
+
+export const filterProgress = (id: number, days: number, per: Per, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/filter/{id}/progress', { signal, params: { path: { id }, query: period(days, per) } })
+
+export const sprintReport = (sprintId: number, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/sprint/{sprintId}/report', { signal, params: { path: { sprintId }, query: { timeZone: timeZone() } } })
+
 type Answer<T> = { data?: T; error?: unknown; response: Response }
 /** Reads a report, again whenever one of the sources changes. The old one stays until
  * then, for the choices beside it. Don't show its numbers unless `status` is `ready`. */
-export function useReport<T>(sources: WatchSource[], read: (signal: AbortSignal) => Promise<Answer<T>>) {
+export function useReport<T>(sources: WatchSource[], read: (signal: AbortSignal) => Promise<Answer<T>>, supplied: () => T | undefined) {
   const report = shallowRef<T>()
   const status = ref<'loading' | 'ready' | 'missing' | 'refused' | 'slow' | 'failed'>('loading')
   const retry = ref(0)
-  watch([...sources, retry], async (_, __, cleanup) => {
+  watch([supplied, ...sources, retry], async (_, __, cleanup) => {
+    const data = supplied()
+    if (data) {
+      report.value = data
+      status.value = 'ready'
+      return
+    }
     const controller = new AbortController()
     cleanup(() => controller.abort())
     status.value = 'loading'

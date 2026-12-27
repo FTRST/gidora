@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '../api/client'
 import { useDates } from '../app/dates'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
@@ -11,12 +10,12 @@ import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import SeriesChart, { type Series } from '../ui/SeriesChart.vue'
-import { period, statusKey, useReport } from './progress'
+import { statusKey, history, type StatusHistory, useReport } from './progress'
 import { usePeriods } from './periods'
 
 // How many issues of a project were in each status on each day. It knows nothing of the
 // page around it, so that it can be anywhere.
-const { project } = defineProps<{ project: string }>()
+const { project, supplied } = defineProps<{ project: string; supplied?: StatusHistory }>()
 const days = defineModel<number>('days', { required: true })
 /** The status to show, or nothing for the categories. */
 const shown = defineModel<string>('status', { required: true })
@@ -24,8 +23,7 @@ const { t, n } = useI18n()
 const name = useNames()
 const { formatDate, formatShort } = useDates()
 const periods = usePeriods()
-const { report, status, retry } = useReport([() => project, days], (signal) =>
-  api.GET('/rest/gidora/1/project/{projectIdOrKey}/status-history', { signal, params: { path: { projectIdOrKey: project }, query: period(days.value) } }))
+const { report, status, retry } = useReport([() => project, days], (signal) => history(project, days.value, signal), () => supplied)
 
 const one = computed(() => report.value?.statuses.find((s) => statusKey(s) === shown.value))
 const choices = computed(() => [{ value: '', label: t('progress.categories') }, ...(report.value?.statuses ?? []).map((s) => ({ value: statusKey(s), label: name('status', s.name) }))])
@@ -41,11 +39,11 @@ const series = computed<Series[]>(() => one.value
 
 <template>
   <section class="min-w-0">
-    <h2 class="mb-3 text-lg">{{ t('progress.statuses') }}</h2>
-    <p class="mb-3 max-w-prose">{{ t('progress.statusesAbout') }}</p>
+    <h2 v-if="!supplied" class="mb-3 text-lg">{{ t('progress.statuses') }}</h2>
+    <p v-if="!supplied" class="mb-3 max-w-prose">{{ t('progress.statusesAbout') }}</p>
     <EmptyState v-if="status === 'missing'" :title="t('project.notFound')" :text="t('project.notFoundText')" />
     <template v-else>
-      <FormRow class="max-w-2xl">
+      <FormRow v-if="!supplied" class="max-w-2xl">
         <FormField :label="t('progress.period')"><SelectInput :model-value="String(days)" :options="periods" @update:model-value="days = Number($event)" /></FormField>
         <FormField :label="t('progress.show')"><SelectInput dir="auto" :model-value="one ? shown : ''" :options="choices" @update:model-value="shown = $event" /></FormField>
       </FormRow>
@@ -57,7 +55,7 @@ const series = computed<Series[]>(() => one.value
       <template v-else>
         <p v-if="report.guessed" class="mb-3 max-w-prose">{{ t('report.imported') }}</p>
         <SeriesChart :title="t('progress.statuses')" :axis="t('report.day')" :labels="labels" :series="series" />
-        <table class="mt-6 w-full max-w-3xl table-fixed text-start wrap-anywhere">
+        <table v-if="!supplied" class="mt-6 w-full max-w-3xl table-fixed text-start wrap-anywhere">
           <caption class="mb-2 text-start">{{ t('progress.compare') }}</caption>
           <thead>
             <tr class="border-b-2 border-rule">

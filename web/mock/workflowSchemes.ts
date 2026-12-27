@@ -28,11 +28,11 @@ function legacy(s: State, x: Scheme) {
     issueTypeMappings: Object.fromEntries(Object.entries(x.types).map(([k, id]) => [k, flow(s, id).name])) }
 }
 const usages = (s: State, id: string) => s.projects.filter(p => schemeOf(s, p.id).id === id).map(p => p.id)
-function edit(s: State, id: string | undefined, change: (x: Scheme) => void) {
+function edit(s: State, id: string | undefined, change: (x: Scheme, copy: State) => void) {
   return write(s, copy => {
     const x = find(copy, id)
     if (x.id === '1' || usages(copy, x.id).length) throw new ApiError(409, 'Use a versioned update.')
-    change(x)
+    change(x, copy)
     x.automatic = false
     x.version++
     return legacy(copy, x)
@@ -96,7 +96,7 @@ export function workflowSchemeHandlers(project: (s: State, key: unknown) => { id
       return legacy(s, x)
     }),
     getWorkflowScheme: ({ state, params }) => legacy(state, find(state, params.id)),
-    updateWorkflowScheme: ({ state, params, body }) => edit(state, params.id, x => set(state, x, body)),
+    updateWorkflowScheme: ({ state, params, body }) => edit(state, params.id, (x, copy) => set(copy, x, body)),
     deleteWorkflowScheme: ({ state, params }) => {
       edit(state, params.id, () => {})
       state.workflowSchemes = state.workflowSchemes.filter(x => x.id !== params.id)
