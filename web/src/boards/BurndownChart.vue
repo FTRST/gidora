@@ -33,7 +33,7 @@ const series = computed<Series[]>(() => {
 const latest = computed(() => report.days.findLast((d) => d.progress)?.progress)
 const empty = computed(() => emptySprint(report))
 const write = (work: Work) => by === 'issues' ? n(work.issues)
-  : show(work.estimate ?? '0') + (work.missing ? ` (${t('estimate.missing', { count: work.missing })})` : '')
+  : show(work.estimate ?? '0', work.missing, true)
 
 /** Says from when the report counts, if the dates of the sprint would mislead. */
 const began = computed(() => {

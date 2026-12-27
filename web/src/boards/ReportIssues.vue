@@ -13,7 +13,7 @@ const { t, n } = useI18n()
 const { show } = useEstimates()
 const shown = ref(50)
 const list = useTemplateRef<HTMLElement>('list')
-const sum = computed(() => work.estimate === undefined ? '' : show(work.estimate) + (work.missing ? ` · ${t('estimate.missing', { count: work.missing })}` : ''))
+const sum = computed(() => work.estimate === undefined ? '' : show(work.estimate, work.missing))
 const more = () => showMore(() => list.value, async () => {
   shown.value += 50
   await nextTick()

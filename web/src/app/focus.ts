@@ -31,11 +31,18 @@ export function focusInView(target: HTMLElement) {
   for (const name of actions) addEventListener(name, stop, { capture: true, passive: true })
 }
 
-/** After a refused form: goes to its first field with an error. */
+/** After a refused form: goes to its first field with an error, and opens the
+ * tab that it's in. */
 export async function focusError(form: string | HTMLElement | null) {
   await nextTick()
   const root = typeof form === 'string' ? document.querySelector(form) : form
-  root?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus()
+  const field = root?.querySelector<HTMLElement>('[aria-invalid=true]')
+  for (let panel = field?.closest('[role=tabpanel]'); panel; panel = panel.parentElement?.closest('[role=tabpanel]')) {
+    if (panel.checkVisibility()) break
+    document.getElementById(panel.getAttribute('aria-labelledby')!)?.click()
+    await nextTick()
+  }
+  field?.focus()
 }
 
 /** For "Show more": goes to the first item that was added, unless the person

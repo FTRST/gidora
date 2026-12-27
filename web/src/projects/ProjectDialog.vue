@@ -61,7 +61,7 @@ async function create() {
   <AppDialog v-model:open="open" :title="t('project.create')" :dirty="dirty">
     <form id="create-project" novalidate @submit.prevent="create">
       <FormField :label="t('project.name')" :error="errors.name"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
-      <FormField :label="t('project.key')" :hint="t('project.keyHint')" :error="errors.key"><TextInput v-model="key" dir="ltr" autocomplete="off" autocapitalize="characters" class="uppercase" /></FormField>
+      <FormField :label="t('project.key')" :hint="t('project.keyHint')" :error="errors.key"><TextInput v-model="key" dir="ltr" autocomplete="off" autocapitalize="characters" /></FormField>
     </form>
     <template #footer="{ close }">
       <p role="alert" class="grow font-bold text-accent">{{ failed ? t('issue.saveFailed') : '' }}</p>

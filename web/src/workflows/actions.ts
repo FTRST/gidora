@@ -126,17 +126,20 @@ export function useActionText(names: () => ActionNames) {
   function field(key = '') {
     if (Object.hasOwn(core, key)) return t(core[key]!)
     const found = names().fields.find((f) => f.key === key)
-    return isolate(found?.name ?? key) + (found?.trashed ? ` (${t('actions.inTrash')})` : '')
+    const name = isolate(found?.name ?? key)
+    return found?.trashed ? t('actions.inTrash', { name }) : name
   }
   function person(id: string) {
     const found = names().people[id]
     if (!found?.name) return unknown(id)
-    return isolate(found.name) + (found.active === false ? ` (${t('people.inactive')})` : '')
+    const name = isolate(found.name)
+    return found.active === false ? t('actions.inactive', { name }) : name
   }
   function option(key: string, id: string) {
     const found = names().fields.find((f) => f.key === key)?.options?.find((o) => o.id === id)
     if (!found) return unknown(id)
-    return isolate(found.value) + (found.disabled ? ` (${t('fields.disabled')})` : '')
+    const name = isolate(found.value)
+    return found.disabled ? t('actions.disabled', { name }) : name
   }
   const named = (key: string, id: string) => !key || holdsPeople(kindIn(names(), key)) ? person(id) : option(key, id)
   const priority = (id: string) => translate('priority', names().priorities.find((p) => p.id === id)?.name ?? id)

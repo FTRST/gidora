@@ -1,34 +1,50 @@
+import { computed } from 'vue'
 import { createI18n } from 'vue-i18n'
-import de from './locales/de.json'
-import en from './locales/en.json'
-import fr from './locales/fr.json'
-import he from './locales/he.json'
-import ptBR from './locales/pt-BR.json'
+import languages from './locales/languages.json'
+import { pluralRule } from './plurals.mjs'
 
-/** Every language Gidora ships, named in its own language. */
-export const languages = [
-  { code: 'en', name: 'English', dir: 'ltr' },
-  { code: 'de', name: 'Deutsch', dir: 'ltr' },
-  { code: 'fr', name: 'Français', dir: 'ltr' },
-  { code: 'pt-BR', name: 'Português (Brasil)', dir: 'ltr' },
-  { code: 'he', name: 'עברית', dir: 'rtl' },
-] as const
-
-export type Locale = (typeof languages)[number]['code']
+export { languages, pluralRule }
+export type Locale = string
 
 export const i18n = createI18n({
   legacy: false,
-  locale: 'en' as Locale,
+  locale: 'en',
   fallbackLocale: 'en',
-  messages: { en, de, fr, 'pt-BR': ptBR, he },
+  fallbackWarn: false,
+  missingWarn: false,
+  pluralRules: Object.fromEntries(languages.map(({ code }) => [code, pluralRule(code)])),
+  messages: {} as Record<string, Record<string, string>>,
 })
 
-/** The first shipped language that the browser asks for, or English. */
-export function matchLocale(wanted: readonly string[]): Locale {
+const files = import.meta.glob<Record<string, string>>(['./locales/??.json', './locales/??-??.json'], { import: 'default' })
+
+export async function loadLanguage(code: string) {
+  const language = languages.find((l) => l.code === code)
+  if (!language) throw new RangeError(code)
+  await Promise.all((language.required ? [code] : [code, 'en']).map(async (tag) => {
+    if (i18n.global.availableLocales.includes(tag)) return
+    const messages = await files[`./locales/${tag}.json`]!()
+    i18n.global.setLocaleMessage(tag, messages)
+  }))
+}
+
+export const collator = computed(() => new Intl.Collator(i18n.global.locale.value))
+
+const search = computed(() => new Intl.Collator(i18n.global.locale.value, { usage: 'search', sensitivity: 'accent' }))
+export const sameText = (a: string, b: string) => search.value.compare(a, b) === 0
+export const lower = (s: string) => s.toLocaleLowerCase(i18n.global.locale.value)
+
+export function matchLocale(wanted: readonly string[], available = languages.map((l) => l.code)): Locale {
+  let deferred
   for (const tag of wanted) {
-    const base = tag.toLowerCase().split('-')[0]
-    const match = languages.find((l) => l.code.toLowerCase().split('-')[0] === base)
-    if (match) return match.code
+    const lower = tag.toLowerCase()
+    const exact = available.find((code) => code.toLowerCase() === lower)
+    if (exact) return exact
+    const base = lower.split('-')[0]
+    const match = available.find((code) => code.toLowerCase().split('-')[0] === (base === 'no' || base === 'nn' ? 'nb' : base))
+    if (!match) continue
+    if (match === 'zh-CN' && /-(tw|hk|hant)(-|$)/.test(lower)) deferred = match
+    else return match
   }
-  return 'en'
+  return deferred ?? 'en'
 }

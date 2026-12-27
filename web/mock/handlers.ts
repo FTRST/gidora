@@ -1,3 +1,4 @@
+import languages from '../src/locales/languages.json' with { type: 'json' }
 import { fieldSchemes } from './fieldSchemes.ts'
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
@@ -613,7 +614,7 @@ export const handlers: Handlers = {
     return undefined
   },
   setLanguage: ({ state, body }) => {
-    if (!['de', 'en', 'fr', 'he', 'pt-BR'].includes(body)) throw new ApiError(400, 'Send a language such as en or pt-BR.')
+    if (!languages.some((l) => l.code === body)) throw new ApiError(400, 'Send a language such as en or pt-BR.')
     state.languages.set(state.me, body)
     return undefined
   },

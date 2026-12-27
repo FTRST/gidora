@@ -236,7 +236,7 @@ const refocus = () => catchFocus(() => document.querySelector<HTMLElement>('#add
             </ul>
             <div class="flex flex-wrap gap-2">
               <AppButton @click="start(l)">{{ t('members.add') }}</AppButton>
-              <AppButton v-if="!l.id || Number(l.id) !== current.defaultSecurityLevelId" :aria-label="t('action.delete') + ' ' + isolate(l.name)" @click="levels.splice(n, 1); refocus()">{{ t('action.delete') }}</AppButton>
+              <AppButton v-if="!l.id || Number(l.id) !== current.defaultSecurityLevelId" :aria-label="t('action.deleteNamed', { name: isolate(l.name) })" @click="levels.splice(n, 1); refocus()">{{ t('action.delete') }}</AppButton>
             </div>
           </fieldset>
         </div>

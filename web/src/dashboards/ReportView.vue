@@ -28,7 +28,7 @@ const to = computed(() => {
     </template>
   </p>
   <p class="mb-3 text-sm text-muted">
-    <template v-if="report.kind === 'progress' || report.kind === 'history'">{{ t('progress.lastDays', { count: n(config.days) }) }}</template>
+    <template v-if="report.kind === 'progress' || report.kind === 'history'">{{ t('progress.lastDays', { count: n(config.days) }, config.days) }}</template>
     <template v-else>{{ t(report.data.field && config.by === 'estimates' ? 'estimate.title' : 'roles.issues') }}</template>
     <template v-if="report.kind === 'progress'"> · {{ t(config.per === 'week' ? 'progress.week' : 'report.day') }}</template>
   </p>

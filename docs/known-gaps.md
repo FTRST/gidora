@@ -8,6 +8,8 @@ what you can work on. Missing from this list? That is worth
 no [security review](paths/README.md#security), and nothing limits repeated
 sign-in attempts.
 
+The five current languages are complete. [Additional languages](designs/i6-many-languages.md) are planned. Partial translations will show English for missing messages.
+
 ## In the web app
 
 - [Bulk changes](designs/a14-bulk-changes.md) edit one field at a time and leave out

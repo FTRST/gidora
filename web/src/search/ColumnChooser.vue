@@ -11,7 +11,7 @@ import { extras, isFixed, most, type Column } from './columns'
 
 const props = defineProps<{ all: Map<string, Column>; shown: string[]; standard: string[]; inFilter: boolean }>()
 const emit = defineEmits<{ choose: [ids: string[]]; defaults: [ids: string[]] }>()
-const { t } = useI18n()
+const { t, n } = useI18n()
 const session = useSessionStore()
 const busy = ref(false)
 const failed = ref(false)
@@ -91,7 +91,7 @@ async function applyForAll() {
     <template #footer="{ close }">
       <div class="min-w-0 grow basis-60 wrap-anywhere">
         <p v-if="inFilter" class="text-sm text-muted">{{ t('results.inFilter') }}</p>
-        <p role="alert" class="font-bold text-accent">{{ count > most ? t('results.limit', { max: most, count }) : failed ? t('issue.saveFailed') : '' }}</p>
+        <p role="alert" class="font-bold text-accent">{{ count > most ? t('results.limit', { max: n(most), count: n(count) }, most) : failed ? t('issue.saveFailed') : '' }}</p>
       </div>
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton v-if="session.administrator" @click="applyForAll">{{ t('results.forAll') }}</AppButton>

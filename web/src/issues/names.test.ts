@@ -14,13 +14,13 @@ function names() {
 
 afterEach(() => useLocaleStore().choose('en'))
 
-it('translates a built-in name only as what it is', () => {
+it('translates a built-in name only as what it is', async () => {
   setActivePinia(createPinia())
-  useLocaleStore().choose('de')
+  await useLocaleStore().choose('de')
   const name = names()
   expect(name('priority', 'High')).toBe(de['name.high'])
   expect(name('status', 'Done')).toBe(de['name.done'])
-  expect(name('resolution', 'Done')).toBe(de['name.done'])
+  expect(name('resolution', 'Done')).toBe(de['name.resolved'])
   expect(name('role', 'Member')).toBe(de['name.member'])
   expect(name('type', 'Bug')).toBe(de['name.bug'])
   for (const other of ['High', 'Member', 'Bug', 'constructor', 'done']) expect(name('status', other)).toBe(other)

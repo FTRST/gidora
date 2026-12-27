@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collator } from '../i18n'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -34,7 +35,7 @@ const boards = shallowRef<Board[]>([])
 /** The boards of a project, its first one first. */
 const boardsOf = (key: string) => boards.value.filter((b) => b.key === key).sort((a, b) => a.id - b.id)
 const projects = computed(() => [...new Map(boards.value.map((b) => [b.key, { value: b.key, label: `${b.project} (${b.key})` }])).values()]
-  .sort((a, b) => a.label.localeCompare(b.label)))
+  .sort((a, b) => collator.value.compare(a.label, b.label)))
 const columns = shallowRef<Column[]>([])
 const issues = shallowRef<Card[]>([])
 const transitionIds = shallowRef(new Set<string>())

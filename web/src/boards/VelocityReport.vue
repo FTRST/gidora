@@ -31,7 +31,7 @@ const series = computed<Series[]>(() => [
   { name: t('report.finishedWork'), values: sprints.value.map((s) => known(s.finished, by.value)), look: 'done' },
 ])
 const write = (work: Work | undefined) => !work ? t('progress.notKnown') : by.value === 'issues' ? n(work.issues)
-  : show(work.estimate ?? '0') + (work.missing ? ` (${t('estimate.missing', { count: work.missing })})` : '')
+  : show(work.estimate ?? '0', work.missing, true)
 </script>
 
 <template>

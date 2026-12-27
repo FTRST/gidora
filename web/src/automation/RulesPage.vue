@@ -12,7 +12,7 @@ import { all, maxRules, message, type Rule } from './rules'
 import RuleSchedule from './RuleSchedule.vue'
 import RuleState from './RuleState.vue'
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const project = computed(() => String(route.params.key))
@@ -45,7 +45,7 @@ watch(project, () => {
 <template>
   <PageHeader :title="t('automation.title')">
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project}`">{{ t('issue.project') }}</RouterLink>
-    <AppButton v-if="status === 'ready' && rules!.length < maxRules" @click="adding = true">{{ t('rules.add') }}</AppButton>
+    <AppButton v-if="status === 'ready' && rules!.length < maxRules" @click="adding = true">{{ t('automation.add') }}</AppButton>
   </PageHeader>
   <EmptyState v-if="status === 'missing'" :title="t('project.notFound')" :text="t('project.notFoundText')" />
   <EmptyState v-else-if="status === 'forbidden'" :title="t('automation.forbidden')" />
@@ -53,7 +53,7 @@ watch(project, () => {
   <LoadingSpinner v-else-if="status === 'loading'" />
   <div v-else class="max-w-3xl wrap-anywhere">
     <p class="mb-4 max-w-prose">{{ t('automation.about') }}</p>
-    <p v-if="rules!.length >= maxRules" class="mb-4 font-bold">{{ t('automation.projectFull', { max: maxRules }) }}</p>
+    <p v-if="rules!.length >= maxRules" class="mb-4 font-bold">{{ t('automation.projectFull', { max: n(maxRules) }, maxRules) }}</p>
     <EmptyState v-if="!rules!.length" :title="t('automation.none')" />
     <ul v-else>
       <li v-for="r in rules" :key="r.id" class="border-t border-hair py-4">
