@@ -154,6 +154,7 @@
   "audit.to": "Bis einschließlich (UTC)",
   "audit.trashed": "In den Papierkorb verschoben",
   "audit.try": "Verwenden Sie weniger Filter oder wählen Sie einen längeren Zeitraum.",
+  "audit.version": "Versionsnummer",
   "audit.words": "Suchbegriffe",
   "automation.about": "Eine Regel handelt von selbst, wenn mit einem Vorgang dieses Projekts etwas geschieht. Zum Beispiel weist sie neue Vorgänge zu oder ändert den Status, wenn jemand einen Kommentar schreibt.",
   "automation.actionMissing": "Fügen Sie mindestens eine Aktion hinzu.",

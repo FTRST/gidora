@@ -154,6 +154,7 @@
   "audit.to": "Au inclus (UTC)",
   "audit.trashed": "Mise à la corbeille",
   "audit.try": "Utilisez moins de filtres ou élargissez la période.",
+  "audit.version": "Numéro de version",
   "audit.words": "Mots à rechercher",
   "automation.about": "Une règle agit d’elle-même quand quelque chose arrive à un ticket de ce projet. Par exemple, elle désigne un responsable pour les nouveaux tickets ou change l’état d’un ticket quand quelqu’un écrit un commentaire.",
   "automation.actionMissing": "Ajoutez au moins une action.",

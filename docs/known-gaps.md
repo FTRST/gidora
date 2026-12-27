@@ -180,6 +180,11 @@ in English.
   are in the way. You can change their type from search.
 
 - [Priorities](designs/a10-priorities.md) have six fixed drawings, no uploaded icons and English names only; names per language are left for later. Every scheme follows the one global priority order, so a project can't order its priorities differently, and priorities have no properties yet. Computed priorities are not available.
+- [Issue and workflow operations](designs/a24-issue-operations.md) omit legacy user conversion,
+  the invalid JQL log and both issue limit reports. The picker has no recent views.
+  ZIP listings exclude ZIP64 and directories over 1 MiB or 1000 entries.
+  Workflow history starts with the next publication or rename. It shows at most 20 versions
+  per workflow within 365 days. Validation reports the first blocking error.
 - [Workflow schemes](designs/a18-workflow-schemes.md) have no drafts or background publication.
   Restore deleted projects before editing their shared scheme. Workflow changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).

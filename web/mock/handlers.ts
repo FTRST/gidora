@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { issueOperations, historyOf } from './issueOperations.ts'
 import { administrationHandlers } from './administration.ts'
 import { archiveHandlers, archiveOf } from './archive.ts'
 import { bulkHandlers, submit } from './bulk.ts'
@@ -621,6 +622,7 @@ export const handlers: Handlers = {
   ...automationHandlers(record),
   ...workflowSchemeHandlers(findProject, record),
   ...workflowHandlers(findProject, record),
+  ...issueOperations(findIssue, record),
   ...draftHandlers(record),
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
@@ -1089,14 +1091,7 @@ export const handlers: Handlers = {
     return undefined
   },
   getCommentVisibilityChoices: (c) => choices(c.state, issueOf(c)).map((limit) => readers(c.state, limit)),
-  getChangeLogs: (c) => {
-    const ids = new Set(activeFields(c.state).map((f) => f.id))
-    const changes = issueOf(c).changes.map((entry) => ({
-      ...entry, items: entry.items.filter((x) => (!x.field.startsWith('customfield_') || ids.has(x.field))
-        && (!x.linked || c.state.issues.some((i) => i.id === x.linked && seesIssue(c.state, i)))),
-    }))
-    return page(c.query, changes.filter((x) => x.items.length).map(c.view.change))
-  },
+  getChangeLogs: (c) => page(c.query, historyOf(c, issueOf(c))),
 
   getTransitions: (c) => {
     const issue = issueOf(c)

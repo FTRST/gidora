@@ -127,7 +127,7 @@ func (c *catalog) miss(p api.WorkflowDraftProblem, err error) error {
 	return nil
 }
 
-func (c *catalog) save(create bool) (any, error) {
+func (c *catalog) save(create bool) (*api.WorkflowReadResponse, error) {
 	// Both operations share the graph fields. The create request adds a name.
 	type definition api.WorkflowUpdate
 	var in struct {
@@ -167,7 +167,12 @@ func (c *catalog) save(create bool) (any, error) {
 		return ref
 	}
 	out := []api.JiraWorkflow{}
+	seen := map[string]bool{}
 	for _, input := range in.Workflows {
+		if !create && seen[input.Id] {
+			return nil, bad("Supply each workflow only once.")
+		}
+		seen[input.Id] = true
 		f := api.JiraWorkflow{Scope: scope(), IsEditable: ptr(true), Name: ptr(strings.TrimSpace(input.Name)), Description: ptr(value(input.Description))}
 		ids := []string{}
 		for _, s := range input.Statuses {
@@ -237,7 +242,7 @@ func (c *catalog) save(create bool) (any, error) {
 		}
 		out = append(out, f)
 	}
-	return api.WorkflowReadResponse{Workflows: &out, Statuses: ptr(c.details(out))}, nil
+	return &api.WorkflowReadResponse{Workflows: &out, Statuses: ptr(c.details(out))}, nil
 }
 
 func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) string, old *api.JiraWorkflow) ([]api.WorkflowTransitions, error) {

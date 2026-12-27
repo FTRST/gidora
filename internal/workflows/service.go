@@ -48,6 +48,7 @@ func newCatalog(ctx context.Context, tx pgx.Tx, u auth.User) *catalog {
 
 // Routes registers status, workflow and project assignment operations.
 func Routes(mux *http.ServeMux, a *auth.Service) {
+	operationRoutes(mux, a)
 	draftRoutes(mux, a)
 	schemeRoutes(mux, a)
 	for _, pattern := range []string{
@@ -116,6 +117,9 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 					out, err = c.assign(project)
 				case strings.HasSuffix(pattern, "/name"):
 					out, err = c.rename(r.PathValue("id"))
+					if err == nil {
+						err = c.snapshot(r.PathValue("id"))
+					}
 				case strings.Contains(pattern, "/statuses"):
 					out, err = c.status(r)
 				default:
@@ -396,7 +400,7 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if strings.HasSuffix(r.URL.Path, "/create") || strings.HasSuffix(r.URL.Path, "/update") {
-		return c.save(strings.HasSuffix(r.URL.Path, "/create"))
+		return c.publishGraphs(strings.HasSuffix(r.URL.Path, "/create"))
 	}
 	var in api.WorkflowReadRequest
 	if r.Method == "POST" {

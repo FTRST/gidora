@@ -30,6 +30,7 @@ const categories: Record<string, string> = {
 }
 /** Fields are columns of the server. Those without a name here are shown as they are. */
 const fields: Record<string, string> = {
+  version: 'audit.version',
   board_id: 'nav.board', filter_id: 'search.jql',
   expires_at: 'audit.expiration', grant_id: 'audit.access', field_ids: 'results.fields', property_keys: 'audit.propertyKeys',
   account_id: 'audit.account', actor: 'audit.account', owner: 'webhook.owner', lead_account_id: 'access.lead', group_id: 'groups.group',

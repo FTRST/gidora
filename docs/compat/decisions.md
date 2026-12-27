@@ -813,6 +813,37 @@ from them on purpose. Newest last.
 | Bulk issue property limits | Up to 10 properties and 10,000 issues in `bulkSetIssuesPropertiesList`; up to 100 issues and 10 properties each in `bulkSetIssuePropertiesByIssue`. The answers are 303 with a finished task, as deleting a field does. | The published limits, and there is no task service. |
 | Property operations | Keys answer `{"keys":[{"key","self"}]}`, sorted, and getting one answers `{"key","value"}`. Setting answers 201 for a new key and 200 when it replaces one, with the property; deleting answers 204. A missing thing or key gives 404, also when the thing is hidden; a visible thing without permission gives 403. Changes leave `updated`, history, notifications and site webhooks alone. Program webhooks can ask for single changes (H4). | Hidden things answer like missing ones, and property data is not issue content. |
 | A project without room for files (W8) | Adding attachments gives 413 and keeps none of the request's files. `errors.room` is `none` when the project is full, and `some` when only these files don't fit. No answer names a size. | Only people who manage the project may know what its files use. The web app must tell both from a file that is too large. |
+
+### A24. Issues, search and workflows
+
+| Operation | Decision | Reason |
+|---|---|---|
+| getCommentsByIds | Return one page in ID order, once per visible ID. Accept 1–1000 IDs. Ignore expand. | Use the same body, author and restrictions as on an issue. |
+| getChangeLogsByIds | A hidden issue gives 404. Within the issue omit missing changes and private links. Return one page in ID order. | Match the single history. |
+| getBulkChangelogs | Filter by any visible field ID before paging. Keep all visible items of each matching change. Use a decimal offset in date, issue and change order. Group by first appearance on the page. | The unit of paging is a change. A hidden item cannot cause a match. |
+| Direct reads | Explicit IDs can read comments, files and history of archived issues. Search and picker omit them. | Archived work stays readable. |
+| matchIssues | Keep a result per query in request order. Return distinct IDs in ascending order and errors within the affected result. | Other queries can still succeed. |
+| getIssuePickerResource | One section of up to 20 matches by key or summary, with the same ordering as key suggestions. Include subtasks and their parents unless excluded. | No record of recent views. |
+| getAutoCompletePost | Use the GET catalog regardless of filters. | Fields are shared and names remain distinct. |
+| sanitiseJqlQueries | Accept up to 20 distinct account and query pairs. Allow self or anonymous recipients. Only server administrators can choose others. Parse with the caller's catalog and substitute IDs only for references the caller can resolve. Return an error for an unknown or ambiguous private reference. | Never turn a guess at a hidden name into an ID. Bound the number of recipient lookups. |
+| migrateQueries | Omit. | Gidora never used legacy user keys. |
+| getAuditEntries | Omit. | Gidora keeps no log of searches affected by JQL changes. |
+| getIssueLimitReport | Omit. | No index records issues near or over entity limits. |
+| getIssueAdfLimitReport | Omit. | No index records rich text size breaches. |
+| expandAttachmentForHumans | Use the base name as label, the full path and a byte count with B. | No content inspection or guessing media types. |
+| expandAttachmentForMachines | Return directory order, zero-based indexes and uncompressed byte counts. Both reads allow one disk, 1000 entries, 1024 UTF-8 bytes per name and a 1 MiB directory. Reject unsafe paths, ZIP64 and invalid directories with 409. | Bound storage reads and memory independently of compressed size. |
+| getStatus | Prefer ID over name. Require a workflow assigned to a visible project. | The singular operation asks for an active status. |
+| getStatusCategory | Accept category key, ID or name. | Reuse the metadata lookup. |
+| getStatusesByName | Match 1–50 names ignoring case. A project filter limits results to its scheme. | Status names are global. |
+| getProjectUsagesForStatus, getProjectUsagesForWorkflow | Include defaults and overrides once per visible project. All usage pages use decimal offsets over sorted string IDs. | Follow project assignments, including unused mappings. |
+| getProjectIssueTypeUsagesForStatus, getWorkflowProjectIssueTypeUsages | Consider only offered issue types and use the effective workflow for each. | An override replaces the default. |
+| getWorkflowUsagesForStatus, getWorkflowSchemeUsagesForWorkflow | Include unused entries. Require server administration for workflow and scheme lookups. Status and project lists follow browse access. | Match the catalog and assignment pages. |
+| listWorkflowHistory | Capture saves, draft publication, renames and imports from installation onward. Show the latest 20 within 365 days, newest first. Prune on write and cascade on deletion. | No historical snapshot or timestamp can be inferred from the administration log. |
+| readWorkflowFromHistory | Return the saved graph and status metadata. Later shared status edits leave the snapshot alone. Only administrators read history. | Preserve what was published, including private rule configuration. |
+| workflowCapabilities | Global software workflows support restrictions, assignee changes, field changes and transition screens. | These are the rule keys accepted on save. |
+| copyWorkflow | Validate a new graph with shared status IDs and a fresh name. Default to an empty description. | A second status with the same name would conflict. |
+| validateCreateWorkflows, validateUpdateWorkflows | Use a rolled-back save. Report the first blocking error. No advisory warnings. Reject repeated workflow IDs in one update. | The writer stops at the first error and each version needs its own snapshot. |
+| readWorkflowPreviews | Require project administration, match any requested ID, name or offered type, and omit rule settings. | The diagram needs the edges without private configuration. |
 | Program webhook authorization (H4) | Require both published scopes on a delegated token. Answer 403 for other callers. Close site webhook operations to programs, including those acting for administrators. | A grant must cover reading work and sending it elsewhere. A site subscription would survive withdrawal. |
 | Program webhook ownership | Bind to the exact grant. Show live counts on the program and personal lists. Keep settings and failures out of the site webhook pages. | A replacement grant cannot inherit subscriptions. Administrators need no access to queries or URL paths. |
 | Program webhook lifetime | Expire 30 days after registration or renewal. End on loss of the grant, either scope, active account or program. A POST in flight can finish. | Use H3 withdrawal and expiry without holding locks over the network. |

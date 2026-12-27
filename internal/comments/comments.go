@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -28,6 +29,7 @@ type Service struct {
 
 // Routes adds the comment operations, apart from Get.
 func (s *Service) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /rest/api/3/comment/list", s.Auth.Require(s.byIDs))
 	const all = "/rest/api/3/issue/{issueIdOrKey}/comment"
 	mux.HandleFunc("GET "+all, s.Auth.Require(s.page))
 	mux.HandleFunc("POST "+all, s.Auth.Require(s.add))
@@ -51,16 +53,40 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// from starts every query for comments. $1 is the viewer and $2 the issue.
-var from = ` FROM comments c JOIN issues i ON i.id = c.issue_id LEFT JOIN roles r ON r.id = c.role_id LEFT JOIN groups g ON g.id = c.group_id
-	WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.VisibleComment("c", "i", "$1") + ` AND c.issue_id = $2`
+// Both single and bulk reads start with the same visibility checks.
+var visible = ` FROM comments c JOIN issues i ON i.id = c.issue_id LEFT JOIN roles r ON r.id = c.role_id LEFT JOIN groups g ON g.id = c.group_id
+	WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.VisibleComment("c", "i", "$1")
+var from = visible + ` AND c.issue_id = $2`
 
 // list returns comments that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $3.
 func list(ctx context.Context, db querier, viewer auth.User, issueID int64, rest string, args ...any) ([]comment, error) {
+	return selectComments(ctx, db, from+rest, append([]any{viewer.AccountID, issueID}, args...)...)
+}
+
+func (s *Service) byIDs(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[api.IssueCommentListRequestBean](w, r)
+	if err != nil {
+		return err
+	}
+	if len(in.Ids) == 0 || len(in.Ids) > 1000 {
+		return httpapi.Fail(400, "Send 1 to 1000 comment IDs.")
+	}
+	found, err := selectComments(r.Context(), s.DB, visible+" AND c.id=ANY($2) ORDER BY c.id", u.AccountID, in.Ids)
+	if err != nil {
+		return err
+	}
+	values, err := s.write(r, u, found...)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, map[string]any{"values": values, "total": len(values), "isLast": true, "startAt": 0, "maxResults": 1000})
+	return nil
+}
+
+func selectComments(ctx context.Context, db querier, clause string, args ...any) ([]comment, error) {
 	rows, err := db.Query(ctx, `SELECT c.id, c.issue_id, c.author_account_id, c.body, c.created_at, c.edited_at,
-			coalesce(c.visibility, ''), coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text), coalesce(c.rule_id, 0)`+from+rest,
-		append([]any{viewer.AccountID, issueID}, args...)...)
+			coalesce(c.visibility, ''), coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text), coalesce(c.rule_id, 0)`+clause, args...)
 	if err != nil {
 		return nil, err
 	}

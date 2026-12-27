@@ -244,6 +244,78 @@ func (e AutomationScheduleDays) Valid() bool {
 	}
 }
 
+// Defines values for AvailableWorkflowConnectRuleRuleType.
+const (
+	AvailableWorkflowConnectRuleRuleTypeCondition AvailableWorkflowConnectRuleRuleType = "Condition"
+	AvailableWorkflowConnectRuleRuleTypeFunction  AvailableWorkflowConnectRuleRuleType = "Function"
+	AvailableWorkflowConnectRuleRuleTypeScreen    AvailableWorkflowConnectRuleRuleType = "Screen"
+	AvailableWorkflowConnectRuleRuleTypeValidator AvailableWorkflowConnectRuleRuleType = "Validator"
+)
+
+// Valid indicates whether the value is a known member of the AvailableWorkflowConnectRuleRuleType enum.
+func (e AvailableWorkflowConnectRuleRuleType) Valid() bool {
+	switch e {
+	case AvailableWorkflowConnectRuleRuleTypeCondition:
+		return true
+	case AvailableWorkflowConnectRuleRuleTypeFunction:
+		return true
+	case AvailableWorkflowConnectRuleRuleTypeScreen:
+		return true
+	case AvailableWorkflowConnectRuleRuleTypeValidator:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AvailableWorkflowForgeRuleRuleType.
+const (
+	AvailableWorkflowForgeRuleRuleTypeCondition AvailableWorkflowForgeRuleRuleType = "Condition"
+	AvailableWorkflowForgeRuleRuleTypeFunction  AvailableWorkflowForgeRuleRuleType = "Function"
+	AvailableWorkflowForgeRuleRuleTypeScreen    AvailableWorkflowForgeRuleRuleType = "Screen"
+	AvailableWorkflowForgeRuleRuleTypeValidator AvailableWorkflowForgeRuleRuleType = "Validator"
+)
+
+// Valid indicates whether the value is a known member of the AvailableWorkflowForgeRuleRuleType enum.
+func (e AvailableWorkflowForgeRuleRuleType) Valid() bool {
+	switch e {
+	case AvailableWorkflowForgeRuleRuleTypeCondition:
+		return true
+	case AvailableWorkflowForgeRuleRuleTypeFunction:
+		return true
+	case AvailableWorkflowForgeRuleRuleTypeScreen:
+		return true
+	case AvailableWorkflowForgeRuleRuleTypeValidator:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AvailableWorkflowSystemRuleRuleType.
+const (
+	AvailableWorkflowSystemRuleRuleTypeCondition AvailableWorkflowSystemRuleRuleType = "Condition"
+	AvailableWorkflowSystemRuleRuleTypeFunction  AvailableWorkflowSystemRuleRuleType = "Function"
+	AvailableWorkflowSystemRuleRuleTypeScreen    AvailableWorkflowSystemRuleRuleType = "Screen"
+	AvailableWorkflowSystemRuleRuleTypeValidator AvailableWorkflowSystemRuleRuleType = "Validator"
+)
+
+// Valid indicates whether the value is a known member of the AvailableWorkflowSystemRuleRuleType enum.
+func (e AvailableWorkflowSystemRuleRuleType) Valid() bool {
+	switch e {
+	case AvailableWorkflowSystemRuleRuleTypeCondition:
+		return true
+	case AvailableWorkflowSystemRuleRuleTypeFunction:
+		return true
+	case AvailableWorkflowSystemRuleRuleTypeScreen:
+		return true
+	case AvailableWorkflowSystemRuleRuleTypeValidator:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BoardColumnsFilter.
 const (
 	BoardColumnsFilterSlow    BoardColumnsFilter = "slow"
@@ -2047,6 +2119,27 @@ func (e JiraStatusStatusCategory) Valid() bool {
 	}
 }
 
+// Defines values for JiraWorkflowPreviewStatusStatusCategory.
+const (
+	JiraWorkflowPreviewStatusStatusCategoryDONE       JiraWorkflowPreviewStatusStatusCategory = "DONE"
+	JiraWorkflowPreviewStatusStatusCategoryINPROGRESS JiraWorkflowPreviewStatusStatusCategory = "IN_PROGRESS"
+	JiraWorkflowPreviewStatusStatusCategoryTODO       JiraWorkflowPreviewStatusStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the JiraWorkflowPreviewStatusStatusCategory enum.
+func (e JiraWorkflowPreviewStatusStatusCategory) Valid() bool {
+	switch e {
+	case JiraWorkflowPreviewStatusStatusCategoryDONE:
+		return true
+	case JiraWorkflowPreviewStatusStatusCategoryINPROGRESS:
+		return true
+	case JiraWorkflowPreviewStatusStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for JiraWorkflowStatusStatusCategory.
 const (
 	JiraWorkflowStatusStatusCategoryDONE       JiraWorkflowStatusStatusCategory = "DONE"
@@ -2425,6 +2518,24 @@ func (e OrderOfIssueTypesPosition) Valid() bool {
 	case OrderOfIssueTypesPositionFirst:
 		return true
 	case OrderOfIssueTypesPositionLast:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewConditionGroupConfigurationOperation.
+const (
+	PreviewConditionGroupConfigurationOperationALL PreviewConditionGroupConfigurationOperation = "ALL"
+	PreviewConditionGroupConfigurationOperationANY PreviewConditionGroupConfigurationOperation = "ANY"
+)
+
+// Valid indicates whether the value is a known member of the PreviewConditionGroupConfigurationOperation enum.
+func (e PreviewConditionGroupConfigurationOperation) Valid() bool {
+	switch e {
+	case PreviewConditionGroupConfigurationOperationALL:
+		return true
+	case PreviewConditionGroupConfigurationOperationANY:
 		return true
 	default:
 		return false
@@ -3394,6 +3505,27 @@ func (e TimeTrackingConfigurationTimeFormat) Valid() bool {
 	}
 }
 
+// Defines values for TransitionPreviewType.
+const (
+	TransitionPreviewTypeDIRECTED TransitionPreviewType = "DIRECTED"
+	TransitionPreviewTypeGLOBAL   TransitionPreviewType = "GLOBAL"
+	TransitionPreviewTypeINITIAL  TransitionPreviewType = "INITIAL"
+)
+
+// Valid indicates whether the value is a known member of the TransitionPreviewType enum.
+func (e TransitionPreviewType) Valid() bool {
+	switch e {
+	case TransitionPreviewTypeDIRECTED:
+		return true
+	case TransitionPreviewTypeGLOBAL:
+		return true
+	case TransitionPreviewTypeINITIAL:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TransitionUpdateDTOType.
 const (
 	TransitionUpdateDTOTypeDIRECTED TransitionUpdateDTOType = "DIRECTED"
@@ -3616,6 +3748,42 @@ func (e UserPickerUserAccountType) Valid() bool {
 	case UserPickerUserAccountTypeCustomer:
 		return true
 	case UserPickerUserAccountTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ValidationOptionsForCreateLevels.
+const (
+	ValidationOptionsForCreateLevelsERROR   ValidationOptionsForCreateLevels = "ERROR"
+	ValidationOptionsForCreateLevelsWARNING ValidationOptionsForCreateLevels = "WARNING"
+)
+
+// Valid indicates whether the value is a known member of the ValidationOptionsForCreateLevels enum.
+func (e ValidationOptionsForCreateLevels) Valid() bool {
+	switch e {
+	case ValidationOptionsForCreateLevelsERROR:
+		return true
+	case ValidationOptionsForCreateLevelsWARNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ValidationOptionsForUpdateLevels.
+const (
+	ValidationOptionsForUpdateLevelsERROR   ValidationOptionsForUpdateLevels = "ERROR"
+	ValidationOptionsForUpdateLevelsWARNING ValidationOptionsForUpdateLevels = "WARNING"
+)
+
+// Valid indicates whether the value is a known member of the ValidationOptionsForUpdateLevels enum.
+func (e ValidationOptionsForUpdateLevels) Valid() bool {
+	switch e {
+	case ValidationOptionsForUpdateLevelsERROR:
+		return true
+	case ValidationOptionsForUpdateLevelsWARNING:
 		return true
 	default:
 		return false
@@ -3934,6 +4102,51 @@ func (e WebhookProblem) Valid() bool {
 	}
 }
 
+// Defines values for WorkflowCapabilitiesEditorScope.
+const (
+	WorkflowCapabilitiesEditorScopeGLOBAL  WorkflowCapabilitiesEditorScope = "GLOBAL"
+	WorkflowCapabilitiesEditorScopePROJECT WorkflowCapabilitiesEditorScope = "PROJECT"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowCapabilitiesEditorScope enum.
+func (e WorkflowCapabilitiesEditorScope) Valid() bool {
+	switch e {
+	case WorkflowCapabilitiesEditorScopeGLOBAL:
+		return true
+	case WorkflowCapabilitiesEditorScopePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowCapabilitiesProjectTypes.
+const (
+	WorkflowCapabilitiesProjectTypesBusiness         WorkflowCapabilitiesProjectTypes = "business"
+	WorkflowCapabilitiesProjectTypesProductDiscovery WorkflowCapabilitiesProjectTypes = "product_discovery"
+	WorkflowCapabilitiesProjectTypesServiceDesk      WorkflowCapabilitiesProjectTypes = "service_desk"
+	WorkflowCapabilitiesProjectTypesSoftware         WorkflowCapabilitiesProjectTypes = "software"
+	WorkflowCapabilitiesProjectTypesUnknown          WorkflowCapabilitiesProjectTypes = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowCapabilitiesProjectTypes enum.
+func (e WorkflowCapabilitiesProjectTypes) Valid() bool {
+	switch e {
+	case WorkflowCapabilitiesProjectTypesBusiness:
+		return true
+	case WorkflowCapabilitiesProjectTypesProductDiscovery:
+		return true
+	case WorkflowCapabilitiesProjectTypesServiceDesk:
+		return true
+	case WorkflowCapabilitiesProjectTypesSoftware:
+		return true
+	case WorkflowCapabilitiesProjectTypesUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkflowDraftProblemType.
 const (
 	WorkflowDraftProblemTypeAction        WorkflowDraftProblemType = "action"
@@ -3982,6 +4195,24 @@ func (e WorkflowDraftStatusStatusCategory) Valid() bool {
 	case WorkflowDraftStatusStatusCategoryINPROGRESS:
 		return true
 	case WorkflowDraftStatusStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowPreviewScopeType.
+const (
+	WorkflowPreviewScopeTypeGLOBAL  WorkflowPreviewScopeType = "GLOBAL"
+	WorkflowPreviewScopeTypePROJECT WorkflowPreviewScopeType = "PROJECT"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowPreviewScopeType enum.
+func (e WorkflowPreviewScopeType) Valid() bool {
+	switch e {
+	case WorkflowPreviewScopeTypeGLOBAL:
+		return true
+	case WorkflowPreviewScopeTypePROJECT:
 		return true
 	default:
 		return false
@@ -4042,6 +4273,66 @@ func (e WorkflowTransitionsType) Valid() bool {
 	case WorkflowTransitionsTypeGLOBAL:
 		return true
 	case WorkflowTransitionsTypeINITIAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowValidationErrorLevel.
+const (
+	WorkflowValidationErrorLevelERROR   WorkflowValidationErrorLevel = "ERROR"
+	WorkflowValidationErrorLevelWARNING WorkflowValidationErrorLevel = "WARNING"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowValidationErrorLevel enum.
+func (e WorkflowValidationErrorLevel) Valid() bool {
+	switch e {
+	case WorkflowValidationErrorLevelERROR:
+		return true
+	case WorkflowValidationErrorLevelWARNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowValidationErrorType.
+const (
+	RULE               WorkflowValidationErrorType = "RULE"
+	SCOPE              WorkflowValidationErrorType = "SCOPE"
+	STATUS             WorkflowValidationErrorType = "STATUS"
+	STATUSLAYOUT       WorkflowValidationErrorType = "STATUS_LAYOUT"
+	STATUSMAPPING      WorkflowValidationErrorType = "STATUS_MAPPING"
+	STATUSPROPERTY     WorkflowValidationErrorType = "STATUS_PROPERTY"
+	TRANSITION         WorkflowValidationErrorType = "TRANSITION"
+	TRANSITIONPROPERTY WorkflowValidationErrorType = "TRANSITION_PROPERTY"
+	TRIGGER            WorkflowValidationErrorType = "TRIGGER"
+	WORKFLOW           WorkflowValidationErrorType = "WORKFLOW"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowValidationErrorType enum.
+func (e WorkflowValidationErrorType) Valid() bool {
+	switch e {
+	case RULE:
+		return true
+	case SCOPE:
+		return true
+	case STATUS:
+		return true
+	case STATUSLAYOUT:
+		return true
+	case STATUSMAPPING:
+		return true
+	case STATUSPROPERTY:
+		return true
+	case TRANSITION:
+		return true
+	case TRANSITIONPROPERTY:
+		return true
+	case TRIGGER:
+		return true
+	case WORKFLOW:
 		return true
 	default:
 		return false
@@ -6085,6 +6376,13 @@ type ApprovalConfigurationConditionType string
 // ApprovalConfigurationExclude defines model for ApprovalConfiguration.Exclude.
 type ApprovalConfigurationExclude string
 
+// ApprovalConfigurationPreview defines model for ApprovalConfigurationPreview.
+type ApprovalConfigurationPreview struct {
+	Active             *string `json:"active,omitempty"`
+	TransitionApproved *string `json:"transitionApproved,omitempty"`
+	TransitionRejected *string `json:"transitionRejected,omitempty"`
+}
+
 // ArchiveIssueAsyncRequest defines model for ArchiveIssueAsyncRequest.
 type ArchiveIssueAsyncRequest struct {
 	Jql *string `json:"jql,omitempty"`
@@ -6140,6 +6438,39 @@ type Attachment struct {
 	Size                 *int64         `json:"size,omitempty"`
 	Thumbnail            *string        `json:"thumbnail,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// AttachmentArchiveEntry defines model for AttachmentArchiveEntry.
+type AttachmentArchiveEntry struct {
+	AbbreviatedName *string `json:"abbreviatedName,omitempty"`
+	EntryIndex      *int64  `json:"entryIndex,omitempty"`
+	MediaType       *string `json:"mediaType,omitempty"`
+	Name            *string `json:"name,omitempty"`
+	Size            *int64  `json:"size,omitempty"`
+}
+
+// AttachmentArchiveImpl defines model for AttachmentArchiveImpl.
+type AttachmentArchiveImpl struct {
+	Entries         *[]AttachmentArchiveEntry `json:"entries,omitempty"`
+	TotalEntryCount *int32                    `json:"totalEntryCount,omitempty"`
+}
+
+// AttachmentArchiveItemReadable defines model for AttachmentArchiveItemReadable.
+type AttachmentArchiveItemReadable struct {
+	Index     *int64  `json:"index,omitempty"`
+	Label     *string `json:"label,omitempty"`
+	MediaType *string `json:"mediaType,omitempty"`
+	Path      *string `json:"path,omitempty"`
+	Size      *string `json:"size,omitempty"`
+}
+
+// AttachmentArchiveMetadataReadable defines model for AttachmentArchiveMetadataReadable.
+type AttachmentArchiveMetadataReadable struct {
+	Entries         *[]AttachmentArchiveItemReadable `json:"entries,omitempty"`
+	Id              *int64                           `json:"id,omitempty"`
+	MediaType       *string                          `json:"mediaType,omitempty"`
+	Name            *string                          `json:"name,omitempty"`
+	TotalEntryCount *int64                           `json:"totalEntryCount,omitempty"`
 }
 
 // AttachmentMetadata defines model for AttachmentMetadata.
@@ -6353,6 +6684,61 @@ type AvailableDashboardGadgetsResponse struct {
 	Gadgets *[]AvailableDashboardGadget `json:"gadgets,omitempty"`
 }
 
+// AvailableWorkflowConnectRule defines model for AvailableWorkflowConnectRule.
+type AvailableWorkflowConnectRule struct {
+	AddonKey    *string                               `json:"addonKey,omitempty"`
+	CreateUrl   *string                               `json:"createUrl,omitempty"`
+	Description *string                               `json:"description,omitempty"`
+	EditUrl     *string                               `json:"editUrl,omitempty"`
+	ModuleKey   *string                               `json:"moduleKey,omitempty"`
+	Name        *string                               `json:"name,omitempty"`
+	RuleKey     *string                               `json:"ruleKey,omitempty"`
+	RuleType    *AvailableWorkflowConnectRuleRuleType `json:"ruleType,omitempty"`
+	ViewUrl     *string                               `json:"viewUrl,omitempty"`
+}
+
+// AvailableWorkflowConnectRuleRuleType defines model for AvailableWorkflowConnectRule.RuleType.
+type AvailableWorkflowConnectRuleRuleType string
+
+// AvailableWorkflowForgeRule defines model for AvailableWorkflowForgeRule.
+type AvailableWorkflowForgeRule struct {
+	Description *string                             `json:"description,omitempty"`
+	Id          *string                             `json:"id,omitempty"`
+	Name        *string                             `json:"name,omitempty"`
+	RuleKey     *string                             `json:"ruleKey,omitempty"`
+	RuleType    *AvailableWorkflowForgeRuleRuleType `json:"ruleType,omitempty"`
+}
+
+// AvailableWorkflowForgeRuleRuleType defines model for AvailableWorkflowForgeRule.RuleType.
+type AvailableWorkflowForgeRuleRuleType string
+
+// AvailableWorkflowSystemRule defines model for AvailableWorkflowSystemRule.
+type AvailableWorkflowSystemRule struct {
+	Description                     string                              `json:"description"`
+	IncompatibleRuleKeys            []string                            `json:"incompatibleRuleKeys"`
+	IsAvailableForInitialTransition bool                                `json:"isAvailableForInitialTransition"`
+	IsVisible                       bool                                `json:"isVisible"`
+	Name                            string                              `json:"name"`
+	RuleKey                         string                              `json:"ruleKey"`
+	RuleType                        AvailableWorkflowSystemRuleRuleType `json:"ruleType"`
+}
+
+// AvailableWorkflowSystemRuleRuleType defines model for AvailableWorkflowSystemRule.RuleType.
+type AvailableWorkflowSystemRuleRuleType string
+
+// AvailableWorkflowTriggerTypes defines model for AvailableWorkflowTriggerTypes.
+type AvailableWorkflowTriggerTypes struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Type        *string `json:"type,omitempty"`
+}
+
+// AvailableWorkflowTriggers defines model for AvailableWorkflowTriggers.
+type AvailableWorkflowTriggers struct {
+	AvailableTypes []AvailableWorkflowTriggerTypes `json:"availableTypes"`
+	RuleKey        string                          `json:"ruleKey"`
+}
+
 // AvatarUrlsBean defines model for AvatarUrlsBean.
 type AvatarUrlsBean struct {
 	N16x16 *string `json:"16x16,omitempty"`
@@ -6430,6 +6816,20 @@ type BoardQuickFilter struct {
 type BulkChangeOwnerDetails struct {
 	AutofixName bool   `json:"autofixName"`
 	NewOwner    string `json:"newOwner"`
+}
+
+// BulkChangelogRequestBean defines model for BulkChangelogRequestBean.
+type BulkChangelogRequestBean struct {
+	FieldIds       *[]string `json:"fieldIds,omitempty"`
+	IssueIdsOrKeys []string  `json:"issueIdsOrKeys"`
+	MaxResults     *int32    `json:"maxResults,omitempty"`
+	NextPageToken  *string   `json:"nextPageToken,omitempty"`
+}
+
+// BulkChangelogResponseBean defines model for BulkChangelogResponseBean.
+type BulkChangelogResponseBean struct {
+	IssueChangeLogs *[]IssueChangeLog `json:"issueChangeLogs,omitempty"`
+	NextPageToken   *string           `json:"nextPageToken,omitempty"`
 }
 
 // BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
@@ -7868,6 +8268,22 @@ type IssueBulkWatchOrUnwatchPayload struct {
 	SelectedIssueIdsOrKeys *[]string `json:"selectedIssueIdsOrKeys,omitempty"`
 }
 
+// IssueChangeLog defines model for IssueChangeLog.
+type IssueChangeLog struct {
+	ChangeHistories *[]Changelog `json:"changeHistories,omitempty"`
+	IssueId         *string      `json:"issueId,omitempty"`
+}
+
+// IssueChangelogIds defines model for IssueChangelogIds.
+type IssueChangelogIds struct {
+	ChangelogIds []int64 `json:"changelogIds"`
+}
+
+// IssueCommentListRequestBean defines model for IssueCommentListRequestBean.
+type IssueCommentListRequestBean struct {
+	Ids []int64 `json:"ids"`
+}
+
 // IssueCount defines model for IssueCount.
 type IssueCount struct {
 	Count   int64   `json:"count"`
@@ -8032,6 +8448,31 @@ type IssueLinkTypes struct {
 // IssueList defines model for IssueList.
 type IssueList struct {
 	IssueIds []string `json:"issueIds"`
+}
+
+// IssueMatches defines model for IssueMatches.
+type IssueMatches struct {
+	Matches []IssueMatchesForJQL `json:"matches"`
+}
+
+// IssueMatchesForJQL defines model for IssueMatchesForJQL.
+type IssueMatchesForJQL struct {
+	Errors        []string `json:"errors"`
+	MatchedIssues []int64  `json:"matchedIssues"`
+}
+
+// IssuePickerSuggestions defines model for IssuePickerSuggestions.
+type IssuePickerSuggestions struct {
+	Sections *[]IssuePickerSuggestionsIssueType `json:"sections,omitempty"`
+}
+
+// IssuePickerSuggestionsIssueType defines model for IssuePickerSuggestionsIssueType.
+type IssuePickerSuggestionsIssueType struct {
+	Id     *string           `json:"id,omitempty"`
+	Issues *[]SuggestedIssue `json:"issues,omitempty"`
+	Label  *string           `json:"label,omitempty"`
+	Msg    *string           `json:"msg,omitempty"`
+	Sub    *string           `json:"sub,omitempty"`
 }
 
 // IssueScreen defines model for IssueScreen.
@@ -8640,6 +9081,12 @@ type IssueUpdateMetadata struct {
 	Fields *map[string]FieldMetadata `json:"fields,omitempty"`
 }
 
+// IssuesAndJQLQueries defines model for IssuesAndJQLQueries.
+type IssuesAndJQLQueries struct {
+	IssueIds []int64  `json:"issueIds"`
+	Jqls     []string `json:"jqls"`
+}
+
 // IssuesUpdateBean defines model for IssuesUpdateBean.
 type IssuesUpdateBean struct {
 	IssueUpdates         *[]IssueUpdateDetails `json:"issueUpdates,omitempty"`
@@ -8989,6 +9436,20 @@ type JiraWorkflow struct {
 	Version                         *DocumentVersion           `json:"version,omitempty"`
 }
 
+// JiraWorkflowPreviewStatus defines model for JiraWorkflowPreviewStatus.
+type JiraWorkflowPreviewStatus struct {
+	Description     *string                                  `json:"description,omitempty"`
+	Id              *string                                  `json:"id,omitempty"`
+	Name            *string                                  `json:"name,omitempty"`
+	RawName         *string                                  `json:"rawName,omitempty"`
+	Scope           *WorkflowPreviewScope                    `json:"scope,omitempty"`
+	StatusCategory  *JiraWorkflowPreviewStatusStatusCategory `json:"statusCategory,omitempty"`
+	StatusReference *string                                  `json:"statusReference,omitempty"`
+}
+
+// JiraWorkflowPreviewStatusStatusCategory defines model for JiraWorkflowPreviewStatus.StatusCategory.
+type JiraWorkflowPreviewStatusStatusCategory string
+
 // JiraWorkflowStatus defines model for JiraWorkflowStatus.
 type JiraWorkflowStatus struct {
 	Description     *string                           `json:"description,omitempty"`
@@ -9005,6 +9466,11 @@ type JiraWorkflowStatusStatusCategory string
 // JqlQueriesToParse defines model for JqlQueriesToParse.
 type JqlQueriesToParse struct {
 	Queries []string `json:"queries"`
+}
+
+// JqlQueriesToSanitize defines model for JqlQueriesToSanitize.
+type JqlQueriesToSanitize struct {
+	Queries []JqlQueryToSanitize `json:"queries"`
 }
 
 // JqlQuery defines model for JqlQuery.
@@ -9063,6 +9529,12 @@ type JqlQueryOrderByClauseElement struct {
 
 // JqlQueryOrderByClauseElementDirection defines model for JqlQueryOrderByClauseElement.Direction.
 type JqlQueryOrderByClauseElementDirection string
+
+// JqlQueryToSanitize defines model for JqlQueryToSanitize.
+type JqlQueryToSanitize struct {
+	AccountId *string `json:"accountId"`
+	Query     string  `json:"query"`
+}
 
 // JqlQueryUnitaryOperand defines model for JqlQueryUnitaryOperand.
 type JqlQueryUnitaryOperand struct {
@@ -9508,6 +9980,17 @@ type PageBeanChangelog struct {
 	StartAt    *int64       `json:"startAt,omitempty"`
 	Total      *int64       `json:"total,omitempty"`
 	Values     *[]Changelog `json:"values,omitempty"`
+}
+
+// PageBeanComment defines model for PageBeanComment.
+type PageBeanComment struct {
+	IsLast     *bool      `json:"isLast,omitempty"`
+	MaxResults *int32     `json:"maxResults,omitempty"`
+	NextPage   *string    `json:"nextPage,omitempty"`
+	Self       *string    `json:"self,omitempty"`
+	StartAt    *int64     `json:"startAt,omitempty"`
+	Total      *int64     `json:"total,omitempty"`
+	Values     *[]Comment `json:"values,omitempty"`
 }
 
 // PageBeanComponentWithIssueCount defines model for PageBeanComponentWithIssueCount.
@@ -10115,6 +10598,29 @@ type Person struct {
 	User                  User            `json:"user"`
 }
 
+// PreviewConditionGroupConfiguration defines model for PreviewConditionGroupConfiguration.
+type PreviewConditionGroupConfiguration struct {
+	ConditionGroups *[]*PreviewConditionGroupConfiguration       `json:"conditionGroups,omitempty"`
+	Conditions      *[]*PreviewRuleConfiguration                 `json:"conditions,omitempty"`
+	Operation       *PreviewConditionGroupConfigurationOperation `json:"operation,omitempty"`
+}
+
+// PreviewConditionGroupConfigurationOperation defines model for PreviewConditionGroupConfiguration.Operation.
+type PreviewConditionGroupConfigurationOperation string
+
+// PreviewRuleConfiguration defines model for PreviewRuleConfiguration.
+type PreviewRuleConfiguration struct {
+	Id         *string            `json:"id,omitempty"`
+	Parameters *map[string]string `json:"parameters,omitempty"`
+	RuleKey    *string            `json:"ruleKey,omitempty"`
+}
+
+// PreviewTrigger defines model for PreviewTrigger.
+type PreviewTrigger struct {
+	Id      *string `json:"id,omitempty"`
+	RuleKey *string `json:"ruleKey,omitempty"`
+}
+
 // Priority defines model for Priority.
 type Priority struct {
 	AvatarId             *int64                    `json:"avatarId,omitempty"`
@@ -10447,6 +10953,12 @@ type ProjectIssueTypeMapping struct {
 // ProjectIssueTypeMappings defines model for ProjectIssueTypeMappings.
 type ProjectIssueTypeMappings struct {
 	Mappings *[]ProjectIssueTypeMapping `json:"mappings,omitempty"`
+}
+
+// ProjectIssueTypeQueryContext defines model for ProjectIssueTypeQueryContext.
+type ProjectIssueTypeQueryContext struct {
+	IssueTypes *[]string `json:"issueTypes,omitempty"`
+	Project    *string   `json:"project,omitempty"`
 }
 
 // ProjectIssueTypesHierarchyLevel defines model for ProjectIssueTypesHierarchyLevel.
@@ -10822,6 +11334,19 @@ type RoleDetails struct {
 	Version     int64  `json:"version"`
 }
 
+// SanitizedJqlQueries defines model for SanitizedJqlQueries.
+type SanitizedJqlQueries struct {
+	Queries *[]SanitizedJqlQuery `json:"queries,omitempty"`
+}
+
+// SanitizedJqlQuery defines model for SanitizedJqlQuery.
+type SanitizedJqlQuery struct {
+	AccountId      *string          `json:"accountId"`
+	Errors         *ErrorCollection `json:"errors,omitempty"`
+	InitialQuery   *string          `json:"initialQuery,omitempty"`
+	SanitizedQuery *string          `json:"sanitizedQuery"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Project              *ProjectDetails `json:"project,omitempty"`
@@ -10952,6 +11477,12 @@ type SearchAndReconcileResults struct {
 	NextPageToken *string                  `json:"nextPageToken,omitempty"`
 	Schema        *map[string]JsonTypeBean `json:"schema,omitempty"`
 	Warnings      *[]SearchWarning         `json:"warnings,omitempty"`
+}
+
+// SearchAutoCompleteFilter defines model for SearchAutoCompleteFilter.
+type SearchAutoCompleteFilter struct {
+	IncludeCollapsedFields *bool    `json:"includeCollapsedFields,omitempty"`
+	ProjectIds             *[]int64 `json:"projectIds,omitempty"`
 }
 
 // SearchWarning defines model for SearchWarning.
@@ -11744,6 +12275,41 @@ type StatusMigration struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// StatusProjectIssueTypeUsage defines model for StatusProjectIssueTypeUsage.
+type StatusProjectIssueTypeUsage struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// StatusProjectIssueTypeUsageDTO defines model for StatusProjectIssueTypeUsageDTO.
+type StatusProjectIssueTypeUsageDTO struct {
+	IssueTypes *StatusProjectIssueTypeUsagePage `json:"issueTypes,omitempty"`
+	ProjectId  *string                          `json:"projectId,omitempty"`
+	StatusId   *string                          `json:"statusId,omitempty"`
+}
+
+// StatusProjectIssueTypeUsagePage defines model for StatusProjectIssueTypeUsagePage.
+type StatusProjectIssueTypeUsagePage struct {
+	NextPageToken *string                        `json:"nextPageToken,omitempty"`
+	Values        *[]StatusProjectIssueTypeUsage `json:"values,omitempty"`
+}
+
+// StatusProjectUsage defines model for StatusProjectUsage.
+type StatusProjectUsage struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// StatusProjectUsageDTO defines model for StatusProjectUsageDTO.
+type StatusProjectUsageDTO struct {
+	Projects *StatusProjectUsagePage `json:"projects,omitempty"`
+	StatusId *string                 `json:"statusId,omitempty"`
+}
+
+// StatusProjectUsagePage defines model for StatusProjectUsagePage.
+type StatusProjectUsagePage struct {
+	NextPageToken *string               `json:"nextPageToken,omitempty"`
+	Values        *[]StatusProjectUsage `json:"values,omitempty"`
+}
+
 // StatusReplacement defines model for StatusReplacement.
 type StatusReplacement struct {
 	From   string `json:"from"`
@@ -11787,6 +12353,23 @@ type StatusUpdateRequest struct {
 	Statuses []StatusUpdate `json:"statuses"`
 }
 
+// StatusWorkflowUsageDTO defines model for StatusWorkflowUsageDTO.
+type StatusWorkflowUsageDTO struct {
+	StatusId  *string                  `json:"statusId,omitempty"`
+	Workflows *StatusWorkflowUsagePage `json:"workflows,omitempty"`
+}
+
+// StatusWorkflowUsagePage defines model for StatusWorkflowUsagePage.
+type StatusWorkflowUsagePage struct {
+	NextPageToken *string                        `json:"nextPageToken,omitempty"`
+	Values        *[]StatusWorkflowUsageWorkflow `json:"values,omitempty"`
+}
+
+// StatusWorkflowUsageWorkflow defines model for StatusWorkflowUsageWorkflow.
+type StatusWorkflowUsageWorkflow struct {
+	Id *string `json:"id,omitempty"`
+}
+
 // StatusesPerWorkflow defines model for StatusesPerWorkflow.
 type StatusesPerWorkflow struct {
 	InitialStatusId *string   `json:"initialStatusId,omitempty"`
@@ -11800,6 +12383,16 @@ type StringList = map[string]any
 // SubmittedBulkOperation defines model for SubmittedBulkOperation.
 type SubmittedBulkOperation struct {
 	TaskId *string `json:"taskId,omitempty"`
+}
+
+// SuggestedIssue defines model for SuggestedIssue.
+type SuggestedIssue struct {
+	Id          *int64  `json:"id,omitempty"`
+	Img         *string `json:"img,omitempty"`
+	Key         *string `json:"key,omitempty"`
+	KeyHtml     *string `json:"keyHtml,omitempty"`
+	Summary     *string `json:"summary,omitempty"`
+	SummaryText *string `json:"summaryText,omitempty"`
 }
 
 // TaskProgressBeanJsonNode defines model for TaskProgressBeanJsonNode.
@@ -11865,6 +12458,32 @@ type TimeTrackingDetails struct {
 	TimeSpent                *string `json:"timeSpent,omitempty"`
 	TimeSpentSeconds         *int64  `json:"timeSpentSeconds,omitempty"`
 }
+
+// TransitionLink defines model for TransitionLink.
+type TransitionLink struct {
+	FromPort            *int32  `json:"fromPort,omitempty"`
+	FromStatusReference *string `json:"fromStatusReference,omitempty"`
+	ToPort              *int32  `json:"toPort,omitempty"`
+}
+
+// TransitionPreview defines model for TransitionPreview.
+type TransitionPreview struct {
+	Actions            *[]*PreviewRuleConfiguration        `json:"actions,omitempty"`
+	Conditions         *PreviewConditionGroupConfiguration `json:"conditions"`
+	CustomIssueEventId *string                             `json:"customIssueEventId,omitempty"`
+	Description        *string                             `json:"description,omitempty"`
+	Id                 *string                             `json:"id,omitempty"`
+	Links              *[]TransitionLink                   `json:"links,omitempty"`
+	Name               *string                             `json:"name,omitempty"`
+	ToStatusReference  *string                             `json:"toStatusReference,omitempty"`
+	TransitionScreen   *PreviewRuleConfiguration           `json:"transitionScreen"`
+	Triggers           *[]PreviewTrigger                   `json:"triggers,omitempty"`
+	Type               *TransitionPreviewType              `json:"type,omitempty"`
+	Validators         *[]*PreviewRuleConfiguration        `json:"validators,omitempty"`
+}
+
+// TransitionPreviewType defines model for TransitionPreview.Type.
+type TransitionPreviewType string
 
 // TransitionUpdateDTO defines model for TransitionUpdateDTO.
 type TransitionUpdateDTO struct {
@@ -12142,6 +12761,22 @@ type UserPickerUser struct {
 // UserPickerUserAccountType defines model for UserPickerUser.AccountType.
 type UserPickerUserAccountType string
 
+// ValidationOptionsForCreate defines model for ValidationOptionsForCreate.
+type ValidationOptionsForCreate struct {
+	Levels *[]ValidationOptionsForCreateLevels `json:"levels,omitempty"`
+}
+
+// ValidationOptionsForCreateLevels defines model for ValidationOptionsForCreate.Levels.
+type ValidationOptionsForCreateLevels string
+
+// ValidationOptionsForUpdate defines model for ValidationOptionsForUpdate.
+type ValidationOptionsForUpdate struct {
+	Levels *[]ValidationOptionsForUpdateLevels `json:"levels,omitempty"`
+}
+
+// ValidationOptionsForUpdateLevels defines model for ValidationOptionsForUpdate.Levels.
+type ValidationOptionsForUpdateLevels string
+
 // ValueOperand defines model for ValueOperand.
 type ValueOperand struct {
 	EncodedValue *string `json:"encodedValue,omitempty"`
@@ -12388,6 +13023,36 @@ type WorkflowAssociationStatusMapping struct {
 	OldStatusId *string `json:"oldStatusId,omitempty"`
 }
 
+// WorkflowCapabilities defines model for WorkflowCapabilities.
+type WorkflowCapabilities struct {
+	ConnectRules *[]AvailableWorkflowConnectRule     `json:"connectRules,omitempty"`
+	EditorScope  *WorkflowCapabilitiesEditorScope    `json:"editorScope,omitempty"`
+	ForgeRules   *[]AvailableWorkflowForgeRule       `json:"forgeRules,omitempty"`
+	ProjectTypes *[]WorkflowCapabilitiesProjectTypes `json:"projectTypes,omitempty"`
+	SystemRules  *[]AvailableWorkflowSystemRule      `json:"systemRules,omitempty"`
+	TriggerRules *[]AvailableWorkflowTriggers        `json:"triggerRules,omitempty"`
+}
+
+// WorkflowCapabilitiesEditorScope defines model for WorkflowCapabilities.EditorScope.
+type WorkflowCapabilitiesEditorScope string
+
+// WorkflowCapabilitiesProjectTypes defines model for WorkflowCapabilities.ProjectTypes.
+type WorkflowCapabilitiesProjectTypes string
+
+// WorkflowChangeSummary defines model for WorkflowChangeSummary.
+type WorkflowChangeSummary struct {
+	FromVersion *int64  `json:"fromVersion,omitempty"`
+	Summary     *string `json:"summary,omitempty"`
+	WrittenAt   *string `json:"writtenAt,omitempty"`
+}
+
+// WorkflowCopyRequest defines model for WorkflowCopyRequest.
+type WorkflowCopyRequest struct {
+	Description  *string `json:"description,omitempty"`
+	WorkflowId   string  `json:"workflowId"`
+	WorkflowName string  `json:"workflowName"`
+}
+
 // WorkflowCreate defines model for WorkflowCreate.
 type WorkflowCreate struct {
 	Description                     *string               `json:"description,omitempty"`
@@ -12409,6 +13074,45 @@ type WorkflowCreateRequest struct {
 type WorkflowCreateResponse struct {
 	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
+}
+
+// WorkflowCreateValidateRequest defines model for WorkflowCreateValidateRequest.
+type WorkflowCreateValidateRequest struct {
+	Payload           WorkflowCreateRequest       `json:"payload"`
+	ValidationOptions *ValidationOptionsForCreate `json:"validationOptions,omitempty"`
+}
+
+// WorkflowDocumentDTO defines model for WorkflowDocumentDTO.
+type WorkflowDocumentDTO struct {
+	ChangeSummary                   *WorkflowChangeSummary     `json:"changeSummary,omitempty"`
+	Created                         *string                    `json:"created,omitempty"`
+	Description                     *string                    `json:"description,omitempty"`
+	Id                              *string                    `json:"id,omitempty"`
+	LastUpdateAuthorAAID            *string                    `json:"lastUpdateAuthorAAID,omitempty"`
+	LoopedTransitionContainerLayout *WorkflowLayout            `json:"loopedTransitionContainerLayout"`
+	Name                            *string                    `json:"name,omitempty"`
+	Scope                           *WorkflowScope             `json:"scope,omitempty"`
+	StartPointLayout                *WorkflowLayout            `json:"startPointLayout"`
+	Statuses                        *[]WorkflowReferenceStatus `json:"statuses,omitempty"`
+	Transitions                     *[]WorkflowTransitions     `json:"transitions,omitempty"`
+	Updated                         *string                    `json:"updated,omitempty"`
+	Version                         *DocumentVersion           `json:"version,omitempty"`
+}
+
+// WorkflowDocumentStatusDTO defines model for WorkflowDocumentStatusDTO.
+type WorkflowDocumentStatusDTO struct {
+	Description     *string        `json:"description,omitempty"`
+	Id              *string        `json:"id,omitempty"`
+	Name            *string        `json:"name,omitempty"`
+	Scope           *WorkflowScope `json:"scope,omitempty"`
+	StatusCategory  *string        `json:"statusCategory,omitempty"`
+	StatusReference *string        `json:"statusReference,omitempty"`
+}
+
+// WorkflowDocumentVersionBean defines model for WorkflowDocumentVersionBean.
+type WorkflowDocumentVersionBean struct {
+	Id            *string `json:"id,omitempty"`
+	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
 // WorkflowDraft defines model for WorkflowDraft.
@@ -12468,6 +13172,46 @@ type WorkflowDraftStatus struct {
 // WorkflowDraftStatusStatusCategory defines model for WorkflowDraftStatus.StatusCategory.
 type WorkflowDraftStatusStatusCategory string
 
+// WorkflowElementReference defines model for WorkflowElementReference.
+type WorkflowElementReference struct {
+	PropertyKey            *string                  `json:"propertyKey,omitempty"`
+	RuleId                 *string                  `json:"ruleId,omitempty"`
+	StatusMappingReference *ProjectAndIssueTypePair `json:"statusMappingReference,omitempty"`
+	StatusReference        *string                  `json:"statusReference,omitempty"`
+	TransitionId           *string                  `json:"transitionId,omitempty"`
+}
+
+// WorkflowHistoryItemDTO defines model for WorkflowHistoryItemDTO.
+type WorkflowHistoryItemDTO struct {
+	ChangeSummary   *WorkflowChangeSummary `json:"changeSummary,omitempty"`
+	IsIntermediate  *bool                  `json:"isIntermediate,omitempty"`
+	WorkflowId      *string                `json:"workflowId,omitempty"`
+	WorkflowVersion *int64                 `json:"workflowVersion,omitempty"`
+	WrittenAt       *string                `json:"writtenAt,omitempty"`
+}
+
+// WorkflowHistoryListRequest defines model for WorkflowHistoryListRequest.
+type WorkflowHistoryListRequest struct {
+	WorkflowId *string `json:"workflowId,omitempty"`
+}
+
+// WorkflowHistoryListResponseDTO defines model for WorkflowHistoryListResponseDTO.
+type WorkflowHistoryListResponseDTO struct {
+	Entries *[]WorkflowHistoryItemDTO `json:"entries,omitempty"`
+}
+
+// WorkflowHistoryReadRequest defines model for WorkflowHistoryReadRequest.
+type WorkflowHistoryReadRequest struct {
+	Version    *int64  `json:"version,omitempty"`
+	WorkflowId *string `json:"workflowId,omitempty"`
+}
+
+// WorkflowHistoryReadResponseDTO defines model for WorkflowHistoryReadResponseDTO.
+type WorkflowHistoryReadResponseDTO struct {
+	Statuses  *[]WorkflowDocumentStatusDTO `json:"statuses,omitempty"`
+	Workflows *[]WorkflowDocumentDTO       `json:"workflows,omitempty"`
+}
+
 // WorkflowLayout defines model for WorkflowLayout.
 type WorkflowLayout struct {
 	X *float64 `json:"x,omitempty"`
@@ -12492,6 +13236,86 @@ type WorkflowMetadataRestModel struct {
 type WorkflowName struct {
 	Name    string `json:"name"`
 	Version int64  `json:"version"`
+}
+
+// WorkflowPreview defines model for WorkflowPreview.
+type WorkflowPreview struct {
+	Description                     *string                         `json:"description,omitempty"`
+	Id                              *string                         `json:"id,omitempty"`
+	LoopedTransitionContainerLayout *WorkflowPreviewLayout          `json:"loopedTransitionContainerLayout,omitempty"`
+	Name                            *string                         `json:"name,omitempty"`
+	QueryContext                    *[]ProjectIssueTypeQueryContext `json:"queryContext,omitempty"`
+	Scope                           *WorkflowPreviewScope           `json:"scope,omitempty"`
+	StartPointLayout                *WorkflowPreviewLayout          `json:"startPointLayout,omitempty"`
+	Statuses                        *[]WorkflowPreviewStatus        `json:"statuses,omitempty"`
+	Transitions                     *[]TransitionPreview            `json:"transitions,omitempty"`
+	Version                         *WorkflowDocumentVersionBean    `json:"version,omitempty"`
+}
+
+// WorkflowPreviewLayout defines model for WorkflowPreviewLayout.
+type WorkflowPreviewLayout struct {
+	X *float64 `json:"x,omitempty"`
+	Y *float64 `json:"y,omitempty"`
+}
+
+// WorkflowPreviewRequest defines model for WorkflowPreviewRequest.
+type WorkflowPreviewRequest struct {
+	IssueTypeIds  *[]string `json:"issueTypeIds,omitempty"`
+	ProjectId     string    `json:"projectId"`
+	WorkflowIds   *[]string `json:"workflowIds,omitempty"`
+	WorkflowNames *[]string `json:"workflowNames,omitempty"`
+}
+
+// WorkflowPreviewResponse defines model for WorkflowPreviewResponse.
+type WorkflowPreviewResponse struct {
+	Statuses  *[]JiraWorkflowPreviewStatus `json:"statuses,omitempty"`
+	Workflows *[]WorkflowPreview           `json:"workflows,omitempty"`
+}
+
+// WorkflowPreviewScope defines model for WorkflowPreviewScope.
+type WorkflowPreviewScope struct {
+	Project *WorkflowProjectIdScope   `json:"project"`
+	Type    *WorkflowPreviewScopeType `json:"type,omitempty"`
+}
+
+// WorkflowPreviewScopeType defines model for WorkflowPreviewScope.Type.
+type WorkflowPreviewScopeType string
+
+// WorkflowPreviewStatus defines model for WorkflowPreviewStatus.
+type WorkflowPreviewStatus struct {
+	ApprovalConfiguration *ApprovalConfigurationPreview `json:"approvalConfiguration,omitempty"`
+	Deprecated            *bool                         `json:"deprecated,omitempty"`
+	Layout                *WorkflowPreviewLayout        `json:"layout,omitempty"`
+	StatusReference       *string                       `json:"statusReference,omitempty"`
+}
+
+// WorkflowProjectIdScope defines model for WorkflowProjectIdScope.
+type WorkflowProjectIdScope struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// WorkflowProjectIssueTypeUsage defines model for WorkflowProjectIssueTypeUsage.
+type WorkflowProjectIssueTypeUsage struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// WorkflowProjectIssueTypeUsageDTO defines model for WorkflowProjectIssueTypeUsageDTO.
+type WorkflowProjectIssueTypeUsageDTO struct {
+	IssueTypes *WorkflowProjectIssueTypeUsagePage `json:"issueTypes,omitempty"`
+	ProjectId  *string                            `json:"projectId,omitempty"`
+	WorkflowId *string                            `json:"workflowId,omitempty"`
+}
+
+// WorkflowProjectIssueTypeUsagePage defines model for WorkflowProjectIssueTypeUsagePage.
+type WorkflowProjectIssueTypeUsagePage struct {
+	NextPageToken *string                          `json:"nextPageToken,omitempty"`
+	Values        *[]WorkflowProjectIssueTypeUsage `json:"values,omitempty"`
+}
+
+// WorkflowProjectUsageDTO defines model for WorkflowProjectUsageDTO.
+type WorkflowProjectUsageDTO struct {
+	Projects   *ProjectUsagePage `json:"projects,omitempty"`
+	WorkflowId *string           `json:"workflowId,omitempty"`
 }
 
 // WorkflowReadRequest defines model for WorkflowReadRequest.
@@ -12618,6 +13442,23 @@ type WorkflowSchemeUpdateRequiredMappingsResponse struct {
 	StatusesPerWorkflow        *[]StatusesPerWorkflow        `json:"statusesPerWorkflow,omitempty"`
 }
 
+// WorkflowSchemeUsage defines model for WorkflowSchemeUsage.
+type WorkflowSchemeUsage struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// WorkflowSchemeUsageDTO defines model for WorkflowSchemeUsageDTO.
+type WorkflowSchemeUsageDTO struct {
+	WorkflowId      *string                  `json:"workflowId,omitempty"`
+	WorkflowSchemes *WorkflowSchemeUsagePage `json:"workflowSchemes,omitempty"`
+}
+
+// WorkflowSchemeUsagePage defines model for WorkflowSchemeUsagePage.
+type WorkflowSchemeUsagePage struct {
+	NextPageToken *string                `json:"nextPageToken,omitempty"`
+	Values        *[]WorkflowSchemeUsage `json:"values,omitempty"`
+}
+
 // WorkflowScope defines model for WorkflowScope.
 type WorkflowScope struct {
 	Project *ProjectId         `json:"project"`
@@ -12718,6 +13559,33 @@ type WorkflowUpdateResponse struct {
 	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
 	TaskId    *string               `json:"taskId"`
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
+}
+
+// WorkflowUpdateValidateRequestBean defines model for WorkflowUpdateValidateRequestBean.
+type WorkflowUpdateValidateRequestBean struct {
+	Payload           WorkflowUpdateRequest       `json:"payload"`
+	ValidationOptions *ValidationOptionsForUpdate `json:"validationOptions,omitempty"`
+}
+
+// WorkflowValidationError defines model for WorkflowValidationError.
+type WorkflowValidationError struct {
+	AdditionalDetails *string                       `json:"additionalDetails,omitempty"`
+	Code              *string                       `json:"code,omitempty"`
+	ElementReference  *WorkflowElementReference     `json:"elementReference,omitempty"`
+	Level             *WorkflowValidationErrorLevel `json:"level,omitempty"`
+	Message           *string                       `json:"message,omitempty"`
+	Type              *WorkflowValidationErrorType  `json:"type,omitempty"`
+}
+
+// WorkflowValidationErrorLevel defines model for WorkflowValidationError.Level.
+type WorkflowValidationErrorLevel string
+
+// WorkflowValidationErrorType defines model for WorkflowValidationError.Type.
+type WorkflowValidationErrorType string
+
+// WorkflowValidationErrorList defines model for WorkflowValidationErrorList.
+type WorkflowValidationErrorList struct {
+	Errors *[]WorkflowValidationError `json:"errors,omitempty"`
 }
 
 // Worklog defines model for Worklog.
@@ -13012,6 +13880,11 @@ type GetAvailableTransitionsParams struct {
 	IssueIdsOrKeys string  `form:"issueIdsOrKeys" json:"issueIdsOrKeys"`
 	EndingBefore   *string `form:"endingBefore,omitempty" json:"endingBefore,omitempty"`
 	StartingAfter  *string `form:"startingAfter,omitempty" json:"startingAfter,omitempty"`
+}
+
+// GetCommentsByIdsParams defines parameters for GetCommentsByIds.
+type GetCommentsByIdsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
 // SetCommentPropertyJSONBody defines body for SetCommentProperty for application/json ContentType.
@@ -13319,6 +14192,16 @@ type GetCreateIssueMetaIssueTypesParams struct {
 type GetCreateIssueMetaIssueTypeIdParams struct {
 	StartAt    *int32 `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetIssuePickerResourceParams defines parameters for GetIssuePickerResource.
+type GetIssuePickerResourceParams struct {
+	Query             *string `form:"query,omitempty" json:"query,omitempty"`
+	CurrentJQL        *string `form:"currentJQL,omitempty" json:"currentJQL,omitempty"`
+	CurrentIssueKey   *string `form:"currentIssueKey,omitempty" json:"currentIssueKey,omitempty"`
+	CurrentProjectId  *string `form:"currentProjectId,omitempty" json:"currentProjectId,omitempty"`
+	ShowSubTasks      *bool   `form:"showSubTasks,omitempty" json:"showSubTasks,omitempty"`
+	ShowSubTaskParent *bool   `form:"showSubTaskParent,omitempty" json:"showSubTaskParent,omitempty"`
 }
 
 // DeleteIssueParams defines parameters for DeleteIssue.
@@ -13994,6 +14877,12 @@ type GetStatusesByIdParams struct {
 	Id []string `form:"id" json:"id"`
 }
 
+// GetStatusesByNameParams defines parameters for GetStatusesByName.
+type GetStatusesByNameParams struct {
+	Name      []string `form:"name" json:"name"`
+	ProjectId *string  `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
 // SearchParams defines parameters for Search.
 type SearchParams struct {
 	ProjectId             *string `form:"projectId,omitempty" json:"projectId,omitempty"`
@@ -14002,6 +14891,24 @@ type SearchParams struct {
 	SearchString          *string `form:"searchString,omitempty" json:"searchString,omitempty"`
 	StatusCategory        *string `form:"statusCategory,omitempty" json:"statusCategory,omitempty"`
 	IncludeGlobalStatuses *bool   `form:"includeGlobalStatuses,omitempty" json:"includeGlobalStatuses,omitempty"`
+}
+
+// GetProjectIssueTypeUsagesForStatusParams defines parameters for GetProjectIssueTypeUsagesForStatus.
+type GetProjectIssueTypeUsagesForStatusParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetProjectUsagesForStatusParams defines parameters for GetProjectUsagesForStatus.
+type GetProjectUsagesForStatusParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetWorkflowUsagesForStatusParams defines parameters for GetWorkflowUsagesForStatus.
+type GetWorkflowUsagesForStatusParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // GetUserParams defines parameters for GetUser.
@@ -14166,6 +15073,36 @@ type GetDynamicWebhooksForAppParams struct {
 type GetFailedWebhooksParams struct {
 	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	After      *int64 `form:"after,omitempty" json:"after,omitempty"`
+}
+
+// ListWorkflowHistoryParams defines parameters for ListWorkflowHistory.
+type ListWorkflowHistoryParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetWorkflowProjectIssueTypeUsagesParams defines parameters for GetWorkflowProjectIssueTypeUsages.
+type GetWorkflowProjectIssueTypeUsagesParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetProjectUsagesForWorkflowParams defines parameters for GetProjectUsagesForWorkflow.
+type GetProjectUsagesForWorkflowParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetWorkflowSchemeUsagesForWorkflowParams defines parameters for GetWorkflowSchemeUsagesForWorkflow.
+type GetWorkflowSchemeUsagesForWorkflowParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// WorkflowCapabilitiesParams defines parameters for WorkflowCapabilities.
+type WorkflowCapabilitiesParams struct {
+	WorkflowId  *string `form:"workflowId,omitempty" json:"workflowId,omitempty"`
+	ProjectId   *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+	IssueTypeId *string `form:"issueTypeId,omitempty" json:"issueTypeId,omitempty"`
 }
 
 // SearchWorkflowsParams defines parameters for SearchWorkflows.
@@ -14963,6 +15900,12 @@ type SubmitBulkUnwatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
 // SubmitBulkWatchJSONRequestBody defines body for SubmitBulkWatch for application/json ContentType.
 type SubmitBulkWatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
 
+// GetBulkChangelogsJSONRequestBody defines body for GetBulkChangelogs for application/json ContentType.
+type GetBulkChangelogsJSONRequestBody = BulkChangelogRequestBean
+
+// GetCommentsByIdsJSONRequestBody defines body for GetCommentsByIds for application/json ContentType.
+type GetCommentsByIdsJSONRequestBody = IssueCommentListRequestBean
+
 // SetCommentPropertyJSONRequestBody defines body for SetCommentProperty for application/json ContentType.
 type SetCommentPropertyJSONRequestBody = SetCommentPropertyJSONBody
 
@@ -15104,6 +16047,9 @@ type AssignIssueJSONRequestBody = User
 // AddAttachmentMultipartRequestBody defines body for AddAttachment for multipart/form-data ContentType.
 type AddAttachmentMultipartRequestBody = AddAttachmentMultipartBody
 
+// GetChangeLogsByIdsJSONRequestBody defines body for GetChangeLogsByIds for application/json ContentType.
+type GetChangeLogsByIdsJSONRequestBody = IssueChangelogIds
+
 // AddCommentJSONRequestBody defines body for AddComment for application/json ContentType.
 type AddCommentJSONRequestBody = Comment
 
@@ -15206,8 +16152,17 @@ type UpdateDefaultScreenSchemeJSONRequestBody = UpdateDefaultScreenScheme
 // RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody defines body for RemoveMappingsFromIssueTypeScreenScheme for application/json ContentType.
 type RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody = IssueTypeIds
 
+// GetAutoCompletePostJSONRequestBody defines body for GetAutoCompletePost for application/json ContentType.
+type GetAutoCompletePostJSONRequestBody = SearchAutoCompleteFilter
+
+// MatchIssuesJSONRequestBody defines body for MatchIssues for application/json ContentType.
+type MatchIssuesJSONRequestBody = IssuesAndJQLQueries
+
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
+
+// SanitiseJqlQueriesJSONRequestBody defines body for SanitiseJqlQueries for application/json ContentType.
+type SanitiseJqlQueriesJSONRequestBody = JqlQueriesToSanitize
 
 // SetPreferenceJSONRequestBody defines body for SetPreference for application/json ContentType.
 type SetPreferenceJSONRequestBody = SetPreferenceJSONBody
@@ -15362,14 +16317,32 @@ type RegisterDynamicWebhooksJSONRequestBody = WebhookRegistrationDetails
 // RefreshWebhooksJSONRequestBody defines body for RefreshWebhooks for application/json ContentType.
 type RefreshWebhooksJSONRequestBody = ContainerForWebhookIDs
 
+// ReadWorkflowFromHistoryJSONRequestBody defines body for ReadWorkflowFromHistory for application/json ContentType.
+type ReadWorkflowFromHistoryJSONRequestBody = WorkflowHistoryReadRequest
+
+// ListWorkflowHistoryJSONRequestBody defines body for ListWorkflowHistory for application/json ContentType.
+type ListWorkflowHistoryJSONRequestBody = WorkflowHistoryListRequest
+
 // ReadWorkflowsJSONRequestBody defines body for ReadWorkflows for application/json ContentType.
 type ReadWorkflowsJSONRequestBody = WorkflowReadRequest
+
+// CopyWorkflowJSONRequestBody defines body for CopyWorkflow for application/json ContentType.
+type CopyWorkflowJSONRequestBody = WorkflowCopyRequest
 
 // CreateWorkflowsJSONRequestBody defines body for CreateWorkflows for application/json ContentType.
 type CreateWorkflowsJSONRequestBody = WorkflowCreateRequest
 
+// ValidateCreateWorkflowsJSONRequestBody defines body for ValidateCreateWorkflows for application/json ContentType.
+type ValidateCreateWorkflowsJSONRequestBody = WorkflowCreateValidateRequest
+
+// ReadWorkflowPreviewsJSONRequestBody defines body for ReadWorkflowPreviews for application/json ContentType.
+type ReadWorkflowPreviewsJSONRequestBody = WorkflowPreviewRequest
+
 // UpdateWorkflowsJSONRequestBody defines body for UpdateWorkflows for application/json ContentType.
 type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
+
+// ValidateUpdateWorkflowsJSONRequestBody defines body for ValidateUpdateWorkflows for application/json ContentType.
+type ValidateUpdateWorkflowsJSONRequestBody = WorkflowUpdateValidateRequestBean
 
 // CreateWorkflowSchemeJSONRequestBody defines body for CreateWorkflowScheme for application/json ContentType.
 type CreateWorkflowSchemeJSONRequestBody = WorkflowScheme
