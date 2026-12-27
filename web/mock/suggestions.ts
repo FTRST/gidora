@@ -1,5 +1,5 @@
 import type { Schemas } from '../src/api/client'
-import { knownLevels, canWatch, isFound, seesIssue, visibleUsers, visibleTypes, visiblePriorities, statusCategories, type State } from './data.ts'
+import { knownLevels, canWatch, isFound, visibleUsers, visibleTypes, visiblePriorities, statusCategories, type State } from './data.ts'
 import { visibleComponents } from './components.ts'
 import { versionFunctions, visibleVersions } from './versions.ts'
 import { ApiError } from './errors.ts'

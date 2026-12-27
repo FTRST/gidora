@@ -35,6 +35,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"workflows/schemes":       "createWorkflowScheme assignSchemeToProject switchWorkflowSchemeForProject updateSchemes deleteWorkflowScheme updateWorkflowScheme deleteDefaultWorkflow updateDefaultWorkflow deleteWorkflowSchemeIssueType setWorkflowSchemeIssueType deleteWorkflowMapping updateWorkflowMapping",
 		"workflows/drafts":        "saveWorkflowDraft discardWorkflowDraft publishWorkflowDraft",
 		"resolutions/resolutions": "createResolution setDefaultResolution moveResolutions updateResolution deleteResolution",
+		"priorities/priorities":   "createPriority updatePriority deletePriority movePriorities setDefaultPriority createPriorityScheme updatePriorityScheme deletePriorityScheme",
 		"issuetypes/types":        "createIssueType updateIssueType deleteIssueType",
 		"issuetypes/schemes":      "createIssueTypeScheme assignIssueTypeSchemeToProject updateIssueTypeScheme deleteIssueTypeScheme addIssueTypesToIssueTypeScheme reorderIssueTypesInIssueTypeScheme removeIssueTypeFromIssueTypeScheme",
 		"linktypes/linktypes":     "createIssueLinkType deleteIssueLinkType updateIssueLinkType",

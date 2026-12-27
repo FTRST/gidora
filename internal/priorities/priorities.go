@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -75,6 +76,9 @@ func (s service) change(ctx context.Context, u auth.User, do func(tx pgx.Tx) err
 			return err
 		}
 		if err := metadata.LockPriorities(ctx, tx, true); err != nil {
+			return err
+		}
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
 			return err
 		}
 		return do(tx)
