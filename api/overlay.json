@@ -2283,6 +2283,118 @@
           "type": "string"
         }
       }
+    },
+    "IssueTypeInUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "avatarId",
+        "issues",
+        "inUse"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "avatarId": {
+          "type": "integer"
+        },
+        "issues": {
+          "type": "integer"
+        },
+        "inUse": {
+          "type": "boolean"
+        }
+      }
+    },
+    "IssueTypeSchemeInUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "isDefault",
+        "issueTypeIds",
+        "projects"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "defaultIssueTypeId": {
+          "type": "string"
+        },
+        "issueTypeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "key",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "IssueTypeCatalogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "types",
+        "schemes"
+      ],
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueTypeInUse"
+          }
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueTypeSchemeInUse"
+          }
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -5082,6 +5194,26 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "F8"
+      }
+    },
+    "/rest/gidora/1/issue-types": {
+      "get": {
+        "operationId": "getIssueTypeCatalogue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeCatalogue"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A5"
       }
     }
   }

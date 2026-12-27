@@ -10,7 +10,7 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
@@ -24,6 +24,7 @@ import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintH
 import { jira } from './jira.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
+import { issueTypeHandlers } from './issueTypes.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
@@ -195,7 +196,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   const read: Record<string, (i: MockIssue) => string> = {
     security: i => securityOf(state, i.projectId)?.levels.find(l => l.id === i.level)?.name ?? '',
     summary: (i) => i.summary,
-    issuetype: (i) => nameOf(issueTypes, i.typeId),
+    issuetype: (i) => nameOf(state.types, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
     resolution: (i) => resolutionOf(state, i)?.name ?? '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
@@ -277,7 +278,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.description = d as Doc | null
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
-  if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
+  if ('issuetype' in input) issue.typeId = choose(input.issuetype, typesOf(state, issue.projectId), 'issuetype', issue.typeId)
   if (creating) issue.custom = defaults(state, issue)
   setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
@@ -410,10 +411,10 @@ function boardIssues(c: Any, place: Place) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views) {
+function editableFields(view: Views, types: { id: string }[]) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
-    { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: issueTypes.map((t) => view.issueType(t.id)) },
+    { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
     { key: 'description', name: 'Description', required: false, operations: ['set'], schema: schema('string', 'description') },
     { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
@@ -436,7 +437,7 @@ const readOnlyFields = [
 ]
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
-  const all = [...editableFields(view), ...customMeta(state, view.api, project, type),
+  const all = [...editableFields(view, typesOf(state, project)), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -518,7 +519,7 @@ const emailing = (state: State) => {
 }
 
 const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) => new Map([
-  ['issuekey', 'Key'], ...[...editableFields(view), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
+  ['issuekey', 'Key'], ...[...editableFields(view, []), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
 ])
 
 export const handlers: Handlers = {
@@ -893,13 +894,13 @@ export const handlers: Handlers = {
     return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit', undefined, i).map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
-    projectOf(c)
-    const { values, startAt, maxResults, total } = page(c.query, issueTypes.map((t) => c.view.issueType(t.id)))
-    return { issueTypes: values, startAt, maxResults, total }
+    const { id } = projectOf(c)
+    const { values, startAt, maxResults, total } = page(c.query, typesOf(c.state, id).map((t) => c.view.issueType(t.id)))
+    return { issueTypes: values, startAt, maxResults, total, defaultIssueTypeId: typeScheme(c.state, id).default ?? typeScheme(c.state, id).types[0] }
   },
   getCreateIssueMetaIssueTypeId: (c) => {
     const project = projectOf(c)
-    if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
+    if (!typesOf(c.state, project.id).some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
     const { values, startAt, maxResults, total } = page(c.query, form(c.state, c.view, project.id, c.params.issueTypeId!, 'create').map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
@@ -1120,23 +1121,25 @@ export const handlers: Handlers = {
     return c.view.filter(filter)
   },
 
-  ...fieldHandlers((view) => [...editableFields(view), ...readOnlyFields].map((f) => ({
+  ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
     id: f.key, key: f.key, name: f.name, schema: f.schema,
   }))),
   getFields: ({ view, state }) => [
-    ...[...editableFields(view), ...readOnlyFields].map((f) => ({
+    ...[...editableFields(view, []), ...readOnlyFields].map((f) => ({
       id: f.key, key: f.key, name: f.name, custom: false, navigable: true, schema: f.schema,
     })),
     ...activeFields(state).map(details),
   ],
-  getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
+  getIssueAllTypes: ({ state, view }) => visibleTypes(state).map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
+  ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
-    const statuses = columns(c.state, projectOf(c).id)
-    return issueTypes.map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
+    const { id } = projectOf(c)
+    const statuses = columns(c.state, id)
+    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
 

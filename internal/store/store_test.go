@@ -223,6 +223,80 @@ func TestResolutionsMigration(t *testing.T) {
 	}
 }
 
+// Existing issues, contexts and screens keep their types, and no issue changes.
+func TestIssueTypesMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_issue_types.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO projects (key, name, lead_account_id, deleted_at) VALUES ('LIVE', 'Live', 'ada', NULL), ('GONE', 'Gone', 'ada', now())")
+	run(`INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, reporter_account_id, rank, updated_at)
+		SELECT p.id, n, n, 1, 3, 'One', 'ada', n, '2026-01-01' FROM projects p, generate_series(1, 3) n`)
+	run("INSERT INTO screen_assignments (project_id, type_id, screen_id) SELECT id, '2', 1 FROM projects")
+	run("INSERT INTO custom_fields (name, kind) VALUES ('Size', 'textfield')")
+	run("INSERT INTO field_contexts (field_id, all_projects, type_ids) SELECT id, true, '{3}' FROM custom_fields")
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(concat(p.key, t.name), ',' ORDER BY p.key DESC, t.id) FROM issues i JOIN projects p ON p.id = i.project_id JOIN issue_types t ON t.id = i.type_id",
+			"LIVETask,LIVEBug,LIVEStory,GONETask,GONEBug,GONEStory"},
+		{"SELECT count(*)::text FROM issues WHERE updated_at <> '2026-01-01'", "0"},
+		{"SELECT string_agg(DISTINCT issue_type_scheme_id::text, ',') FROM projects", "1"},
+		{"SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items WHERE scheme_id = 1", "1,2,3"},
+		{"SELECT count(*)::text FROM screen_assignments", "2"},
+		{"SELECT type_ids::text FROM field_contexts", "{3}"},
+		{"INSERT INTO issue_types (name) VALUES ('Risk') RETURNING id::text", "10000"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+	for _, sql := range []string{
+		"INSERT INTO issue_types (name) VALUES ('TASK')",
+		"DELETE FROM issue_types WHERE id = 1",
+		"UPDATE issues SET type_id = 99",
+		"UPDATE issue_type_schemes SET default_type_id = 10000",
+	} {
+		if _, err := db.Exec(ctx, sql); err == nil {
+			t.Errorf("%s was accepted", sql)
+		}
+	}
+}
+
 // Comments that exist stay open, and deleting a role or group closes a comment.
 func TestPrivateCommentsMigration(t *testing.T) {
 	t.Parallel()

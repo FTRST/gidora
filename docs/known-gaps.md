@@ -115,6 +115,10 @@ in English.
   screens, tabs, screen schemes, issue type screen schemes or field configuration
   operations.
 
+- [Issue types](designs/a5-issue-types.md) are all on one level, and their icons are a fixed
+  set of drawings. They have no properties yet. Refused changes to schemes say how many issues
+  are in the way, but nothing changes the type of many issues at once.
+
 - Each project uses one global workflow for all issue types. Changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
   A workflow has one draft, which only the web app and our own operations know. Nothing compares

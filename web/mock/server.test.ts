@@ -189,6 +189,23 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFields: ['/rest/api/3/field'],
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
+  createIssueType: ['/rest/api/3/issuetype', { name: 'Incident', description: 'Something needs quick help.' }],
+  getIssueType: ['/rest/api/3/issuetype/2'],
+  updateIssueType: ['/rest/api/3/issuetype/2', { name: 'Defect', avatarId: 4 }],
+  deleteIssueType: ['/rest/api/3/issuetype/2?alternativeIssueTypeId=1'],
+  getAlternativeIssueTypes: ['/rest/api/3/issuetype/2/alternatives'],
+  getIssueTypesForProject: ['/rest/api/3/issuetype/project?projectId=10000'],
+  getIssueTypeCatalogue: ['/rest/gidora/1/issue-types'],
+  getAllIssueTypeSchemes: ['/rest/api/3/issuetypescheme'],
+  getIssueTypeSchemesMapping: ['/rest/api/3/issuetypescheme/mapping'],
+  getIssueTypeSchemeForProjects: ['/rest/api/3/issuetypescheme/project?projectId=10000'],
+  createIssueTypeScheme: ['/rest/api/3/issuetypescheme', { name: 'Support', issueTypeIds: ['2', '1'], defaultIssueTypeId: '1' }],
+  updateIssueTypeScheme: ['/rest/api/3/issuetypescheme/1', { name: 'Everything', defaultIssueTypeId: '3' }],
+  deleteIssueTypeScheme: ['/rest/api/3/issuetypescheme/'],
+  addIssueTypesToIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype', { issueTypeIds: [''] }],
+  removeIssueTypeFromIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype/'],
+  reorderIssueTypesInIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype/move', { issueTypeIds: ['3'], position: 'First' }],
+  assignIssueTypeSchemeToProject: ['/rest/api/3/issuetypescheme/project', { projectId: '10000', issueTypeSchemeId: '1' }],
   searchResolutions: ['/rest/api/3/resolution/search'],
   getResolution: ['/rest/api/3/resolution/1'],
   createResolution: ['/rest/api/3/resolution', { name: 'Duplicate', description: 'Another issue has it.' }],
@@ -335,6 +352,15 @@ describe('the contract', () => {
       handle = createMockServer('Example', [{ accountId: 'user-mei', provider: 'main', active: false }])
       if (id !== 'createProvisioningToken') await call('POST', ...examples.createProvisioningToken)
     }
+    if (id === 'addIssueTypesToIssueTypeScheme' || id === 'removeIssueTypeFromIssueTypeScheme') {
+      const { body } = await call('POST', ...examples.createIssueType)
+      if (id === 'addIssueTypesToIssueTypeScheme') examples[id][1] = { issueTypeIds: [body.id] }
+      else {
+        await call('PUT', '/rest/api/3/issuetypescheme/1/issuetype', { issueTypeIds: [body.id] })
+        examples[id][0] = '/rest/api/3/issuetypescheme/1/issuetype/' + body.id
+      }
+    }
+    if (id === 'deleteIssueTypeScheme') examples[id][0] = '/rest/api/3/issuetypescheme/' + (await call('POST', ...examples.createIssueTypeScheme)).body.issueTypeSchemeId
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
       examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
@@ -1145,6 +1171,32 @@ it('saves a comment and a resolution with a move, or nothing', async () => {
   expect((await call('POST', path, { transition: { id: '11' }, update: { comment } })).status).toBe(204)
   expect(await comments()).toBe(total + 2)
   expect((await call('GET', issue)).body.fields.resolution).toBeNull()
+})
+
+it('offers the types of the project, and deletes one with a replacement', async () => {
+  const types = '/rest/api/3/issuetype'
+  const schemes = '/rest/api/3/issuetypescheme'
+  const { id } = (await call('POST', types, { name: 'Incident' })).body
+  expect((await call('POST', types, { name: 'incident' })).status).toBe(409)
+  const project = (await call('GET', '/rest/api/3/project/DEMO')).body
+  expect(project.issueTypes.map((x: { id: string }) => x.id)).toEqual(['1', '2', '3'])
+  const incident = { fields: { project: { key: 'DEMO' }, issuetype: { id }, summary: 'Down' } }
+  expect((await call('POST', '/rest/api/3/issue', incident)).status).toBe(400)
+
+  const only = (await call('POST', schemes, { name: 'Support', issueTypeIds: [id] })).body.issueTypeSchemeId
+  const refused = await call('PUT', schemes + '/project', { projectId: project.id, issueTypeSchemeId: only })
+  expect([refused.status, Number(refused.body.errors.issues) > 0]).toEqual([400, true])
+  expect((await call('PUT', schemes + '/1/issuetype', { issueTypeIds: [id] })).status).toBe(204)
+  expect((await call('PUT', schemes + '/1', { defaultIssueTypeId: id })).status).toBe(204)
+  expect((await call('GET', '/rest/api/3/issue/createmeta/DEMO/issuetypes')).body.defaultIssueTypeId).toBe(id)
+  const made = (await call('POST', '/rest/api/3/issue', incident)).body.key
+
+  expect((await call('DELETE', `${types}/${id}?alternativeIssueTypeId=2`)).body.errors).toEqual({ schemes: 'Support' })
+  await call('DELETE', `${schemes}/${only}`)
+  expect((await call('DELETE', `${types}/${id}`)).status).toBe(404)
+  expect((await call('DELETE', `${types}/${id}?alternativeIssueTypeId=2`)).status).toBe(204)
+  expect((await call('GET', '/rest/api/3/issue/' + made)).body.fields.issuetype.id).toBe('2')
+  expect((await call('GET', '/rest/api/3/issue/createmeta/DEMO/issuetypes')).body.defaultIssueTypeId).toBe('2')
 })
 
 it('takes only pictures that are files of the issue', async () => {

@@ -20,9 +20,9 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 		return err
 	}
 	creating := before.id == 0
-	kind := before.typeID
+	kind := before.kind.ID
 	if creating {
-		kind = i.typeID
+		kind = i.kind.ID
 	}
 	screen, err := fields.Form(ctx, tx, u.AccountID, i.projectID, kind, in.screen)
 	if err != nil {

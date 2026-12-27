@@ -35,15 +35,9 @@ const label = (key: string) => names.value[key] ?? t(forMoves[key]?.label ?? (ke
 async function load() {
   failed.value = false
   try {
-    const [result, custom, list] = await Promise.all([api.GET(path), fields(false), projects()])
-    if (!result.data || !list) throw result.response
-    if (list[0]) {
-      const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', {
-        params: { path: { projectIdOrKey: list[0].value } },
-      })
-      if (!meta?.issueTypes) throw new Error()
-      types.value = meta.issueTypes.map(v => option('type', v))
-    }
+    const [result, custom, list, kinds] = await Promise.all([api.GET(path), fields(false), projects(), api.GET('/rest/api/3/issuetype')])
+    if (!result.data || !list || !kinds.data) throw result.response
+    types.value = kinds.data.map(v => option('type', v))
     names.value = Object.fromEntries(custom.map(f => [f.id, f.name]))
     projectList.value = list
     data.value = result.data

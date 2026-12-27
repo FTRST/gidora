@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
+  and delete issue types and choose their icons. Schemes say which types a project offers,
+  in which order, and which one new issues start with. Deleting a type gives its issues
+  another one. Existing projects keep Task, Bug and Story.
 - [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
   they appear at once and all tabs agree. If a server administrator allows it, people can
   also turn on alerts in each browser, which appear when Gidora is closed. A proxy must

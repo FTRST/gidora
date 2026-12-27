@@ -1,7 +1,7 @@
 import type { components } from '../src/api/schema'
 import { notInMoves } from './actions.ts'
 import { can } from './permissions.ts'
-import { issueTypes, seesIssue, type MockIssue, type State } from './data.ts'
+import { seesIssue, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { MockField, MockOption } from './fields.ts'
 import type { Handlers } from './handlers.ts'
@@ -58,7 +58,7 @@ export function contextHandlers({ field, page, check }: Tools) {
     return ids
   }
   const projects = (state: State, ids?: string[]) => known(ids, state.projects, 'A project', 'projectIds')
-  const types = (ids?: string[]) => known(ids, issueTypes, 'An issue type', 'issueTypeIds').toSorted()
+  const types = (state: State, ids?: string[]) => known(ids, state.types, 'An issue type', 'issueTypeIds').toSorted()
   /** Puts a new or changed context in its place, if it fits. */
   function save(f: MockField, c: MockContext) {
     const name = nameOf(f, c).trim()
@@ -83,7 +83,7 @@ export function contextHandlers({ field, page, check }: Tools) {
     const hidden = c.projects?.filter((id) => !state.projects.some((p) => p.id === id)) ?? []
     const ids = body.projectIds && [...projects(state, body.projectIds), ...hidden]
     if (ids && !ids.length) throw bad('projectIds', 'Name at least one project.')
-    const next = { ...c, name: body.name, projects: ids, types: types(body.issueTypeIds) }
+    const next = { ...c, name: body.name, projects: ids, types: types(state, body.issueTypeIds) }
     if (body.defaultValue !== c.value && !check(f, next, body.defaultValue)) throw bad('defaultValue', 'Enter a valid value for this field.')
     return { ...next, value: body.defaultValue.trim() && body.defaultValue }
   }
@@ -98,7 +98,7 @@ export function contextHandlers({ field, page, check }: Tools) {
     createCustomFieldContext: ({ state, params, body }) => {
       const f = field(state, params.fieldId)
       const ids = projects(state, body.projectIds)
-      const c = { id: '', name: body.name, description: body.description ?? '', projects: ids.length ? ids : null, types: types(body.issueTypeIds), value: '' }
+      const c = { id: '', name: body.name, description: body.description ?? '', projects: ids.length ? ids : null, types: types(state, body.issueTypeIds), value: '' }
       save(f, { ...c, id: String(state.nextField) })
       return { id: String(state.nextField++), name: body.name.trim(), description: c.description, projectIds: ids, issueTypeIds: c.types }
     },
@@ -124,12 +124,12 @@ export function contextHandlers({ field, page, check }: Tools) {
       return { projects: rest.length ? rest : null }
     }),
     addIssueTypesToContext: ({ state, params, body }) => change(state, params, (c) => {
-      const ids = types(body.issueTypeIds as string[] | undefined)
+      const ids = types(state, body.issueTypeIds as string[] | undefined)
       if (!!body.isAnyIssueType === !!ids.length || (body.isAnyIssueType ? !c.types.length : ids.some((id) => c.types.includes(id)))) throw bad('issueTypeIds', 'Name issue types that are not in this context yet.')
       return { types: body.isAnyIssueType ? [] : [...c.types, ...ids].sort() }
     }),
     removeIssueTypesFromContext: ({ state, params, body }) => change(state, params, (c) => {
-      const ids = types(body.issueTypeIds)
+      const ids = types(state, body.issueTypeIds)
       if (!ids.length || ids.some((id) => !c.types.includes(id))) throw bad('issueTypeIds', 'Name issue types of this context.')
       return { types: c.types.filter((id) => !ids.includes(id)) }
     }),
@@ -143,7 +143,7 @@ export function contextHandlers({ field, page, check }: Tools) {
       if (new Set(mappings.map((m) => m.projectId + ' ' + m.issueTypeId)).size !== mappings.length) throw bad('mappings', 'Name each project and issue type once.')
       return page(query, mappings.map(({ projectId = '', issueTypeId = '' }) => {
         projects(state, [projectId])
-        types([issueTypeId])
+        types(state, [issueTypeId])
         // The specification has no null here, but its description does.
         return { projectId, issueTypeId, contextId: (contextFor(f, projectId, issueTypeId)?.id ?? null) as string }
       }))

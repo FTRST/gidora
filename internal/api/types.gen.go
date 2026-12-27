@@ -715,6 +715,24 @@ func (e GroupLabelType) Valid() bool {
 	}
 }
 
+// Defines values for IssueTypeCreateBeanType.
+const (
+	Standard IssueTypeCreateBeanType = "standard"
+	Subtask  IssueTypeCreateBeanType = "subtask"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeCreateBeanType enum.
+func (e IssueTypeCreateBeanType) Valid() bool {
+	switch e {
+	case Standard:
+		return true
+	case Subtask:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IssueTypeDefaultValueCascadingOptionPayloadType.
 const (
 	OptionCascading IssueTypeDefaultValueCascadingOptionPayloadType = "option.cascading"
@@ -1422,16 +1440,34 @@ func (e NotificationSettingsStatus) Valid() bool {
 
 // Defines values for OrderOfCustomFieldOptionsPosition.
 const (
-	First OrderOfCustomFieldOptionsPosition = "First"
-	Last  OrderOfCustomFieldOptionsPosition = "Last"
+	OrderOfCustomFieldOptionsPositionFirst OrderOfCustomFieldOptionsPosition = "First"
+	OrderOfCustomFieldOptionsPositionLast  OrderOfCustomFieldOptionsPosition = "Last"
 )
 
 // Valid indicates whether the value is a known member of the OrderOfCustomFieldOptionsPosition enum.
 func (e OrderOfCustomFieldOptionsPosition) Valid() bool {
 	switch e {
-	case First:
+	case OrderOfCustomFieldOptionsPositionFirst:
 		return true
-	case Last:
+	case OrderOfCustomFieldOptionsPositionLast:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrderOfIssueTypesPosition.
+const (
+	OrderOfIssueTypesPositionFirst OrderOfIssueTypesPosition = "First"
+	OrderOfIssueTypesPositionLast  OrderOfIssueTypesPosition = "Last"
+)
+
+// Valid indicates whether the value is a known member of the OrderOfIssueTypesPosition enum.
+func (e OrderOfIssueTypesPosition) Valid() bool {
+	switch e {
+	case OrderOfIssueTypesPositionFirst:
+		return true
+	case OrderOfIssueTypesPositionLast:
 		return true
 	default:
 		return false
@@ -2641,6 +2677,36 @@ func (e GetCommentsParamsOrderBy) Valid() bool {
 	case MinusCreated:
 		return true
 	case PlusCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAllIssueTypeSchemesParamsOrderBy.
+const (
+	GetAllIssueTypeSchemesParamsOrderById        GetAllIssueTypeSchemesParamsOrderBy = "id"
+	GetAllIssueTypeSchemesParamsOrderByMinusId   GetAllIssueTypeSchemesParamsOrderBy = "-id"
+	GetAllIssueTypeSchemesParamsOrderByMinusName GetAllIssueTypeSchemesParamsOrderBy = "-name"
+	GetAllIssueTypeSchemesParamsOrderByName      GetAllIssueTypeSchemesParamsOrderBy = "name"
+	GetAllIssueTypeSchemesParamsOrderByPlusId    GetAllIssueTypeSchemesParamsOrderBy = "+id"
+	GetAllIssueTypeSchemesParamsOrderByPlusName  GetAllIssueTypeSchemesParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetAllIssueTypeSchemesParamsOrderBy enum.
+func (e GetAllIssueTypeSchemesParamsOrderBy) Valid() bool {
+	switch e {
+	case GetAllIssueTypeSchemesParamsOrderById:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByMinusId:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByMinusName:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByName:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByPlusId:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByPlusName:
 		return true
 	default:
 		return false
@@ -3867,6 +3933,23 @@ type IssueTransition struct {
 	AdditionalProperties map[string]any            `json:"-"`
 }
 
+// IssueTypeCatalogue defines model for IssueTypeCatalogue.
+type IssueTypeCatalogue struct {
+	Schemes []IssueTypeSchemeInUse `json:"schemes"`
+	Types   []IssueTypeInUse       `json:"types"`
+}
+
+// IssueTypeCreateBean defines model for IssueTypeCreateBean.
+type IssueTypeCreateBean struct {
+	Description    *string                  `json:"description,omitempty"`
+	HierarchyLevel *int32                   `json:"hierarchyLevel,omitempty"`
+	Name           string                   `json:"name"`
+	Type           *IssueTypeCreateBeanType `json:"type,omitempty"`
+}
+
+// IssueTypeCreateBeanType defines model for IssueTypeCreateBean.Type.
+type IssueTypeCreateBeanType string
+
 // IssueTypeDefaultValue defines model for IssueTypeDefaultValue.
 type IssueTypeDefaultValue struct {
 	IsAnyIssueType *bool                        `json:"isAnyIssueType"`
@@ -4185,6 +4268,16 @@ type IssueTypeIds struct {
 	IssueTypeIds *[]string `json:"issueTypeIds,omitempty"`
 }
 
+// IssueTypeInUse defines model for IssueTypeInUse.
+type IssueTypeInUse struct {
+	AvatarId    int    `json:"avatarId"`
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	InUse       bool   `json:"inUse"`
+	Issues      int    `json:"issues"`
+	Name        string `json:"name"`
+}
+
 // IssueTypeIssueCreateMetadata defines model for IssueTypeIssueCreateMetadata.
 type IssueTypeIssueCreateMetadata struct {
 	AvatarId       *int64                    `json:"avatarId,omitempty"`
@@ -4201,11 +4294,80 @@ type IssueTypeIssueCreateMetadata struct {
 	Subtask        *bool                     `json:"subtask,omitempty"`
 }
 
+// IssueTypeScheme defines model for IssueTypeScheme.
+type IssueTypeScheme struct {
+	DefaultIssueTypeId *string `json:"defaultIssueTypeId,omitempty"`
+	Description        *string `json:"description,omitempty"`
+	Id                 string  `json:"id"`
+	IsDefault          *bool   `json:"isDefault,omitempty"`
+	Name               string  `json:"name"`
+}
+
+// IssueTypeSchemeDetails defines model for IssueTypeSchemeDetails.
+type IssueTypeSchemeDetails struct {
+	DefaultIssueTypeId *string   `json:"defaultIssueTypeId,omitempty"`
+	Description        *string   `json:"description,omitempty"`
+	IssueTypeIds       *[]string `json:"issueTypeIds,omitempty"`
+	Name               *string   `json:"name,omitempty"`
+}
+
+// IssueTypeSchemeID defines model for IssueTypeSchemeID.
+type IssueTypeSchemeID struct {
+	IssueTypeSchemeId *string `json:"issueTypeSchemeId,omitempty"`
+}
+
+// IssueTypeSchemeInUse defines model for IssueTypeSchemeInUse.
+type IssueTypeSchemeInUse struct {
+	DefaultIssueTypeId *string  `json:"defaultIssueTypeId,omitempty"`
+	Description        string   `json:"description"`
+	Id                 string   `json:"id"`
+	IsDefault          bool     `json:"isDefault"`
+	IssueTypeIds       []string `json:"issueTypeIds"`
+	Name               string   `json:"name"`
+	Projects           []struct {
+		Id   string `json:"id"`
+		Key  string `json:"key"`
+		Name string `json:"name"`
+	} `json:"projects"`
+}
+
+// IssueTypeSchemeMapping defines model for IssueTypeSchemeMapping.
+type IssueTypeSchemeMapping struct {
+	IssueTypeId       string `json:"issueTypeId"`
+	IssueTypeSchemeId string `json:"issueTypeSchemeId"`
+}
+
+// IssueTypeSchemeProjectAssociation defines model for IssueTypeSchemeProjectAssociation.
+type IssueTypeSchemeProjectAssociation struct {
+	IssueTypeSchemeId *string `json:"issueTypeSchemeId,omitempty"`
+	ProjectId         *string `json:"projectId,omitempty"`
+}
+
+// IssueTypeSchemeProjects defines model for IssueTypeSchemeProjects.
+type IssueTypeSchemeProjects struct {
+	IssueTypeScheme IssueTypeScheme `json:"issueTypeScheme"`
+	ProjectIds      []string        `json:"projectIds"`
+}
+
+// IssueTypeSchemeUpdateDetails defines model for IssueTypeSchemeUpdateDetails.
+type IssueTypeSchemeUpdateDetails struct {
+	DefaultIssueTypeId *string `json:"defaultIssueTypeId,omitempty"`
+	Description        *string `json:"description,omitempty"`
+	Name               *string `json:"name,omitempty"`
+}
+
 // IssueTypeToContextMapping defines model for IssueTypeToContextMapping.
 type IssueTypeToContextMapping struct {
 	ContextId      string  `json:"contextId"`
 	IsAnyIssueType *bool   `json:"isAnyIssueType,omitempty"`
 	IssueTypeId    *string `json:"issueTypeId,omitempty"`
+}
+
+// IssueTypeUpdateBean defines model for IssueTypeUpdateBean.
+type IssueTypeUpdateBean struct {
+	AvatarId    *int64  `json:"avatarId,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
 }
 
 // IssueTypeWithStatus defines model for IssueTypeWithStatus.
@@ -4572,6 +4734,16 @@ type OrderOfCustomFieldOptions struct {
 // OrderOfCustomFieldOptionsPosition defines model for OrderOfCustomFieldOptions.Position.
 type OrderOfCustomFieldOptionsPosition string
 
+// OrderOfIssueTypes defines model for OrderOfIssueTypes.
+type OrderOfIssueTypes struct {
+	After        *string                    `json:"after,omitempty"`
+	IssueTypeIds *[]string                  `json:"issueTypeIds,omitempty"`
+	Position     *OrderOfIssueTypesPosition `json:"position,omitempty"`
+}
+
+// OrderOfIssueTypesPosition defines model for OrderOfIssueTypes.Position.
+type OrderOfIssueTypesPosition string
+
 // PageBeanChangelog defines model for PageBeanChangelog.
 type PageBeanChangelog struct {
 	IsLast     *bool        `json:"isLast,omitempty"`
@@ -4669,6 +4841,39 @@ type PageBeanGroupDetails struct {
 	StartAt    *int64          `json:"startAt,omitempty"`
 	Total      *int64          `json:"total,omitempty"`
 	Values     *[]GroupDetails `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeScheme defines model for PageBeanIssueTypeScheme.
+type PageBeanIssueTypeScheme struct {
+	IsLast     *bool              `json:"isLast,omitempty"`
+	MaxResults *int32             `json:"maxResults,omitempty"`
+	NextPage   *string            `json:"nextPage,omitempty"`
+	Self       *string            `json:"self,omitempty"`
+	StartAt    *int64             `json:"startAt,omitempty"`
+	Total      *int64             `json:"total,omitempty"`
+	Values     *[]IssueTypeScheme `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeSchemeMapping defines model for PageBeanIssueTypeSchemeMapping.
+type PageBeanIssueTypeSchemeMapping struct {
+	IsLast     *bool                     `json:"isLast,omitempty"`
+	MaxResults *int32                    `json:"maxResults,omitempty"`
+	NextPage   *string                   `json:"nextPage,omitempty"`
+	Self       *string                   `json:"self,omitempty"`
+	StartAt    *int64                    `json:"startAt,omitempty"`
+	Total      *int64                    `json:"total,omitempty"`
+	Values     *[]IssueTypeSchemeMapping `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeSchemeProjects defines model for PageBeanIssueTypeSchemeProjects.
+type PageBeanIssueTypeSchemeProjects struct {
+	IsLast     *bool                      `json:"isLast,omitempty"`
+	MaxResults *int32                     `json:"maxResults,omitempty"`
+	NextPage   *string                    `json:"nextPage,omitempty"`
+	Self       *string                    `json:"self,omitempty"`
+	StartAt    *int64                     `json:"startAt,omitempty"`
+	Total      *int64                     `json:"total,omitempty"`
+	Values     *[]IssueTypeSchemeProjects `json:"values,omitempty"`
 }
 
 // PageBeanIssueTypeToContextMapping defines model for PageBeanIssueTypeToContextMapping.
@@ -6931,6 +7136,44 @@ type GetSecurityLevelMembersParams struct {
 	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetIssueTypesForProjectParams defines parameters for GetIssueTypesForProject.
+type GetIssueTypesForProjectParams struct {
+	ProjectId int64  `form:"projectId" json:"projectId"`
+	Level     *int32 `form:"level,omitempty" json:"level,omitempty"`
+}
+
+// DeleteIssueTypeParams defines parameters for DeleteIssueType.
+type DeleteIssueTypeParams struct {
+	AlternativeIssueTypeId *string `form:"alternativeIssueTypeId,omitempty" json:"alternativeIssueTypeId,omitempty"`
+}
+
+// GetAllIssueTypeSchemesParams defines parameters for GetAllIssueTypeSchemes.
+type GetAllIssueTypeSchemesParams struct {
+	StartAt     *int64                               `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32                               `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]int64                             `form:"id,omitempty" json:"id,omitempty"`
+	OrderBy     *GetAllIssueTypeSchemesParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Expand      *string                              `form:"expand,omitempty" json:"expand,omitempty"`
+	QueryString *string                              `form:"queryString,omitempty" json:"queryString,omitempty"`
+}
+
+// GetAllIssueTypeSchemesParamsOrderBy defines parameters for GetAllIssueTypeSchemes.
+type GetAllIssueTypeSchemesParamsOrderBy string
+
+// GetIssueTypeSchemesMappingParams defines parameters for GetIssueTypeSchemesMapping.
+type GetIssueTypeSchemesMappingParams struct {
+	StartAt           *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults        *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueTypeSchemeId *[]int64 `form:"issueTypeSchemeId,omitempty" json:"issueTypeSchemeId,omitempty"`
+}
+
+// GetIssueTypeSchemeForProjectsParams defines parameters for GetIssueTypeSchemeForProjects.
+type GetIssueTypeSchemeForProjectsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  []int64 `form:"projectId" json:"projectId"`
+}
+
 // GetFieldAutoCompleteForQueryStringParams defines parameters for GetFieldAutoCompleteForQueryString.
 type GetFieldAutoCompleteForQueryStringParams struct {
 	FieldName      *string `form:"fieldName,omitempty" json:"fieldName,omitempty"`
@@ -7484,6 +7727,27 @@ type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
+
+// CreateIssueTypeJSONRequestBody defines body for CreateIssueType for application/json ContentType.
+type CreateIssueTypeJSONRequestBody = IssueTypeCreateBean
+
+// UpdateIssueTypeJSONRequestBody defines body for UpdateIssueType for application/json ContentType.
+type UpdateIssueTypeJSONRequestBody = IssueTypeUpdateBean
+
+// CreateIssueTypeSchemeJSONRequestBody defines body for CreateIssueTypeScheme for application/json ContentType.
+type CreateIssueTypeSchemeJSONRequestBody = IssueTypeSchemeDetails
+
+// AssignIssueTypeSchemeToProjectJSONRequestBody defines body for AssignIssueTypeSchemeToProject for application/json ContentType.
+type AssignIssueTypeSchemeToProjectJSONRequestBody = IssueTypeSchemeProjectAssociation
+
+// UpdateIssueTypeSchemeJSONRequestBody defines body for UpdateIssueTypeScheme for application/json ContentType.
+type UpdateIssueTypeSchemeJSONRequestBody = IssueTypeSchemeUpdateDetails
+
+// AddIssueTypesToIssueTypeSchemeJSONRequestBody defines body for AddIssueTypesToIssueTypeScheme for application/json ContentType.
+type AddIssueTypesToIssueTypeSchemeJSONRequestBody = IssueTypeIds
+
+// ReorderIssueTypesInIssueTypeSchemeJSONRequestBody defines body for ReorderIssueTypesInIssueTypeScheme for application/json ContentType.
+type ReorderIssueTypesInIssueTypeSchemeJSONRequestBody = OrderOfIssueTypes
 
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse

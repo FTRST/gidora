@@ -13,6 +13,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
@@ -79,6 +80,10 @@ func (s service) restore(ctx context.Context, u auth.User, idOrKey string, newKe
 		}
 		p, err := lock(ctx, tx, idOrKey)
 		if err != nil {
+			return err
+		}
+		// Whoever takes types out of a scheme looks for issues here and in the trash.
+		if err := metadata.LockTypes(ctx, tx, false); err != nil {
 			return err
 		}
 		if p.Unfinished {

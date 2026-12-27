@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -50,7 +51,14 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 		return ""
 	},
 	"issuetype": func(i *issue, value json.RawMessage) string {
-		return choose(&i.typeID, metadata.Types, value, "Choose an issue type.")
+		ref, ok := readReference(value)
+		if !ok {
+			return badType
+		}
+		if i.kind, ok = metadata.FindType(i.offered, ref.id, ref.name); !ok {
+			return badType
+		}
+		return ""
 	},
 	"priority": func(i *issue, value json.RawMessage) string {
 		if isNull(value) {
@@ -130,9 +138,27 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 	},
 }
 
+const badType = "Choose an issue type that the project offers."
+
+// readOffered reads the types of the project, and keeps them as they are until
+// the issue is saved.
+func (i *issue) readOffered(ctx context.Context, tx pgx.Tx, u auth.User) error {
+	if err := metadata.LockTypes(ctx, tx, false); err != nil {
+		return err
+	}
+	all, err := metadata.ProjectTypes(ctx, tx, u.AccountID, i.projectID)
+	i.offered = all[i.projectID]
+	return err
+}
+
+// TypeChange is the entry in an issue's history.
+func TypeChange(from, to metadata.Type) Change {
+	return Change{Field: "issuetype", From: strconv.Itoa(from.ID), FromText: from.Name, To: strconv.Itoa(to.ID), ToText: to.Name}
+}
+
 func isNull(value json.RawMessage) bool { return bytes.Equal(value, []byte("null")) }
 
-// choose reads {"id": "1"} or {"name": "Task"}.
+// choose reads {"id": "2"} or {"name": "High"}.
 func choose(target *int, list []metadata.Entry, value json.RawMessage, message string) string {
 	ref, ok := readReference(value)
 	if !ok {
@@ -279,17 +305,14 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 		}
 		out = append(out, field)
 	}
-	var types, priorities []any
-	for _, e := range metadata.Types {
-		types = append(types, metadata.TypeAPI(e, origin))
-	}
+	var priorities []any
 	for _, e := range metadata.Priorities {
 		priorities = append(priorities, metadata.PriorityAPI(e, origin))
 	}
 	set := []string{"set"}
 	add("project", "Project", "project", "", true, []string{}, nil)
 	add("summary", "Summary", "string", "", true, set, nil)
-	add("issuetype", "Issue type", "issuetype", "", true, set, types)
+	add("issuetype", "Issue type", "issuetype", "", true, set, nil) // see formFields
 	add("description", "Description", "string", "", false, set, nil)
 	add("priority", "Priority", "priority", "", false, set, priorities)
 	*out[len(out)-1].HasDefaultValue = true

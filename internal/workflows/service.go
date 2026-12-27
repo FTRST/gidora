@@ -354,12 +354,20 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		}
 	}
 	ids, names := value(in.WorkflowIds), value(in.WorkflowNames)
-	for _, pair := range value(in.ProjectAndIssueTypes) {
+	pairs := value(in.ProjectAndIssueTypes)
+	var types []metadata.Type
+	if len(pairs) > 0 {
+		var err error
+		if types, err = metadata.ReadTypes(c.ctx, c.tx, c.user.AccountID); err != nil {
+			return nil, err
+		}
+	}
+	for _, pair := range pairs {
 		id := c.projects[pair.ProjectId]
 		if id == "" {
 			return nil, pgx.ErrNoRows
 		}
-		if _, ok := metadata.Find(metadata.Types, pair.IssueTypeId, ""); !ok {
+		if _, ok := metadata.FindType(types, pair.IssueTypeId, ""); !ok {
 			return nil, bad("Choose an issue type.")
 		}
 		ids = append(ids, id)

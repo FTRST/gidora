@@ -1,5 +1,5 @@
 import type { Schemas } from '../src/api/client'
-import { knownLevels, canWatch, seesIssue, visibleUsers, issueTypes, priorities, statusCategories, type State } from './data.ts'
+import { knownLevels, canWatch, seesIssue, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
 import { ApiError } from './errors.ts'
 import { knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
@@ -115,7 +115,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
         .map((s) => ({ id: String(s.id), name: s.name })))
     }
     case 'level': return named([...new Map(state.projects.flatMap((p) => knownLevels(state, p.id)).map((l) => [l.id, l])).values()])
-    case 'type': return named(issueTypes)
+    case 'type': return named(visibleTypes(state))
     case 'status': return named(state.statuses)
     case 'priority': return named(priorities)
     case 'resolution': return named(state.resolutions)
