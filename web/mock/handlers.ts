@@ -27,6 +27,7 @@ import { workflowHandlers, flowOf, offered, unavailable, columns } from './workf
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
+import { webhookHandlers } from './webhooks.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
 
@@ -558,6 +559,7 @@ export const handlers: Handlers = {
     return undefined
   },
   ...notificationHandlers,
+  ...webhookHandlers,
   ...workflowHandlers(findProject, record),
   ...draftHandlers(record),
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),

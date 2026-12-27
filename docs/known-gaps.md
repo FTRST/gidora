@@ -133,7 +133,10 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- No [webhooks or apps](paths/README.md#webhooks-and-apps), and no
+- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+  their owner, an administrator, can see, and nothing about changes to many issues at once.
+  Jira’s own operations for webhooks are missing.
+- No [apps](paths/README.md#webhooks-and-apps), and no
   [rules that run by themselves](paths/README.md#automation).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or

@@ -1212,31 +1212,31 @@ func (e JiraWorkflowStatusStatusCategory) Valid() bool {
 
 // Defines values for JqlQueryClauseTimePredicateOperator.
 const (
-	After  JqlQueryClauseTimePredicateOperator = "after"
-	Before JqlQueryClauseTimePredicateOperator = "before"
-	By     JqlQueryClauseTimePredicateOperator = "by"
-	During JqlQueryClauseTimePredicateOperator = "during"
-	From   JqlQueryClauseTimePredicateOperator = "from"
-	On     JqlQueryClauseTimePredicateOperator = "on"
-	To     JqlQueryClauseTimePredicateOperator = "to"
+	JqlQueryClauseTimePredicateOperatorAfter  JqlQueryClauseTimePredicateOperator = "after"
+	JqlQueryClauseTimePredicateOperatorBefore JqlQueryClauseTimePredicateOperator = "before"
+	JqlQueryClauseTimePredicateOperatorBy     JqlQueryClauseTimePredicateOperator = "by"
+	JqlQueryClauseTimePredicateOperatorDuring JqlQueryClauseTimePredicateOperator = "during"
+	JqlQueryClauseTimePredicateOperatorFrom   JqlQueryClauseTimePredicateOperator = "from"
+	JqlQueryClauseTimePredicateOperatorOn     JqlQueryClauseTimePredicateOperator = "on"
+	JqlQueryClauseTimePredicateOperatorTo     JqlQueryClauseTimePredicateOperator = "to"
 )
 
 // Valid indicates whether the value is a known member of the JqlQueryClauseTimePredicateOperator enum.
 func (e JqlQueryClauseTimePredicateOperator) Valid() bool {
 	switch e {
-	case After:
+	case JqlQueryClauseTimePredicateOperatorAfter:
 		return true
-	case Before:
+	case JqlQueryClauseTimePredicateOperatorBefore:
 		return true
-	case By:
+	case JqlQueryClauseTimePredicateOperatorBy:
 		return true
-	case During:
+	case JqlQueryClauseTimePredicateOperatorDuring:
 		return true
-	case From:
+	case JqlQueryClauseTimePredicateOperatorFrom:
 		return true
-	case On:
+	case JqlQueryClauseTimePredicateOperatorOn:
 		return true
-	case To:
+	case JqlQueryClauseTimePredicateOperatorTo:
 		return true
 	default:
 		return false
@@ -1873,6 +1873,36 @@ func (e SignInSettingsGroupsSource) Valid() bool {
 	}
 }
 
+// Defines values for SiteWebhookState.
+const (
+	SiteWebhookStateFailing      SiteWebhookState = "failing"
+	SiteWebhookStateInvalidQuery SiteWebhookState = "invalidQuery"
+	SiteWebhookStateOff          SiteWebhookState = "off"
+	SiteWebhookStateOn           SiteWebhookState = "on"
+	SiteWebhookStateOwnerLost    SiteWebhookState = "ownerLost"
+	SiteWebhookStateUnreachable  SiteWebhookState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the SiteWebhookState enum.
+func (e SiteWebhookState) Valid() bool {
+	switch e {
+	case SiteWebhookStateFailing:
+		return true
+	case SiteWebhookStateInvalidQuery:
+		return true
+	case SiteWebhookStateOff:
+		return true
+	case SiteWebhookStateOn:
+		return true
+	case SiteWebhookStateOwnerLost:
+		return true
+	case SiteWebhookStateUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SoftwareIssueBeanTransitionsToScopeProjectProjectTypeKey.
 const (
 	SoftwareIssueBeanTransitionsToScopeProjectProjectTypeKeyBusiness    SoftwareIssueBeanTransitionsToScopeProjectProjectTypeKey = "business"
@@ -2218,33 +2248,123 @@ func (e VisibilityType) Valid() bool {
 	}
 }
 
+// Defines values for WebhookEvent.
+const (
+	AttachmentCreated      WebhookEvent = "attachment_created"
+	AttachmentDeleted      WebhookEvent = "attachment_deleted"
+	CommentCreated         WebhookEvent = "comment_created"
+	CommentDeleted         WebhookEvent = "comment_deleted"
+	CommentUpdated         WebhookEvent = "comment_updated"
+	JiraIssueCreated       WebhookEvent = "jira:issue_created"
+	JiraIssueDeleted       WebhookEvent = "jira:issue_deleted"
+	JiraIssueUpdated       WebhookEvent = "jira:issue_updated"
+	ProjectCreated         WebhookEvent = "project_created"
+	ProjectDeleted         WebhookEvent = "project_deleted"
+	ProjectRestoredDeleted WebhookEvent = "project_restored_deleted"
+	ProjectSoftDeleted     WebhookEvent = "project_soft_deleted"
+	ProjectUpdated         WebhookEvent = "project_updated"
+	SprintClosed           WebhookEvent = "sprint_closed"
+	SprintCreated          WebhookEvent = "sprint_created"
+	SprintDeleted          WebhookEvent = "sprint_deleted"
+	SprintStarted          WebhookEvent = "sprint_started"
+	SprintUpdated          WebhookEvent = "sprint_updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookEvent enum.
+func (e WebhookEvent) Valid() bool {
+	switch e {
+	case AttachmentCreated:
+		return true
+	case AttachmentDeleted:
+		return true
+	case CommentCreated:
+		return true
+	case CommentDeleted:
+		return true
+	case CommentUpdated:
+		return true
+	case JiraIssueCreated:
+		return true
+	case JiraIssueDeleted:
+		return true
+	case JiraIssueUpdated:
+		return true
+	case ProjectCreated:
+		return true
+	case ProjectDeleted:
+		return true
+	case ProjectRestoredDeleted:
+		return true
+	case ProjectSoftDeleted:
+		return true
+	case ProjectUpdated:
+		return true
+	case SprintClosed:
+		return true
+	case SprintCreated:
+		return true
+	case SprintDeleted:
+		return true
+	case SprintStarted:
+		return true
+	case SprintUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookProblem.
+const (
+	WebhookProblemAddress     WebhookProblem = "address"
+	WebhookProblemCertificate WebhookProblem = "certificate"
+	WebhookProblemConnection  WebhookProblem = "connection"
+	WebhookProblemTimeout     WebhookProblem = "timeout"
+)
+
+// Valid indicates whether the value is a known member of the WebhookProblem enum.
+func (e WebhookProblem) Valid() bool {
+	switch e {
+	case WebhookProblemAddress:
+		return true
+	case WebhookProblemCertificate:
+		return true
+	case WebhookProblemConnection:
+		return true
+	case WebhookProblemTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkflowDraftProblemType.
 const (
-	Action        WorkflowDraftProblemType = "action"
-	Rule          WorkflowDraftProblemType = "rule"
-	Screen        WorkflowDraftProblemType = "screen"
-	StatusChanged WorkflowDraftProblemType = "statusChanged"
-	StatusDeleted WorkflowDraftProblemType = "statusDeleted"
-	StatusName    WorkflowDraftProblemType = "statusName"
-	Unreachable   WorkflowDraftProblemType = "unreachable"
+	WorkflowDraftProblemTypeAction        WorkflowDraftProblemType = "action"
+	WorkflowDraftProblemTypeRule          WorkflowDraftProblemType = "rule"
+	WorkflowDraftProblemTypeScreen        WorkflowDraftProblemType = "screen"
+	WorkflowDraftProblemTypeStatusChanged WorkflowDraftProblemType = "statusChanged"
+	WorkflowDraftProblemTypeStatusDeleted WorkflowDraftProblemType = "statusDeleted"
+	WorkflowDraftProblemTypeStatusName    WorkflowDraftProblemType = "statusName"
+	WorkflowDraftProblemTypeUnreachable   WorkflowDraftProblemType = "unreachable"
 )
 
 // Valid indicates whether the value is a known member of the WorkflowDraftProblemType enum.
 func (e WorkflowDraftProblemType) Valid() bool {
 	switch e {
-	case Action:
+	case WorkflowDraftProblemTypeAction:
 		return true
-	case Rule:
+	case WorkflowDraftProblemTypeRule:
 		return true
-	case Screen:
+	case WorkflowDraftProblemTypeScreen:
 		return true
-	case StatusChanged:
+	case WorkflowDraftProblemTypeStatusChanged:
 		return true
-	case StatusDeleted:
+	case WorkflowDraftProblemTypeStatusDeleted:
 		return true
-	case StatusName:
+	case WorkflowDraftProblemTypeStatusName:
 		return true
-	case Unreachable:
+	case WorkflowDraftProblemTypeUnreachable:
 		return true
 	default:
 		return false
@@ -4536,6 +4656,21 @@ type NewUserDetails struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// NewWebhook defines model for NewWebhook.
+type NewWebhook struct {
+	// Active True if left out.
+	Active *bool `json:"active,omitempty"`
+
+	// Events At least one, each once.
+	Events []WebhookEvent `json:"events"`
+	Jql    *string        `json:"jql,omitempty"`
+	Name   string         `json:"name"`
+
+	// Secret 16 to 255 characters. Signs every request.
+	Secret *string `json:"secret,omitempty"`
+	Url    string  `json:"url"`
+}
+
 // NotificationSettings Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.
 type NotificationSettings struct {
 	Assignment *NotificationSettingsAssignment `json:"assignment,omitempty"`
@@ -5572,6 +5707,46 @@ type SimplifiedHierarchyLevel struct {
 	ProjectConfigurationId *int64              `json:"projectConfigurationId,omitempty"`
 }
 
+// SiteWebhook defines model for SiteWebhook.
+type SiteWebhook struct {
+	Active  bool      `json:"active"`
+	Created time.Time `json:"created"`
+
+	// Events At least one, each once.
+	Events       []WebhookEvent `json:"events"`
+	FailingSince *time.Time     `json:"failingSince,omitempty"`
+	Id           string         `json:"id"`
+
+	// Jql Limits events about issues, comments and files. Empty for all.
+	Jql string `json:"jql"`
+
+	// LastTry The status of the answer, or why there was none.
+	LastTry *WebhookTry `json:"lastTry,omitempty"`
+
+	// Lost Events given up since it was last turned on.
+	Lost  int64  `json:"lost"`
+	Name  string `json:"name"`
+	Owner User   `json:"owner"`
+
+	// QueryProblem What is wrong with the JQL, for the state invalidQuery.
+	QueryProblem *string `json:"queryProblem,omitempty"`
+
+	// Signed Whether it has a secret, which is never shown.
+	Signed bool `json:"signed"`
+
+	// State failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+	State SiteWebhookState `json:"state"`
+
+	// Url Can contain a secret.
+	Url string `json:"url"`
+
+	// Waiting Events that are still to be sent.
+	Waiting int64 `json:"waiting"`
+}
+
+// SiteWebhookState failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+type SiteWebhookState string
+
 // SoftwareIssueBean defines model for SoftwareIssueBean.
 type SoftwareIssueBean struct {
 	Changelog *struct {
@@ -6248,6 +6423,37 @@ type Watchers struct {
 	Self       *string        `json:"self,omitempty"`
 	WatchCount *int32         `json:"watchCount,omitempty"`
 	Watchers   *[]UserDetails `json:"watchers,omitempty"`
+}
+
+// WebhookChange What is left out stays.
+type WebhookChange struct {
+	Active *bool `json:"active,omitempty"`
+
+	// Events At least one, each once.
+	Events *[]WebhookEvent `json:"events,omitempty"`
+	Jql    *string         `json:"jql,omitempty"`
+	Name   *string         `json:"name,omitempty"`
+
+	// Secret Empty to stop signing.
+	Secret *string `json:"secret,omitempty"`
+
+	// TakeOver Makes the caller the owner, whose view is sent.
+	TakeOver *bool   `json:"takeOver,omitempty"`
+	Url      *string `json:"url,omitempty"`
+}
+
+// WebhookEvent defines model for WebhookEvent.
+type WebhookEvent string
+
+// WebhookProblem address also stands for a name that doesn't exist.
+type WebhookProblem string
+
+// WebhookTry The status of the answer, or why there was none.
+type WebhookTry struct {
+	// Problem address also stands for a name that doesn't exist.
+	Problem *WebhookProblem `json:"problem,omitempty"`
+	Status  *int32          `json:"status,omitempty"`
+	Time    time.Time       `json:"time"`
 }
 
 // WorkflowCreate defines model for WorkflowCreate.
@@ -7661,6 +7867,12 @@ type SaveStatusesJSONRequestBody = StatusEdits
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
+
+// CreateWebhookJSONRequestBody defines body for CreateWebhook for application/json ContentType.
+type CreateWebhookJSONRequestBody = NewWebhook
+
+// ChangeWebhookJSONRequestBody defines body for ChangeWebhook for application/json ContentType.
+type ChangeWebhookJSONRequestBody = WebhookChange
 
 // SaveWorkflowDraftJSONRequestBody defines body for SaveWorkflowDraft for application/json ContentType.
 type SaveWorkflowDraftJSONRequestBody = WorkflowDraftChange

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/notifications"
@@ -103,15 +104,31 @@ func byID(ctx context.Context, db querier, viewer auth.User, issueID, id int64) 
 
 // write returns comments in the API's format.
 func (s *Service) write(r *http.Request, viewer auth.User, found ...comment) ([]map[string]any, error) {
+	return write(r, s.DB, s.Auth.Origin(r), viewer, found...)
+}
+
+// Read returns a comment in the API's format, or nil if viewer can't see it.
+func Read(r *http.Request, db querier, origin string, viewer auth.User, issueID, id int64) (map[string]any, error) {
+	found, err := list(r.Context(), db, viewer, issueID, " AND c.id = $3", id)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	out, err := write(r, db, origin, viewer, found...)
+	if err != nil {
+		return nil, err
+	}
+	return out[0], nil
+}
+
+func write(r *http.Request, db querier, origin string, viewer auth.User, found ...comment) ([]map[string]any, error) {
 	ids := make([]string, len(found))
 	for n, c := range found {
 		ids[n] = c.author
 	}
-	people, err := s.Auth.Users(r.Context(), ids)
+	people, err := auth.ReadUsers(r.Context(), db, ids)
 	if err != nil {
 		return nil, err
 	}
-	origin := s.Auth.Origin(r)
 	out := make([]map[string]any, len(found))
 	for n, c := range found {
 		// Only the author can edit a comment, so they are its last editor too.
@@ -320,6 +337,9 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		if c, err = byID(ctx, tx, u, issue.ID, before.id); err != nil {
 			return false, err
 		}
+		if err := events.Queue(ctx, tx, events.Event{Kind: events.CommentUpdated, Actor: u.AccountID, Issue: issue.ID, Comment: c.id}); err != nil {
+			return false, err
+		}
 		open := before.visibility.Everyone() || c.visibility.Everyone()
 		mentioned := issues.Mentioned(in.Body, before.body)
 		if len(mentioned) == 0 {
@@ -369,6 +389,15 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		if !issue.Grants.Can(access.DeleteAllComments) && (u.AccountID != c.author || !issue.Grants.Can(access.DeleteOwnComments)) {
 			return false, access.Forbidden
+		}
+		outside := u
+		outside.Outside = true
+		body, err := Read(r, tx, s.Auth.Origin(r), outside, issue.ID, c.id)
+		if err != nil {
+			return false, err
+		}
+		if err := events.Queue(r.Context(), tx, events.Event{Kind: events.CommentDeleted, Actor: u.AccountID, Issue: issue.ID, Comment: c.id, Body: body}); err != nil {
+			return false, err
 		}
 		_, err = tx.Exec(r.Context(), `DELETE FROM comments c USING issues i WHERE c.id = $1 AND c.issue_id = $2 AND i.id = c.issue_id AND i.project_id = $3
 			AND `+access.VisibleIssue("i", "$4")+` AND `+access.VisibleComment("c", "i", "$4"), c.id, issue.ID, issue.ProjectID, u.AccountID)

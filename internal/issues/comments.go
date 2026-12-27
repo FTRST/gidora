@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -184,7 +185,10 @@ func AddComment(ctx context.Context, tx pgx.Tx, u auth.User, issueID int64, body
 	err = tx.QueryRow(ctx, `INSERT INTO comments (issue_id, author_account_id, body, created_at, visibility, role_id, group_id)
 		SELECT id, $2, $3, clock_timestamp(), $4, $5, $6::text::uuid FROM issues
 		WHERE id = $1 AND `+access.VisibleIssue("issues", "$2")+` RETURNING id`, issueID, u.AccountID, body, l.kind, l.role, l.group).Scan(&id)
-	return id, err
+	if err != nil {
+		return 0, err
+	}
+	return id, events.Queue(ctx, tx, events.Event{Kind: events.CommentCreated, Actor: u.AccountID, Issue: issueID, Comment: id})
 }
 
 // LimitComment changes who can see a comment that the caller has locked.

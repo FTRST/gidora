@@ -27,6 +27,8 @@ services:
       # More providers go into compose.override.yaml: see docs/single-sign-on.md.
       # The largest file on an issue, in MiB.
       GIDORA_ATTACHMENT_MB: ${GIDORA_ATTACHMENT_MB:-}
+      # Networks that webhooks may reach besides public addresses: see docs/webhooks.md.
+      GIDORA_WEBHOOK_NETWORKS: ${GIDORA_WEBHOOK_NETWORKS:-}
       # Email. It also needs GIDORA_URL.
       GIDORA_SMTP_ADDR: ${GIDORA_SMTP_ADDR:-}
       GIDORA_SMTP_FROM: ${GIDORA_SMTP_FROM:-}
