@@ -3832,6 +3832,78 @@ func (e VisibilityType) Valid() bool {
 	}
 }
 
+// Defines values for WebhookEvents.
+const (
+	WebhookEventsCommentCreated        WebhookEvents = "comment_created"
+	WebhookEventsCommentDeleted        WebhookEvents = "comment_deleted"
+	WebhookEventsCommentUpdated        WebhookEvents = "comment_updated"
+	WebhookEventsIssuePropertyDeleted  WebhookEvents = "issue_property_deleted"
+	WebhookEventsIssuePropertySet      WebhookEvents = "issue_property_set"
+	WebhookEventsJiraIssueCreated      WebhookEvents = "jira:issue_created"
+	WebhookEventsJiraIssueDeleted      WebhookEvents = "jira:issue_deleted"
+	WebhookEventsJiraIssueUpdated      WebhookEvents = "jira:issue_updated"
+	WebhookEventsJiraVersionCreated    WebhookEvents = "jira:version_created"
+	WebhookEventsJiraVersionDeleted    WebhookEvents = "jira:version_deleted"
+	WebhookEventsJiraVersionMerged     WebhookEvents = "jira:version_merged"
+	WebhookEventsJiraVersionMoved      WebhookEvents = "jira:version_moved"
+	WebhookEventsJiraVersionReleased   WebhookEvents = "jira:version_released"
+	WebhookEventsJiraVersionUnreleased WebhookEvents = "jira:version_unreleased"
+	WebhookEventsJiraVersionUpdated    WebhookEvents = "jira:version_updated"
+	WebhookEventsSprintClosed          WebhookEvents = "sprint_closed"
+	WebhookEventsSprintCreated         WebhookEvents = "sprint_created"
+	WebhookEventsSprintDeleted         WebhookEvents = "sprint_deleted"
+	WebhookEventsSprintStarted         WebhookEvents = "sprint_started"
+	WebhookEventsSprintUpdated         WebhookEvents = "sprint_updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookEvents enum.
+func (e WebhookEvents) Valid() bool {
+	switch e {
+	case WebhookEventsCommentCreated:
+		return true
+	case WebhookEventsCommentDeleted:
+		return true
+	case WebhookEventsCommentUpdated:
+		return true
+	case WebhookEventsIssuePropertyDeleted:
+		return true
+	case WebhookEventsIssuePropertySet:
+		return true
+	case WebhookEventsJiraIssueCreated:
+		return true
+	case WebhookEventsJiraIssueDeleted:
+		return true
+	case WebhookEventsJiraIssueUpdated:
+		return true
+	case WebhookEventsJiraVersionCreated:
+		return true
+	case WebhookEventsJiraVersionDeleted:
+		return true
+	case WebhookEventsJiraVersionMerged:
+		return true
+	case WebhookEventsJiraVersionMoved:
+		return true
+	case WebhookEventsJiraVersionReleased:
+		return true
+	case WebhookEventsJiraVersionUnreleased:
+		return true
+	case WebhookEventsJiraVersionUpdated:
+		return true
+	case WebhookEventsSprintClosed:
+		return true
+	case WebhookEventsSprintCreated:
+		return true
+	case WebhookEventsSprintDeleted:
+		return true
+	case WebhookEventsSprintStarted:
+		return true
+	case WebhookEventsSprintUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WebhookDeliveryAboutType.
 const (
 	WebhookDeliveryAboutTypeIssue   WebhookDeliveryAboutType = "issue"
@@ -3853,81 +3925,153 @@ func (e WebhookDeliveryAboutType) Valid() bool {
 	}
 }
 
+// Defines values for WebhookDetailsEvents.
+const (
+	WebhookDetailsEventsCommentCreated        WebhookDetailsEvents = "comment_created"
+	WebhookDetailsEventsCommentDeleted        WebhookDetailsEvents = "comment_deleted"
+	WebhookDetailsEventsCommentUpdated        WebhookDetailsEvents = "comment_updated"
+	WebhookDetailsEventsIssuePropertyDeleted  WebhookDetailsEvents = "issue_property_deleted"
+	WebhookDetailsEventsIssuePropertySet      WebhookDetailsEvents = "issue_property_set"
+	WebhookDetailsEventsJiraIssueCreated      WebhookDetailsEvents = "jira:issue_created"
+	WebhookDetailsEventsJiraIssueDeleted      WebhookDetailsEvents = "jira:issue_deleted"
+	WebhookDetailsEventsJiraIssueUpdated      WebhookDetailsEvents = "jira:issue_updated"
+	WebhookDetailsEventsJiraVersionCreated    WebhookDetailsEvents = "jira:version_created"
+	WebhookDetailsEventsJiraVersionDeleted    WebhookDetailsEvents = "jira:version_deleted"
+	WebhookDetailsEventsJiraVersionMerged     WebhookDetailsEvents = "jira:version_merged"
+	WebhookDetailsEventsJiraVersionMoved      WebhookDetailsEvents = "jira:version_moved"
+	WebhookDetailsEventsJiraVersionReleased   WebhookDetailsEvents = "jira:version_released"
+	WebhookDetailsEventsJiraVersionUnreleased WebhookDetailsEvents = "jira:version_unreleased"
+	WebhookDetailsEventsJiraVersionUpdated    WebhookDetailsEvents = "jira:version_updated"
+	WebhookDetailsEventsSprintClosed          WebhookDetailsEvents = "sprint_closed"
+	WebhookDetailsEventsSprintCreated         WebhookDetailsEvents = "sprint_created"
+	WebhookDetailsEventsSprintDeleted         WebhookDetailsEvents = "sprint_deleted"
+	WebhookDetailsEventsSprintStarted         WebhookDetailsEvents = "sprint_started"
+	WebhookDetailsEventsSprintUpdated         WebhookDetailsEvents = "sprint_updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDetailsEvents enum.
+func (e WebhookDetailsEvents) Valid() bool {
+	switch e {
+	case WebhookDetailsEventsCommentCreated:
+		return true
+	case WebhookDetailsEventsCommentDeleted:
+		return true
+	case WebhookDetailsEventsCommentUpdated:
+		return true
+	case WebhookDetailsEventsIssuePropertyDeleted:
+		return true
+	case WebhookDetailsEventsIssuePropertySet:
+		return true
+	case WebhookDetailsEventsJiraIssueCreated:
+		return true
+	case WebhookDetailsEventsJiraIssueDeleted:
+		return true
+	case WebhookDetailsEventsJiraIssueUpdated:
+		return true
+	case WebhookDetailsEventsJiraVersionCreated:
+		return true
+	case WebhookDetailsEventsJiraVersionDeleted:
+		return true
+	case WebhookDetailsEventsJiraVersionMerged:
+		return true
+	case WebhookDetailsEventsJiraVersionMoved:
+		return true
+	case WebhookDetailsEventsJiraVersionReleased:
+		return true
+	case WebhookDetailsEventsJiraVersionUnreleased:
+		return true
+	case WebhookDetailsEventsJiraVersionUpdated:
+		return true
+	case WebhookDetailsEventsSprintClosed:
+		return true
+	case WebhookDetailsEventsSprintCreated:
+		return true
+	case WebhookDetailsEventsSprintDeleted:
+		return true
+	case WebhookDetailsEventsSprintStarted:
+		return true
+	case WebhookDetailsEventsSprintUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WebhookEvent.
 const (
-	AttachmentCreated       WebhookEvent = "attachment_created"
-	AttachmentDeleted       WebhookEvent = "attachment_deleted"
-	CommentCreated          WebhookEvent = "comment_created"
-	CommentDeleted          WebhookEvent = "comment_deleted"
-	CommentUpdated          WebhookEvent = "comment_updated"
-	JiraIssueCreated        WebhookEvent = "jira:issue_created"
-	JiraIssueDeleted        WebhookEvent = "jira:issue_deleted"
-	JiraIssueUpdated        WebhookEvent = "jira:issue_updated"
-	ProjectArchived         WebhookEvent = "project_archived"
-	ProjectCreated          WebhookEvent = "project_created"
-	ProjectDeleted          WebhookEvent = "project_deleted"
-	ProjectRestoredArchived WebhookEvent = "project_restored_archived"
-	ProjectRestoredDeleted  WebhookEvent = "project_restored_deleted"
-	ProjectSoftDeleted      WebhookEvent = "project_soft_deleted"
-	ProjectUpdated          WebhookEvent = "project_updated"
-	SprintClosed            WebhookEvent = "sprint_closed"
-	SprintCreated           WebhookEvent = "sprint_created"
-	SprintDeleted           WebhookEvent = "sprint_deleted"
-	SprintStarted           WebhookEvent = "sprint_started"
-	SprintUpdated           WebhookEvent = "sprint_updated"
-	WorklogCreated          WebhookEvent = "worklog_created"
-	WorklogDeleted          WebhookEvent = "worklog_deleted"
-	WorklogUpdated          WebhookEvent = "worklog_updated"
+	WebhookEventAttachmentCreated       WebhookEvent = "attachment_created"
+	WebhookEventAttachmentDeleted       WebhookEvent = "attachment_deleted"
+	WebhookEventCommentCreated          WebhookEvent = "comment_created"
+	WebhookEventCommentDeleted          WebhookEvent = "comment_deleted"
+	WebhookEventCommentUpdated          WebhookEvent = "comment_updated"
+	WebhookEventJiraIssueCreated        WebhookEvent = "jira:issue_created"
+	WebhookEventJiraIssueDeleted        WebhookEvent = "jira:issue_deleted"
+	WebhookEventJiraIssueUpdated        WebhookEvent = "jira:issue_updated"
+	WebhookEventProjectArchived         WebhookEvent = "project_archived"
+	WebhookEventProjectCreated          WebhookEvent = "project_created"
+	WebhookEventProjectDeleted          WebhookEvent = "project_deleted"
+	WebhookEventProjectRestoredArchived WebhookEvent = "project_restored_archived"
+	WebhookEventProjectRestoredDeleted  WebhookEvent = "project_restored_deleted"
+	WebhookEventProjectSoftDeleted      WebhookEvent = "project_soft_deleted"
+	WebhookEventProjectUpdated          WebhookEvent = "project_updated"
+	WebhookEventSprintClosed            WebhookEvent = "sprint_closed"
+	WebhookEventSprintCreated           WebhookEvent = "sprint_created"
+	WebhookEventSprintDeleted           WebhookEvent = "sprint_deleted"
+	WebhookEventSprintStarted           WebhookEvent = "sprint_started"
+	WebhookEventSprintUpdated           WebhookEvent = "sprint_updated"
+	WebhookEventWorklogCreated          WebhookEvent = "worklog_created"
+	WebhookEventWorklogDeleted          WebhookEvent = "worklog_deleted"
+	WebhookEventWorklogUpdated          WebhookEvent = "worklog_updated"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEvent enum.
 func (e WebhookEvent) Valid() bool {
 	switch e {
-	case AttachmentCreated:
+	case WebhookEventAttachmentCreated:
 		return true
-	case AttachmentDeleted:
+	case WebhookEventAttachmentDeleted:
 		return true
-	case CommentCreated:
+	case WebhookEventCommentCreated:
 		return true
-	case CommentDeleted:
+	case WebhookEventCommentDeleted:
 		return true
-	case CommentUpdated:
+	case WebhookEventCommentUpdated:
 		return true
-	case JiraIssueCreated:
+	case WebhookEventJiraIssueCreated:
 		return true
-	case JiraIssueDeleted:
+	case WebhookEventJiraIssueDeleted:
 		return true
-	case JiraIssueUpdated:
+	case WebhookEventJiraIssueUpdated:
 		return true
-	case ProjectArchived:
+	case WebhookEventProjectArchived:
 		return true
-	case ProjectCreated:
+	case WebhookEventProjectCreated:
 		return true
-	case ProjectDeleted:
+	case WebhookEventProjectDeleted:
 		return true
-	case ProjectRestoredArchived:
+	case WebhookEventProjectRestoredArchived:
 		return true
-	case ProjectRestoredDeleted:
+	case WebhookEventProjectRestoredDeleted:
 		return true
-	case ProjectSoftDeleted:
+	case WebhookEventProjectSoftDeleted:
 		return true
-	case ProjectUpdated:
+	case WebhookEventProjectUpdated:
 		return true
-	case SprintClosed:
+	case WebhookEventSprintClosed:
 		return true
-	case SprintCreated:
+	case WebhookEventSprintCreated:
 		return true
-	case SprintDeleted:
+	case WebhookEventSprintDeleted:
 		return true
-	case SprintStarted:
+	case WebhookEventSprintStarted:
 		return true
-	case SprintUpdated:
+	case WebhookEventSprintUpdated:
 		return true
-	case WorklogCreated:
+	case WebhookEventWorklogCreated:
 		return true
-	case WorklogDeleted:
+	case WebhookEventWorklogDeleted:
 		return true
-	case WorklogUpdated:
+	case WebhookEventWorklogUpdated:
 		return true
 	default:
 		return false
@@ -7055,6 +7199,16 @@ type ConsentResult struct {
 	Scopes      *[]string `json:"scopes,omitempty"`
 }
 
+// ContainerForRegisteredWebhooks defines model for ContainerForRegisteredWebhooks.
+type ContainerForRegisteredWebhooks struct {
+	WebhookRegistrationResult *[]RegisteredWebhook `json:"webhookRegistrationResult,omitempty"`
+}
+
+// ContainerForWebhookIDs defines model for ContainerForWebhookIDs.
+type ContainerForWebhookIDs struct {
+	WebhookIds []int64 `json:"webhookIds"`
+}
+
 // ContainerOfWorkflowSchemeAssociations defines model for ContainerOfWorkflowSchemeAssociations.
 type ContainerOfWorkflowSchemeAssociations struct {
 	Values []WorkflowSchemeAssociations `json:"values"`
@@ -7566,6 +7720,21 @@ type ExpandPrioritySchemePage struct {
 	StartAt              *int64         `json:"startAt,omitempty"`
 	Total                *int64         `json:"total,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// FailedWebhook defines model for FailedWebhook.
+type FailedWebhook struct {
+	Body        *string `json:"body,omitempty"`
+	FailureTime int64   `json:"failureTime"`
+	Id          string  `json:"id"`
+	Url         string  `json:"url"`
+}
+
+// FailedWebhooks defines model for FailedWebhooks.
+type FailedWebhooks struct {
+	MaxResults int32           `json:"maxResults"`
+	Next       *string         `json:"next,omitempty"`
+	Values     []FailedWebhook `json:"values"`
 }
 
 // Field defines model for Field.
@@ -10231,6 +10400,17 @@ type PageBeanVersion struct {
 	Values     *[]Version `json:"values,omitempty"`
 }
 
+// PageBeanWebhook defines model for PageBeanWebhook.
+type PageBeanWebhook struct {
+	IsLast     *bool      `json:"isLast,omitempty"`
+	MaxResults *int32     `json:"maxResults,omitempty"`
+	NextPage   *string    `json:"nextPage,omitempty"`
+	Self       *string    `json:"self,omitempty"`
+	StartAt    *int64     `json:"startAt,omitempty"`
+	Total      *int64     `json:"total,omitempty"`
+	Values     *[]Webhook `json:"values,omitempty"`
+}
+
 // PageBeanWorkflowScheme defines model for PageBeanWorkflowScheme.
 type PageBeanWorkflowScheme struct {
 	IsLast     *bool             `json:"isLast,omitempty"`
@@ -10548,6 +10728,7 @@ type Program struct {
 	Redirects    []string `json:"redirects"`
 	Scopes       []string `json:"scopes"`
 	Secret       *string  `json:"secret,omitempty"`
+	WebhookCount *int32   `json:"webhookCount,omitempty"`
 }
 
 // ProgramDetails defines model for ProgramDetails.
@@ -10562,10 +10743,11 @@ type ProgramDetails struct {
 
 // ProgramGrant defines model for ProgramGrant.
 type ProgramGrant struct {
-	Id       string     `json:"id"`
-	LastUsed *time.Time `json:"lastUsed,omitempty"`
-	Name     string     `json:"name"`
-	Scopes   []string   `json:"scopes"`
+	Id           string     `json:"id"`
+	LastUsed     *time.Time `json:"lastUsed,omitempty"`
+	Name         string     `json:"name"`
+	Scopes       []string   `json:"scopes"`
+	WebhookCount *int32     `json:"webhookCount,omitempty"`
 }
 
 // Project defines model for Project.
@@ -10992,6 +11174,12 @@ type QuietHours struct {
 
 // QuietHoursDays defines model for QuietHours.Days.
 type QuietHoursDays string
+
+// RegisteredWebhook defines model for RegisteredWebhook.
+type RegisteredWebhook struct {
+	CreatedWebhookId *int64    `json:"createdWebhookId,omitempty"`
+	Errors           *[]string `json:"errors,omitempty"`
+}
 
 // RemoteIssueLink defines model for RemoteIssueLink.
 type RemoteIssueLink struct {
@@ -12714,6 +12902,20 @@ type Watchers struct {
 	Watchers   *[]UserDetails `json:"watchers,omitempty"`
 }
 
+// Webhook defines model for Webhook.
+type Webhook struct {
+	Events                  []WebhookEvents `json:"events"`
+	ExpirationDate          *int64          `json:"expirationDate,omitempty"`
+	FieldIdsFilter          *[]string       `json:"fieldIdsFilter,omitempty"`
+	Id                      int64           `json:"id"`
+	IssuePropertyKeysFilter *[]string       `json:"issuePropertyKeysFilter,omitempty"`
+	JqlFilter               string          `json:"jqlFilter"`
+	Url                     string          `json:"url"`
+}
+
+// WebhookEvents defines model for Webhook.Events.
+type WebhookEvents string
+
 // WebhookChange What is left out stays.
 type WebhookChange struct {
 	Active *bool `json:"active,omitempty"`
@@ -12779,11 +12981,28 @@ type WebhookDelivery struct {
 // WebhookDeliveryAboutType defines model for WebhookDelivery.About.Type.
 type WebhookDeliveryAboutType string
 
+// WebhookDetails defines model for WebhookDetails.
+type WebhookDetails struct {
+	Events                  []WebhookDetailsEvents `json:"events"`
+	FieldIdsFilter          *[]string              `json:"fieldIdsFilter,omitempty"`
+	IssuePropertyKeysFilter *[]string              `json:"issuePropertyKeysFilter,omitempty"`
+	JqlFilter               string                 `json:"jqlFilter"`
+}
+
+// WebhookDetailsEvents defines model for WebhookDetails.Events.
+type WebhookDetailsEvents string
+
 // WebhookEvent defines model for WebhookEvent.
 type WebhookEvent string
 
 // WebhookProblem address also stands for a name that doesn't exist.
 type WebhookProblem string
+
+// WebhookRegistrationDetails defines model for WebhookRegistrationDetails.
+type WebhookRegistrationDetails struct {
+	Url      string           `json:"url"`
+	Webhooks []WebhookDetails `json:"webhooks"`
+}
 
 // WebhookTry The status of the answer, or why there was none.
 type WebhookTry struct {
@@ -12791,6 +13010,11 @@ type WebhookTry struct {
 	Problem *WebhookProblem `json:"problem,omitempty"`
 	Status  *int32          `json:"status,omitempty"`
 	Time    time.Time       `json:"time"`
+}
+
+// WebhooksExpirationDate defines model for WebhooksExpirationDate.
+type WebhooksExpirationDate struct {
+	ExpirationDate *int64 `json:"expirationDate,omitempty"`
 }
 
 // WorkflowAssociationStatusMapping defines model for WorkflowAssociationStatusMapping.
@@ -14839,6 +15063,18 @@ type GetVersionParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetDynamicWebhooksForAppParams defines parameters for GetDynamicWebhooksForApp.
+type GetDynamicWebhooksForAppParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetFailedWebhooksParams defines parameters for GetFailedWebhooks.
+type GetFailedWebhooksParams struct {
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	After      *int64 `form:"after,omitempty" json:"after,omitempty"`
+}
+
 // ListWorkflowHistoryParams defines parameters for ListWorkflowHistory.
 type ListWorkflowHistoryParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -16071,6 +16307,15 @@ type MoveVersionJSONRequestBody = VersionMoveBean
 
 // DeleteAndReplaceVersionJSONRequestBody defines body for DeleteAndReplaceVersion for application/json ContentType.
 type DeleteAndReplaceVersionJSONRequestBody = DeleteAndReplaceVersionBean
+
+// DeleteWebhookByIdJSONRequestBody defines body for DeleteWebhookById for application/json ContentType.
+type DeleteWebhookByIdJSONRequestBody = ContainerForWebhookIDs
+
+// RegisterDynamicWebhooksJSONRequestBody defines body for RegisterDynamicWebhooks for application/json ContentType.
+type RegisterDynamicWebhooksJSONRequestBody = WebhookRegistrationDetails
+
+// RefreshWebhooksJSONRequestBody defines body for RefreshWebhooks for application/json ContentType.
+type RefreshWebhooksJSONRequestBody = ContainerForWebhookIDs
 
 // ReadWorkflowFromHistoryJSONRequestBody defines body for ReadWorkflowFromHistory for application/json ContentType.
 type ReadWorkflowFromHistoryJSONRequestBody = WorkflowHistoryReadRequest

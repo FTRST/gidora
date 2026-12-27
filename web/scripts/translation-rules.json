@@ -38,6 +38,7 @@
     "Watchers": ["fr"],
     "Sign in": ["fr"],
     "Nobody": ["he"],
+    "Open": ["fr", "he", "pt-BR"],
     "Active": ["pt-BR"],
     "Star": ["de", "fr", "he", "pt-BR"]
   }

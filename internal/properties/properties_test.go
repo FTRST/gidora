@@ -28,6 +28,8 @@ func TestCompactValue(t *testing.T) {
 		{`"hi"`, `"hi"`},
 		{"false", "false"},
 		{"[1, 2]", "[1,2]"},
+		{"1e400", "1e400"},
+		{`{"text":"1e401"}`, `{"text":"1e401"}`},
 		{`"` + strings.Repeat("a", maxValue-2) + `"`, `"` + strings.Repeat("a", maxValue-2) + `"`},
 	} {
 		got, problem := compactValue(json.RawMessage(tc.raw))
@@ -36,7 +38,7 @@ func TestCompactValue(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{
-		"", "null", " null ", "{", "[1,2", "nope",
+		"", "null", " null ", "{", "[1,2", "nope", "1e401", `{"a":[1E+99999]}`, "-1e-401", "1e99999999999999999999",
 		`"` + strings.Repeat("a", maxValue-1) + `"`,
 	} {
 		if _, problem := compactValue(json.RawMessage(bad)); problem == "" {

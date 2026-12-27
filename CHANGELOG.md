@@ -3,6 +3,7 @@
 ## Unreleased
 
 - [Issue and workflow APIs](docs/designs/a24-issue-operations.md) let clients fetch comments and changes together, check JQL, list ZIP entries, inspect assignments and read saved workflow versions.
+- [Program webhooks](docs/oauth.md#program-webhooks) send signed updates about work you can see. Check their count in Account and revoke access to stop them.
 
 - [Commits, builds and deployments](docs/development.md) can show on issues. A program that an administrator allows sends them.
 - [Quick filters](docs/designs/a25-board-operations.md) narrow boards and backlogs. Combine filters and share the view by copying its address.

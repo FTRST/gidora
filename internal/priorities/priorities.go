@@ -496,6 +496,9 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 			}
 		}
 		if next.ID != 0 {
+			if err := access.Upkeep(ctx, tx); err != nil { // some can be archived
+				return err
+			}
 			rows, err := tx.Query(ctx, `SELECT p.key, count(*) FROM issues i JOIN projects p ON p.id = i.project_id
 				WHERE i.priority_id = $2 AND `+access.VisibleIssue("i", "$1")+`
 				AND NOT EXISTS (SELECT 1 FROM priority_scheme_items it WHERE it.scheme_id = p.priority_scheme_id AND it.priority_id = $3)

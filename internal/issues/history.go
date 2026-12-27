@@ -205,8 +205,8 @@ func changeItems(changes []Change) []changeItem {
 }
 
 // ReadChange returns the ID and items of one entry in an issue's history, or nil
-// if there is nothing that viewer can see.
-func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issueID, changeID int64) (map[string]any, error) {
+// if nothing visible matches the requested fields. With no filter, any field matches.
+func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issueID, changeID int64, fieldIDs ...string) (map[string]any, error) {
 	rows, err := db.Query(ctx, "SELECT shown.items"+shownChanges+" AND c.id = $3", viewer.AccountID, issueID, changeID)
 	if err != nil {
 		return nil, err
@@ -215,7 +215,11 @@ func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issu
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
-	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": changeItems(found[0])}, nil
+	items := changeItems(found[0])
+	if len(fieldIDs) > 0 && !slices.ContainsFunc(items, func(item changeItem) bool { return slices.Contains(fieldIDs, item.FieldID) }) {
+		return nil, nil
+	}
+	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": items}, nil
 }
 
 // RuleMarks returns the marks of what these automation rules did, by rule. Everyone

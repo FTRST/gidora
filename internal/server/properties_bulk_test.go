@@ -251,3 +251,65 @@ func TestPropertyCascades(t *testing.T) {
 	ada.want(204, "DELETE", typePath+"/"+kind, "")
 	equal(t, "type rows", s.count("SELECT count(*) FROM issue_type_properties WHERE type_id = "+kind), 0)
 }
+
+func TestPropertiesOfArchivedIssues(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, _, _ := newIssueSite(t)
+	kept := numericID(t, mei.want(201, "POST", issuePath, newIssueBody("Kept")).at("id"))
+	archived := numericID(t, mei.want(201, "POST", issuePath, newIssueBody("Archived")).at("id"))
+	listPath, second := issuePath+"/properties", issuePath+"/DEMO-2/properties"
+	mei.want(303, "POST", listPath, `{"entitiesIds":`+jsonIDs(kept, archived)+`,"properties":{"a":1}}`)
+	ada.archive("DEMO-2")
+
+	mei.want(409, "PUT", second+"/a", `2`)
+	mei.want(409, "DELETE", second+"/a", "")
+	mei.want(303, "POST", listPath, `{"entitiesIds":`+jsonIDs(kept, archived)+`,"properties":{"a":2,"b":2}}`)
+	mei.want(303, "POST", listPath+"/multi", fmt.Sprintf(`{"issues":[{"issueID":%d,"properties":{"c":2}}]}`, archived))
+	mei.want(303, "PUT", listPath+"/a", `{"filter":{"hasProperty":true},"value":3}`)
+	equal(t, "other issue", mei.want(200, "GET", issueProperties+"/a", "").at("value"), 3.0)
+	mei.want(303, "DELETE", listPath+"/a", `{"entityIds":`+jsonIDs(kept, archived)+`}`)
+	mei.want(404, "GET", issueProperties+"/a", "")
+	list := mei.want(200, "GET", second, "")
+	equal(t, "keys of the archived issue", list.texts(list.at("keys"), "key"), "a")
+	equal(t, "its value", mei.want(200, "GET", second+"/a", "").at("value"), 1.0)
+
+	// Deleting the project for good takes the property along.
+	ada.want(204, "DELETE", projectPath+"/DEMO?enableUndo=false", "")
+	equal(t, "properties left", s.scalar("SELECT count(*) FROM issue_properties"), 0)
+}
+
+func TestBulkPropertyDetails(t *testing.T) {
+	t.Parallel()
+	_, _, mei, _, _ := newIssueSite(t)
+	id := numericID(t, mei.want(201, "POST", issuePath, newIssueBody("One")).at("id"))
+	listPath := issuePath + "/properties"
+
+	// An issue that is named twice gets both, and the later value wins.
+	mei.want(303, "POST", listPath+"/multi", fmt.Sprintf(`{"issues":[{"issueID":%d,"properties":{"a":1,"b":1}},{"issueID":%[1]d,"properties":{"b":2,"c":2}}]}`, id))
+	for key, want := range map[string]float64{"a": 1, "b": 2, "c": 2} {
+		equal(t, key, mei.want(200, "GET", issueProperties+"/"+key, "").at("value"), want)
+	}
+
+	// Values that are JSON but can't be stored are refused, also as a filter.
+	for _, value := range []string{`"\ud800"`, `{"\udc00":1}`, `1e99999`} {
+		mei.want(400, "PUT", issueProperties+"/bad", value)
+		mei.want(400, "POST", listPath, `{"entitiesIds":`+jsonIDs(id)+`,"properties":{"bad":`+value+`}}`)
+		mei.want(400, "PUT", listPath+"/bad", `{"filter":{"hasProperty":false},"value":`+value+`}`)
+	}
+	mei.want(400, "DELETE", listPath+"/a", `{"currentValue":"\ud800"}`)
+	mei.want(400, "PUT", listPath+"/a", `{"filter":{"currentValue":"\ud800"},"value":1}`)
+
+	// All or nothing: the last request would make it 101 properties.
+	for start := 3; start < 100; start += 10 {
+		var parts []string
+		for n := start; n < min(start+10, 100); n++ {
+			parts = append(parts, fmt.Sprintf(`"k%d":1`, n))
+		}
+		mei.want(303, "POST", listPath, `{"entitiesIds":`+jsonIDs(id)+`,"properties":{`+strings.Join(parts, ",")+`}}`)
+	}
+	if mei.want(400, "POST", listPath, `{"entitiesIds":`+jsonIDs(id)+`,"properties":{"a":9,"more":1}}`).at("errors", "propertyKey") == nil {
+		t.Error("no error for the 101st property")
+	}
+	equal(t, "value after the refusal", mei.want(200, "GET", issueProperties+"/a", "").at("value"), 1.0)
+	equal(t, "keys", len(mei.want(200, "GET", issueProperties, "").at("keys").([]any)), 100)
+}

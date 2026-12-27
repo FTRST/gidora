@@ -5,8 +5,8 @@ import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
 
 export function initialPrograms() {
-  const programs: Schemas['Program'][] = [{ id: 'reports', name: 'Reports', description: '', active: true, confidential: false, redirects: ['https://reports.example.org/back'], scopes: ['read:jira-work'] }]
-  const grants: (Schemas['ProgramGrant'] & { owner: string })[] = [{ id: 'reports', name: 'Reports', scopes: ['read:jira-work'], owner: 'user-ada' }]
+  const programs: Schemas['Program'][] = [{ id: 'reports', name: 'Reports', description: '', active: true, confidential: false, redirects: ['https://reports.example.org/back'], scopes: ['read:jira-work', 'manage:jira-webhook'] }]
+  const grants: (Schemas['ProgramGrant'] & { owner: string })[] = [{ id: 'reports', name: 'Reports', scopes: ['read:jira-work', 'manage:jira-webhook'], webhookCount: 2, owner: 'user-ada' }]
   return { programs, grants, revision: 1 }
 }
 function admin(state: State) {
@@ -26,8 +26,19 @@ function end(state: State, id: string) {
   state.oauth.grants = state.oauth.grants.filter((g) => g.id !== id)
   state.oauth.revision++
 }
+// The browser mock never issues program access tokens.
+function programOnly(): never {
+  throw new ApiError(403)
+}
 export const programHandlers = {
-  listPrograms: ({ state }) => admin(state),
+  getDynamicWebhooksForApp: programOnly,
+  registerDynamicWebhooks: programOnly,
+  deleteWebhookById: programOnly,
+  refreshWebhooks: programOnly,
+  getFailedWebhooks: programOnly,
+  listPrograms: ({ state }) => admin(state).map((p) => ({
+    ...p, webhookCount: state.oauth.grants.reduce((sum, g) => g.id === p.id ? sum + (g.webhookCount ?? 0) : sum, 0),
+  })),
   registerProgram({ state, body }) {
     const list = admin(state)
     validate(body)
@@ -57,7 +68,7 @@ export const programHandlers = {
     list.splice(list.indexOf(p), 1)
     return undefined
   },
-  listGrants: ({ state }) => state.oauth.grants.filter((g) => g.owner === state.me).map(({ id, name, scopes }) => ({ id, name, scopes })),
+  listGrants: ({ state }) => state.oauth.grants.filter((g) => g.owner === state.me).map(({ id, name, scopes, webhookCount = 0 }) => ({ id, name, scopes, webhookCount })),
   withdrawGrant({ state, params }) {
     const list = state.oauth.grants
     const i = list.findIndex((g) => g.owner === state.me && g.id === params.clientId)
@@ -87,7 +98,7 @@ export const programHandlers = {
     else {
       if (!old && state.oauth.grants.filter((g) => g.owner === state.me).length >= 50) throw new ApiError(400)
       if (!old) state.oauth.grants.push({ owner: state.me, id: p.id, name: p.name, scopes })
-      else if (!covered) old.scopes = scopes
+      else if (!covered) Object.assign(old, { scopes, webhookCount: 0 })
       back.searchParams.set('code', crypto.randomUUID())
     }
     return { location: back.href }
