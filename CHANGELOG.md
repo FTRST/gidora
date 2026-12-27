@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+- [Reports over time](docs/designs/r3-progress-reports.md): each project has a page with its velocity, which compares what was
+  planned and finished in the last ten closed sprints, and with its issues by status on each day. Each saved
+  filter has a page with the issues created and finished by week or day. Open them from the board, the backlog, the
+  closed sprints and the search.
 - The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
   share a dashboard and make a private copy. The page and reports will follow.
-
 - [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
   Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.

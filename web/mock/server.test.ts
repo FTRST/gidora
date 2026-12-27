@@ -410,6 +410,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
   getSprintCounts: [`${ownSprint}/counts`],
   getSprintReport: [`${ownSprint}/report?timeZone=UTC`],
+  getVelocity: ['/rest/gidora/1/project/DEMO/velocity'],
+  getStatusHistory: ['/rest/gidora/1/project/DEMO/status-history?from=2027-01-01&to=2027-01-31&timeZone=UTC'],
+  getFilterProgress: ['/rest/gidora/1/filter/50001/progress?from=2027-01-01&to=2027-01-31&timeZone=UTC'],
   completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
   swapSprint: [`${sprint}/swap`, { sprintToSwapWith: 60001 }],
   getClosedSprints: ['/rest/gidora/1/project/DEMO/closed-sprints'],
@@ -794,6 +797,29 @@ describe('the mock server', () => {
       { key: 'DEMO-1', outcome: 'finished', added: false }, { key: 'DEMO-2', outcome: 'removed', added: false }, { key: 'DEMO-3', outcome: 'unfinished', added: true },
     ])
     expect((await call('GET', `${ownSprint}/report?timeZone=Mars`)).status).toBe(400)
+  })
+
+  it('reports on several sprints, statuses and a filter', async () => {
+    await call('POST', '/rest/agile/1.0/sprint', { name: 'A', originBoardId: 1 })
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    await call('POST', sprint, { state: 'active', startDate: new Date().toISOString(), endDate: new Date(Date.now() + 2 * 864e5).toISOString() })
+    await new Promise((done) => setTimeout(done, 5)) // Its clock has only milliseconds.
+    const today = new Date().toISOString().slice(0, 10)
+    const days = `from=${today}&to=${today}&timeZone=UTC`
+    const history = async () => (await call('GET', `/rest/gidora/1/project/DEMO/status-history?${days}`)).body
+    const before = await history()
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    const after = await history()
+    expect(after.days).toEqual([today])
+    expect(after.categories[2].counts[0]).toBe(before.categories[2].counts[0] + 1)
+    await call('POST', sprint, { state: 'closed' })
+    expect((await call('GET', ...examples.getVelocity)).body.sprints).toMatchObject([{ sprint: { name: 'A' }, planned: { issues: 2 }, finished: { issues: 1 } }])
+    const { body: filter } = await call('POST', '/rest/api/3/filter', { name: 'One', jql: 'key = DEMO-1' })
+    const progress = (query: string) => call('GET', `/rest/gidora/1/filter/${filter.id}/progress?${query}`)
+    expect((await progress(days)).body).toMatchObject({ name: 'One', days: [{ day: today, finished: 1 }] })
+    expect((await progress('from=2025-01-01&to=2026-02-05&timeZone=UTC')).status).toBe(400)
+    await call('PUT', `/rest/api/3/filter/${filter.id}`, { name: 'One', jql: 'project = GONE' })
+    expect((await progress(days)).body.errors).toHaveProperty('filter')
   })
 
   it('leaves finished issues out of the backlog when the project says so', async () => {

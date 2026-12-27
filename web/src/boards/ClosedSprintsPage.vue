@@ -81,6 +81,7 @@ void load()
 <template>
   <PageHeader :title="t('sprint.closedTitle')">
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/backlog', query: { project } }">{{ t('nav.backlog') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project}/reports`">{{ t('progress.title') }}</RouterLink>
   </PageHeader>
   <EmptyState v-if="status === 'missing' || missing" :title="t('project.notFound')" :text="t('project.notFoundText')" />
   <template v-else>

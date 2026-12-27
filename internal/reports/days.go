@@ -14,6 +14,16 @@ const MaxDays = 400
 // time zone of whoever reads the report. Today ends now, and there are no later days. The
 // names in errors are those that the parameters of a report should have.
 func Days(first, last, timeZone string, now time.Time) ([]time.Time, error) {
+	_, moments, err := Period(first, last, timeZone, now)
+	if err != nil {
+		return nil, err
+	}
+	return moments[1:], nil
+}
+
+// Period is Days with the names of the days, and with the moment when the first one starts
+// before all others.
+func Period(first, last, timeZone string, now time.Time) (days []string, moments []time.Time, err error) {
 	bad := map[string]string{}
 	day, err := time.Parse(time.DateOnly, first)
 	if err != nil {
@@ -35,17 +45,17 @@ func Days(first, last, timeZone string, now time.Time) ([]time.Time, error) {
 		bad["to"] = "Choose at most 400 days."
 	}
 	if len(bad) > 0 {
-		return nil, httpapi.Invalid(bad)
+		return nil, nil, httpapi.Invalid(bad)
 	}
-	ends := []time.Time{}
+	days, moments = []string{}, []time.Time{start(day, zone)}
 	for ; !day.After(end) && start(day, zone).Before(now); day = day.AddDate(0, 0, 1) {
 		until := start(day.AddDate(0, 0, 1), zone)
 		if until.After(now) {
 			until = now
 		}
-		ends = append(ends, until)
+		days, moments = append(days, day.Format(time.DateOnly)), append(moments, until)
 	}
-	return ends, nil
+	return days, moments, nil
 }
 
 // start returns when a day starts. In some places clocks skip midnight.

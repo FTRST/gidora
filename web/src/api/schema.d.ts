@@ -2772,6 +2772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/filter/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFilterProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/group": {
         parameters: {
             query?: never;
@@ -3536,6 +3552,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["tryAutomationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/status-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatusHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/velocity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVelocity"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4327,6 +4375,11 @@ export interface components {
             permissions: string[];
             projects?: number[];
         };
+        CategoryCounts: {
+            /** @enum {string} */
+            category: "new" | "indeterminate" | "done" | "unknown";
+            counts: number[];
+        };
         ChangeDetails: {
             readonly field?: string;
             readonly fieldId?: string;
@@ -4909,6 +4962,16 @@ export interface components {
             readonly subscriptions?: components["schemas"]["FilterSubscription"][];
             /** Format: uri */
             readonly viewUrl?: string;
+        };
+        FilterProgress: {
+            name: string;
+            days: components["schemas"]["FilterProgressDay"][];
+            guessed: boolean;
+        };
+        FilterProgressDay: {
+            day: string;
+            created: number;
+            finished: number;
         };
         FilterSubscription: {
             readonly group?: components["schemas"]["GroupName"];
@@ -7442,6 +7505,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusCounts: {
+            id?: string;
+            name: string;
+            counts: number[];
+        };
         StatusCreate: {
             description?: string;
             name: string;
@@ -7473,6 +7541,12 @@ export interface components {
         };
         StatusEdits: {
             statuses: components["schemas"]["StatusEdit"][];
+        };
+        StatusHistory: {
+            days: string[];
+            categories: components["schemas"]["CategoryCounts"][];
+            statuses: components["schemas"]["StatusCounts"][];
+            guessed: boolean;
         };
         StatusLayoutUpdate: {
             approvalConfiguration?: components["schemas"]["ApprovalConfiguration"];
@@ -7718,6 +7792,16 @@ export interface components {
         ValueOperand: {
             encodedValue?: string;
             value: string;
+        };
+        Velocity: {
+            field?: components["schemas"]["EstimateField"];
+            guessed: boolean;
+            sprints: components["schemas"]["VelocitySprint"][];
+        };
+        VelocitySprint: {
+            sprint: components["schemas"]["Sprint"];
+            planned?: components["schemas"]["SprintWork"];
+            finished?: components["schemas"]["SprintWork"];
         };
         Version: {
             readonly approvers?: components["schemas"]["VersionApprover"][];
@@ -20487,6 +20571,60 @@ export interface operations {
             };
         };
     };
+    getFilterProgress: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                timeZone: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterProgress"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getManagedGroups: {
         parameters: {
             query?: never;
@@ -23170,6 +23308,103 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStatusHistory: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                timeZone: string;
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusHistory"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getVelocity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Velocity"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

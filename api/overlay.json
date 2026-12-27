@@ -1341,6 +1341,166 @@
         }
       }
     },
+    "VelocitySprint": {
+      "type": "object",
+      "required": [
+        "sprint"
+      ],
+      "properties": {
+        "sprint": {
+          "$ref": "#/components/schemas/Sprint"
+        },
+        "planned": {
+          "$ref": "#/components/schemas/SprintWork"
+        },
+        "finished": {
+          "$ref": "#/components/schemas/SprintWork"
+        }
+      }
+    },
+    "Velocity": {
+      "type": "object",
+      "required": [
+        "guessed",
+        "sprints"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/components/schemas/EstimateField"
+        },
+        "guessed": {
+          "type": "boolean"
+        },
+        "sprints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/VelocitySprint"
+          }
+        }
+      }
+    },
+    "CategoryCounts": {
+      "type": "object",
+      "required": [
+        "category",
+        "counts"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "new",
+            "indeterminate",
+            "done",
+            "unknown"
+          ]
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "StatusCounts": {
+      "type": "object",
+      "required": [
+        "name",
+        "counts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "StatusHistory": {
+      "type": "object",
+      "required": [
+        "days",
+        "categories",
+        "statuses",
+        "guessed"
+      ],
+      "properties": {
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/CategoryCounts"
+          }
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusCounts"
+          }
+        },
+        "guessed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "FilterProgressDay": {
+      "type": "object",
+      "required": [
+        "day",
+        "created",
+        "finished"
+      ],
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "created": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "finished": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "FilterProgress": {
+      "type": "object",
+      "required": [
+        "name",
+        "days",
+        "guessed"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FilterProgressDay"
+          }
+        },
+        "guessed": {
+          "type": "boolean"
+        }
+      }
+    },
     "SprintCompletion": {
       "type": "object",
       "required": [
@@ -5537,6 +5697,150 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "R2"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/velocity": {
+      "get": {
+        "operationId": "getVelocity",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Velocity"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/status-history": {
+      "get": {
+        "operationId": "getStatusHistory",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusHistory"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
+      }
+    },
+    "/rest/gidora/1/filter/{id}/progress": {
+      "get": {
+        "operationId": "getFilterProgress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterProgress"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
       }
     },
     "/rest/gidora/1/sprint/{sprintId}/complete": {

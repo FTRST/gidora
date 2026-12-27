@@ -253,6 +253,30 @@ func (e BulkEditShareableEntityResponseAction) Valid() bool {
 	}
 }
 
+// Defines values for CategoryCountsCategory.
+const (
+	CategoryCountsCategoryDone          CategoryCountsCategory = "done"
+	CategoryCountsCategoryIndeterminate CategoryCountsCategory = "indeterminate"
+	CategoryCountsCategoryNew           CategoryCountsCategory = "new"
+	CategoryCountsCategoryUnknown       CategoryCountsCategory = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CategoryCountsCategory enum.
+func (e CategoryCountsCategory) Valid() bool {
+	switch e {
+	case CategoryCountsCategoryDone:
+		return true
+	case CategoryCountsCategoryIndeterminate:
+		return true
+	case CategoryCountsCategoryNew:
+		return true
+	case CategoryCountsCategoryUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComponentWithIssueCountAssigneeType.
 const (
 	ComponentWithIssueCountAssigneeTypeCOMPONENTLEAD  ComponentWithIssueCountAssigneeType = "COMPONENT_LEAD"
@@ -4010,6 +4034,15 @@ type BulkProjectPermissions struct {
 	Projects    *[]int64 `json:"projects,omitempty"`
 }
 
+// CategoryCounts defines model for CategoryCounts.
+type CategoryCounts struct {
+	Category CategoryCountsCategory `json:"category"`
+	Counts   []int                  `json:"counts"`
+}
+
+// CategoryCountsCategory defines model for CategoryCounts.Category.
+type CategoryCountsCategory string
+
 // ChangeDetails defines model for ChangeDetails.
 type ChangeDetails struct {
 	Field      *string `json:"field,omitempty"`
@@ -4713,6 +4746,20 @@ type FilterDetails struct {
 	SharePermissions    *[]SharePermission    `json:"sharePermissions,omitempty"`
 	Subscriptions       *[]FilterSubscription `json:"subscriptions,omitempty"`
 	ViewUrl             *string               `json:"viewUrl,omitempty"`
+}
+
+// FilterProgress defines model for FilterProgress.
+type FilterProgress struct {
+	Days    []FilterProgressDay `json:"days"`
+	Guessed bool                `json:"guessed"`
+	Name    string              `json:"name"`
+}
+
+// FilterProgressDay defines model for FilterProgressDay.
+type FilterProgressDay struct {
+	Created  int    `json:"created"`
+	Day      string `json:"day"`
+	Finished int    `json:"finished"`
 }
 
 // FilterSubscription defines model for FilterSubscription.
@@ -7515,6 +7562,13 @@ type StatusCategory struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// StatusCounts defines model for StatusCounts.
+type StatusCounts struct {
+	Counts []int   `json:"counts"`
+	Id     *string `json:"id,omitempty"`
+	Name   string  `json:"name"`
+}
+
 // StatusCreate defines model for StatusCreate.
 type StatusCreate struct {
 	Description    *string                    `json:"description,omitempty"`
@@ -7560,6 +7614,14 @@ type StatusEditStatusCategory string
 // StatusEdits defines model for StatusEdits.
 type StatusEdits struct {
 	Statuses []StatusEdit `json:"statuses"`
+}
+
+// StatusHistory defines model for StatusHistory.
+type StatusHistory struct {
+	Categories []CategoryCounts `json:"categories"`
+	Days       []string         `json:"days"`
+	Guessed    bool             `json:"guessed"`
+	Statuses   []StatusCounts   `json:"statuses"`
 }
 
 // StatusLayoutUpdate defines model for StatusLayoutUpdate.
@@ -7838,6 +7900,20 @@ type UserPermissionType string
 type ValueOperand struct {
 	EncodedValue *string `json:"encodedValue,omitempty"`
 	Value        string  `json:"value"`
+}
+
+// Velocity defines model for Velocity.
+type Velocity struct {
+	Field   *EstimateField   `json:"field,omitempty"`
+	Guessed bool             `json:"guessed"`
+	Sprints []VelocitySprint `json:"sprints"`
+}
+
+// VelocitySprint defines model for VelocitySprint.
+type VelocitySprint struct {
+	Finished *SprintWork `json:"finished,omitempty"`
+	Planned  *SprintWork `json:"planned,omitempty"`
+	Sprint   Sprint      `json:"sprint"`
 }
 
 // Version defines model for Version.
@@ -9135,6 +9211,13 @@ type SetAutoWatchJSONBody = bool
 // SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONBody = bool
 
+// GetFilterProgressParams defines parameters for GetFilterProgress.
+type GetFilterProgressParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
+}
+
 // FindGroupsToMentionParams defines parameters for FindGroupsToMention.
 type FindGroupsToMentionParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -9271,6 +9354,13 @@ type GetAutomationRunsParams struct {
 type TryAutomationRuleJSONBody struct {
 	// Issue The ID or key of an issue of the project.
 	Issue string `json:"issue"`
+}
+
+// GetStatusHistoryParams defines parameters for GetStatusHistory.
+type GetStatusHistoryParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
 }
 
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
