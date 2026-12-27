@@ -19,7 +19,8 @@ test('create a workflow scheme and reopen its type choices', async ({ page }) =>
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test(`workflow schemes fit and are accessible in ${locale} ${theme}`, async ({ page }) => {
     await open(page, '/workflows', locale, theme)
-    await page.locator('#workflow-schemes button').first().click()
+    // Not the hidden button of a closed dialog, the only one while the list loads.
+    await page.locator('#workflow-schemes > button').click()
     await expect(page.getByRole('dialog').getByRole('combobox').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

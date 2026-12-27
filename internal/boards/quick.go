@@ -117,7 +117,7 @@ func (s *Service) changeQuick(w http.ResponseWriter, r *http.Request, u auth.Use
 			}
 			_, err := tx.Exec(ctx, `UPDATE board_quick_filters SET position=CASE WHEN id=$3 THEN $5::integer
 				WHEN $4::integer < $5 THEN position-1 ELSE position+1 END WHERE `+quickBoard+`
-				AND position BETWEEN least($4,$5) AND greatest($4,$5)`, u.AccountID, b.ID, f.Id, f.Position, *in.Position)
+				AND position BETWEEN least($4::integer,$5::integer) AND greatest($4::integer,$5::integer)`, u.AccountID, b.ID, f.Id, f.Position, *in.Position)
 			f.Position = *in.Position
 			// Moving doesn't check or disclose a query that this administrator might not see.
 			f.Jql = nil
