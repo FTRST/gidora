@@ -284,7 +284,7 @@ export function fieldSchemes(admin: (s: State) => void, page: <T>(q: URLSearchPa
       })
       return undefined
     },
-    replaceCustomFieldOption: ({ state: s, params, query }) => {
+    replaceCustomFieldOption: ({ state: s, params, query, view }) => {
       admin(s)
       const f = field(s, params.fieldId)
       const old = params.optionId!
@@ -301,7 +301,7 @@ export function fieldSchemes(admin: (s: State) => void, page: <T>(q: URLSearchPa
         record(s, i, before)
       }
       const now = Date.now()
-      return { id: old, self: '/rest/api/3/field/' + f.id + '/context/' + params.contextId + '/option/' + old + '/issue',
+      return { id: old, self: view.api + '/field/' + f.id + '/context/' + params.contextId + '/option/' + old + '/issue',
         status: 'COMPLETE', progress: 100, submitted: now, submittedBy: 0, lastUpdate: now, finished: now, elapsedRuntime: 0,
         result: { modifiedIssues: issues.map(i => Number(i.id)), unmodifiedIssues: [] } }
     },
