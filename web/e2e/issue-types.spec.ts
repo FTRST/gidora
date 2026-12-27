@@ -151,7 +151,7 @@ test('says how many issues keep a type in a scheme', async ({ page }) => {
   await mine.getByRole('listitem').filter({ hasText: 'Bug' }).getByRole('button', { name: 'Remove from scheme' }).click()
   await expect(mine.getByText('no longer offer: 1')).toBeVisible()
   await mine.getByRole('link', { name: 'Show issues' }).click()
-  await expect(main(page).getByText(issue, { exact: true }).first()).toBeVisible()
+  await expect(main(page).getByRole('link', { name: new RegExp(issue) })).toBeVisible()
 })
 
 for (const [locale, theme, addName, edit] of [
