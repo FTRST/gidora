@@ -226,7 +226,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 			n.id, n.kind, a.display_name, n.created_at,
 			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,
 			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', ''),
-			(SELECT said.body FROM comments said WHERE said.id = n.comment_id AND (SELECT comment_text FROM email_settings)
+			(SELECT said.body FROM comments said WHERE said.id = n.comment_id AND false
 				AND `+access.VisibleComment("said", "i", "$2")+`)
 		FROM notifications n JOIN users u ON u.account_id = n.recipient
 		JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
