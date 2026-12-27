@@ -972,7 +972,7 @@
   "signIn.decides": "Provedor que define os grupos e os direitos de administrador",
   "signIn.decidesGone": "O provedor escolhido não está configurado. Enquanto você não escolher outro, nenhum acesso altera os grupos nem os direitos de administrador.",
   "signIn.decidesHint": "Entrar por outro provedor não altera os grupos nem os direitos de administrador.",
-  "signIn.domains": "Domínios de e-mail que recebem uma conta",
+  "signIn.domains": "Domínios de e-mail que permitem a criação de contas",
   "signIn.domainsHint": "Um por linha, como example.com. Quem tem um endereço verificado no domínio recebe uma conta padrão ao entrar pela primeira vez pelo provedor. Deixe em branco para aceitar só quem já tem conta.",
   "signIn.domainsOf": "Domínios de e-mail que permitem a criação de contas por meio de {name}",
   "signIn.domainsTrust": "Assim que um domínio é informado, só os provedores em que ele aparece podem criar ou vincular uma conta com um endereço desse domínio.",

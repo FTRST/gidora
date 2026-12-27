@@ -972,7 +972,7 @@
   "signIn.decides": "Anbieter, der über Gruppenmitgliedschaften und Administrationsrechte entscheidet",
   "signIn.decidesGone": "Der gewählte Anbieter ist nicht eingerichtet. Solange Sie keinen anderen wählen, ändern sich bei der Anmeldung weder Gruppenmitgliedschaften noch Administrationsrechte.",
   "signIn.decidesHint": "Bei einer Anmeldung über einen anderen Anbieter bleiben Gruppenmitgliedschaften und Administrationsrechte unverändert.",
-  "signIn.domains": "E-Mail-Domains, die ein Konto erhalten",
+  "signIn.domains": "E-Mail-Domains, für die Konten angelegt werden",
   "signIn.domainsHint": "Eine pro Zeile, zum Beispiel example.com. Wer dort eine bestätigte Adresse hat, erhält bei der ersten Anmeldung über den Anbieter ein Standardkonto. Bleibt das Feld leer, kommen nur Personen mit Konto hinein.",
   "signIn.domainsOf": "E-Mail-Domains, für die {name} Konten anlegt",
   "signIn.domainsTrust": "Sobald eine Domain eingetragen ist, können nur die Anbieter, bei denen sie steht, anhand einer Adresse dieser Domain ein Konto anlegen oder verknüpfen.",
