@@ -60,7 +60,7 @@ versions can use it, for example for links between issues.
 
 | In Jira | In Gidora |
 | --- | --- |
-| Issue types | The same name, or else Task with a label such as `jira-type-sub-task` |
+| Issue types | The same name, or else Task with a label such as `jira-type-idea` |
 | Statuses and workflow | Statuses by name and category, and one workflow for each project where every move is allowed. Rules don't come over |
 | Priorities | The same name, or else Medium |
 | Resolution | Finished issues keep theirs by name, or get the default. Missing names are added |
@@ -71,7 +71,7 @@ versions can use it, for example for links between issues.
 | Files, watchers | J4 |
 | Components | By name, with the description (A7). Leads, and components without issues, stay behind |
 | Versions | By name, with description, release date and marks, ordered by release date (A8). Start dates, and versions without issues, stay behind |
-| Sub-tasks, links, work logs, votes | Only in the original |
+| Parents, links, work logs, votes | [J7](j7-import-links.md) |
 | Schemes, permissions, filters, dashboards, automation | Not at all |
 
 **Stopping is safe.** A table maps each Jira ID to its row in Gidora. Issues are written

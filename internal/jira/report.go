@@ -1,6 +1,7 @@
 package jira
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -39,17 +40,60 @@ type report struct {
 }
 
 // kind returns the type for a type in Jira, and whether it has the same name.
-func (r *report) kind(name string) (metadata.Type, bool) {
-	t, same := metadata.FindType(r.types, "", name)
-	// A sub-task needs a parent, and the import leaves those out.
-	same = same && t.Level != metadata.SubtaskLevel
-	if !same {
-		var ok bool
-		if t, ok = metadata.FindType(r.types, "", "Task"); !ok {
-			t = metadata.FirstType(r.types)
+func (r *report) kind(t issueType) (metadata.Type, bool) {
+	if found, ok := metadata.FindType(r.types, "", t.Name); ok && (found.Level == metadata.SubtaskLevel) == t.Subtask {
+		return found, true
+	}
+	level := metadata.StandardLevel
+	if t.Subtask {
+		level = metadata.SubtaskLevel
+	} else if t.HierarchyLevel != nil && *t.HierarchyLevel == 1 {
+		level = metadata.EpicLevel
+	}
+	if level != metadata.StandardLevel {
+		for _, found := range r.types {
+			if found.Level == level {
+				return found, letters(found.Name) == letters(t.Name)
+			}
 		}
 	}
-	return t, same
+	return r.standard(), false
+}
+
+// letters makes "Subtask" and "Sub-task" the same.
+func letters(name string) string {
+	return strings.ToLower(strings.Map(func(c rune) rune {
+		if c == '-' || c == ' ' {
+			return -1
+		}
+		return c
+	}, name))
+}
+
+// standard is the type for issues whose own type doesn't exist here.
+func (r *report) standard() metadata.Type {
+	if t, ok := metadata.FindType(r.types, "", "Task"); ok && t.Level == metadata.StandardLevel {
+		return t
+	}
+	return metadata.FirstType(r.types)
+}
+
+// place is kind for an issue, and says whether its parent can come over. A
+// sub-task can't be without one.
+func (r *report) place(i *Issue) (t metadata.Type, same, parent bool) {
+	t, same = r.kind(i.Fields.IssueType)
+	if p := i.Fields.Parent; p != nil && strings.HasPrefix(p.Key, r.project.Key+"-") {
+		above, _ := r.kind(p.Fields.IssueType)
+		parent = fits(t.Level, above.Level)
+	}
+	if t.Level == metadata.SubtaskLevel && !parent {
+		return r.standard(), false, false
+	}
+	return t, same, parent
+}
+
+func fits(level, parent int) bool {
+	return level == metadata.SubtaskLevel && parent == metadata.StandardLevel || level == metadata.StandardLevel && parent == metadata.EpicLevel
 }
 
 // priority returns the priority for a priority in Jira, and whether it has the
@@ -115,15 +159,8 @@ func (r *report) issue(i *Issue) error {
 	for _, file := range f.Attachment {
 		r.people.add(file.Author)
 	}
-	for _, log := range f.Worklog.Worklogs {
-		if log.Visibility != nil {
-			r.add(behind, "Restricted work logs omitted from originals", 1, key)
-			continue
-		}
-		r.people.add(log.Author)
-		r.people.add(log.UpdateAuthor)
-	}
-	switch kind, same := r.kind(f.IssueType.Name); {
+	kind, same, parent := r.place(i)
+	switch {
 	case same:
 		r.add(comes, "Issues keeping their type", 1, key)
 	case kind.Name == "Task":
@@ -146,8 +183,8 @@ func (r *report) issue(i *Issue) error {
 	if f.Security != nil {
 		r.add(changes, "Secured issues limited to project administrators", 1, key)
 	}
-	if f.Parent != nil {
-		r.add(behind, "Links to parent issues", 1, key)
+	if f.TimeTracking.OriginalEstimateSeconds != nil || f.TimeTracking.RemainingEstimateSeconds != nil {
+		r.add(comes, "Time estimates", 1, key)
 	}
 	if f.Description != nil && string(f.Description) != "null" {
 		r.add(comes, "Descriptions", 1, key)
@@ -171,12 +208,25 @@ func (r *report) issue(i *Issue) error {
 			}
 		}
 		r.add(comes, "Watches (identities unchecked)", f.Watches.WatchCount, key)
+		r.add(comes, "Votes (identities unchecked)", f.Votes.Votes, key)
+		// The last step of an import counts parents and links itself.
+		if parent {
+			r.add(comes, "Links to parent issues", 1, key)
+		} else if f.Parent != nil {
+			r.add(behind, "Parents in other projects or at another level", 1, key)
+		}
+		for _, l := range f.IssueLinks {
+			switch other := cmp.Or(l.OutwardIssue, l.InwardIssue); {
+			case other == nil:
+			case !strings.HasPrefix(other.Key, r.project.Key+"-"):
+				r.add(changes, "Links to other projects, added once both are imported", 1, key)
+			case l.OutwardIssue != nil: // Jira lists it on the other issue too
+				r.add(comes, "Links between issues", 1, key)
+			}
+		}
 	}
-	r.add(behind, "Links between issues", len(f.IssueLinks), key)
 	r.add(comes, "Component references", len(f.Components), key)
 	r.add(comes, "Version references", len(f.Versions)+len(f.FixVersions), key)
-	r.add(behind, "Work logs", f.Worklog.Total, key)
-	r.add(behind, "Votes", f.Votes.Votes, key)
 	var raw struct{ Fields map[string]json.RawMessage }
 	if json.Unmarshal(i.Raw, &raw) != nil {
 		return invalid
@@ -213,14 +263,14 @@ func (r *report) issue(i *Issue) error {
 // limits are the IDs of Gidora's roles and groups by type and lower case name.
 type limits map[string]string
 
-func (l limits) of(c Comment) string {
-	return l[c.Visibility.Type+"/"+strings.ToLower(c.Visibility.Value)]
+func (l limits) of(v *visibility) string {
+	return l[v.Type+"/"+strings.ToLower(v.Value)]
 }
 
 // leaves says whether a comment stays in Jira, because nothing here has the
 // same readers. Without its limit more people could read it.
 func (r *report) leaves(c Comment) bool {
-	return c.JsdPublic != nil && !*c.JsdPublic || c.Visibility != nil && r.limits.of(c) == ""
+	return c.JsdPublic != nil && !*c.JsdPublic || c.Visibility != nil && r.limits.of(c.Visibility) == ""
 }
 
 func (r *report) comment(key string, c Comment) {
@@ -235,6 +285,24 @@ func (r *report) comment(key string, c Comment) {
 	}
 	r.add(comes, "Comments", 1, key)
 	r.document(key, c.Body)
+}
+
+// worklog counts a work log and says whether it comes over, as for a comment.
+func (r *report) worklog(key string, w Worklog) bool {
+	if w.Visibility != nil {
+		if r.limits.of(w.Visibility) == "" {
+			r.add(behind, "Restricted work logs", 1, key)
+			return false
+		}
+		r.add(comes, "Work logs for a role or group with the same name", 1, key)
+	}
+	r.people.add(w.Author)
+	r.people.add(w.UpdateAuthor)
+	r.add(comes, "Work logs", 1, key)
+	if len(w.Comment) > 0 && string(w.Comment) != "null" {
+		r.document(key, w.Comment)
+	}
+	return true
 }
 
 func (r *report) history(key string, h History) {
@@ -272,6 +340,9 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 	}
 	if !r.importing && r.findings["Issues keeping their original keys"] == nil {
 		r.notes = append(r.notes, "No issues visible to this account.")
+	}
+	if !r.importing {
+		r.notes = append(r.notes, "Web links are only read during the import.")
 	}
 	r.add(comes, "Statuses by name and category", len(r.statuses), "")
 	r.add(comes, "People found", len(r.people), "")
@@ -311,7 +382,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 		}
 		if section == behind {
 			fmt.Fprintln(&b, "  Workflow rules, schemes, permissions, filters, dashboards and automation.")
-			fmt.Fprintln(&b, "  Sub-task relationships, links, unrestricted work logs and votes remain only in the original issue JSON.")
+			fmt.Fprintln(&b, "  Whatever stays behind on an issue remains in its original JSON, apart from restricted comments and work logs.")
 		}
 	}
 	_, err := io.WriteString(out, b.String())

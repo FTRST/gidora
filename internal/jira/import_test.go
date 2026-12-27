@@ -42,6 +42,10 @@ func TestImportResume(t *testing.T) {
  FROM attachments a JOIN users u ON u.account_id=a.author_account_id WHERE a.issue_id=i.id),
  (SELECT jsonb_agg(ARRAY[u.email,w.watching::text] ORDER BY u.email) FROM issue_watchers w JOIN users u USING(account_id) WHERE w.issue_id=i.id),
  (SELECT jsonb_agg(body ORDER BY id) FROM comments WHERE issue_id=i.id),
+ (SELECT jsonb_agg(ARRAY[u.email,w.seconds::text,w.started::text,w.updated_at::text,w.body::text] ORDER BY w.id) FROM worklogs w JOIN users u ON u.account_id=w.author_account_id WHERE w.issue_id=i.id),
+ (SELECT jsonb_agg(u.email ORDER BY u.email) FROM issue_votes v JOIN users u USING(account_id) WHERE v.issue_id=i.id),
+ (SELECT jsonb_agg(data ORDER BY id) FROM web_links WHERE issue_id=i.id),
+ i.original_estimate,i.remaining_estimate,i.type_id,
  (SELECT jsonb_agg(items ORDER BY id) FROM issue_changes WHERE issue_id=i.id)) ORDER BY i.number)
  FROM issues i JOIN statuses s ON s.id=i.status_id JOIN jira_originals o ON o.issue_id=i.id WHERE i.project_id IN (SELECT visible_projects('admin'))),
  (SELECT fields FROM screens WHERE id=1),
@@ -87,7 +91,7 @@ func TestImportResume(t *testing.T) {
 			requests = int(site.Requests.Load())
 			want = snapshot()
 			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") || !strings.Contains(want, "12345.6789012345") || !strings.Contains(want, "Current") ||
-				!strings.Contains(want, "notes.txt") || !strings.Contains(want, "watchers") {
+				!strings.Contains(want, "notes.txt") || !strings.Contains(want, "watchers") || !strings.Contains(want, "The plan") || !strings.Contains(want, "5400") {
 				t.Fatal("missing data")
 			}
 		} else {

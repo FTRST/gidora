@@ -114,7 +114,8 @@ type savedIssue struct {
 	Remote, Key string
 	Files       []attachment
 	WatchCount  int
-	WatchState  string
+	VoteCount   int
+	States      []string // what the import has already asked Jira about the issue
 }
 
 func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) error {
@@ -126,11 +127,12 @@ func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) err
 	for {
 		rows, err := p.db.Query(ctx, `SELECT i.id,i.number,o.data->>'id',o.data->>'key',o.data#>'{fields,attachment}',
  coalesce((o.data#>>'{fields,watches,watchCount}')::int,0),
- coalesce((SELECT kind FROM jira_ids m WHERE m.project_id=i.project_id AND m.site=$3
- AND m.kind IN ('watchers','watchers_denied','watchers_missing') AND m.jira_id=o.data->>'id'),'')
+ coalesce((o.data#>>'{fields,votes,votes}')::int,0),
+ ARRAY(SELECT kind FROM jira_ids m WHERE m.project_id=i.project_id AND m.site=$3
+ AND m.kind=ANY($5) AND m.jira_id=o.data->>'id')
  FROM issues i JOIN jira_originals o ON o.issue_id=i.id
  WHERE i.project_id=$1 AND i.number>$2 AND `+access.VisibleIssue("i", "$4")+`
- ORDER BY i.number LIMIT 50`, p.id, after, p.site, p.admin)
+ ORDER BY i.number LIMIT 50`, p.id, after, p.site, p.admin, issueStates)
 		if err != nil {
 			return writeError(ctx, err)
 		}
@@ -143,10 +145,14 @@ func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) err
 		}
 		for _, i := range page {
 			after = i.Number
-			if i.WatchCount > 0 {
-				if err := p.watchers(ctx, c, i); err != nil {
-					return err
-				}
+			if err := p.crowd(ctx, c, i, watchers, i.WatchCount); err != nil {
+				return err
+			}
+			if err := p.crowd(ctx, c, i, voters, i.VoteCount); err != nil {
+				return err
+			}
+			if err := p.webLinks(ctx, c, i); err != nil {
+				return err
 			}
 			if c.FileLimit == 0 {
 				continue
