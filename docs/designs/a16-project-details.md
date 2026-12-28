@@ -108,7 +108,7 @@ owner with 404. Deleting the avatar a project shows falls back to drawing 1.
 
 ## What changes
 
-Two migrations, **0097 and 0098** (0093 to 0096 are in use); `internal/avatars`
+Two migrations, the next two numbers after the latest on `main` (0097 and 0098 when this was agreed; `main` is at 0102 today, so 0103 and 0104); `internal/avatars`
 (pictures, fixed drawings, the operations), `internal/projects` (category, avatar and
 recent columns, the checks and the category operations), `internal/issuetypes` and
 `internal/priorities` (avatar column), `internal/people` (a person's picture), the
