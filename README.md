@@ -35,8 +35,9 @@ for sensitive data or expose it to the internet.** The
 Go and PostgreSQL on the server; Vue, TypeScript, Pinia and Tailwind in the
 browser. The interface comes in English, Brazilian Portuguese, Bulgarian,
 Catalan, Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew,
-Hindi, Hungarian, Indonesian, Italian, Norwegian, Polish, Romanian, Slovak,
-Slovenian, Spanish, Swedish, Turkish and Ukrainian.
+Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Norwegian, Polish,
+Romanian, Simplified Chinese, Slovak, Slovenian, Spanish, Swedish, Thai,
+Turkish, Ukrainian and Vietnamese.
 
 ## Try it
 
