@@ -17,7 +17,9 @@ test('categories group the projects, and a picture replaces the first letter', a
   await form.getByLabel('Description').fill('Everything we sell')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(form).toBeHidden()
-  await expect(page.getByRole('heading', { name: category })).toBeFocused()
+  // The focus goes back to the button that opened the dialog.
+  await expect(page.getByRole('button', { name: 'Add category' })).toBeFocused()
+  await expect(page.locator('main li').filter({ has: page.getByRole('heading', { name: category }) })).toContainText('Everything we sell')
   await checkPage(page)
 
   // The same name in other letters is taken.
@@ -64,6 +66,7 @@ test('categories group the projects, and a picture replaces the first letter', a
   await item.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('dialog', { name: 'Delete category?' }).getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('heading', { name: category })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
 test('the projects of a category that someone else deleted keep a working dialog', async ({ page }) => {
