@@ -229,6 +229,8 @@
   "project.more": "Load another page of results without leaving the list.",
   "project.name": "Generic name input for a project or other named record.",
   "project.picture": "Label of the choice of a small image shown beside a project's name.",
+  "project.pictureUploadHint": "Under the button that uploads a project picture. The square starts at the picture's top left corner, whatever the reading direction.",
+  "project.pictureUploadedNumber": "Name of one of several uploaded pictures in the choice of a project's picture, for screen readers. {number} counts them from 1.",
   "projectNotify.change": "Edit project notification preferences.",
   "projectNotify.changeFor": "Button for editing notifications. {name} is the project.",
   "report.finishedWork": "Sprint chart series for completed or outstanding work.",

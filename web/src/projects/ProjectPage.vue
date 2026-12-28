@@ -234,7 +234,7 @@ async function archived() {
         <FormField v-if="members" :label="t('project.lead')" :hint="t('project.leadHint')"><SearchInput v-model="draft.lead" people :options="leads" /></FormField>
         <FormField :label="t('issue.description')"><TextArea v-model="draft.description" /></FormField>
         <FormField :label="t('category.label')" :hint="categoriesFailed ? t('issue.loadChoicesFailed') : undefined" :error="errors.category"><SelectInput v-model="draft.category" :options="categoryChoices" /></FormField>
-        <ProjectPicture v-model="draft.avatar" :name="draft.name" :upload="upload" />
+        <ProjectPicture v-model="draft.avatar" :name="draft.name" :upload="upload" :project="project.id" />
         <p role="alert" class="font-bold text-accent">{{ error }}</p>
       </form>
       <template #footer="{ close }">

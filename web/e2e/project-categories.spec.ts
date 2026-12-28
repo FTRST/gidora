@@ -83,3 +83,34 @@ test('the projects of a category that someone else deleted keep a working dialog
   await expect(edit.getByLabel('Project category')).toBeFocused()
   await expect(edit.getByLabel('Project category')).toHaveAccessibleDescription(/was deleted/)
 })
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAi0lEQVR42u3XIRXAMAxF0eKxgrJZmbEKrZIKmIOhgH/W+04UXJKkbX3WEAACBAgQIEDHAa1xxw4gQIAAAQIECJBDERAgQIAAARKgeqB+WIAAAcoCEiBAgAABcklnLm9AgAClAwkQIECAAAECBCivaz7lAwgQIECAAAECBAjQ/4G8GoAAAQIkQIAKegHuekooqwyJmwAAAABJRU5ErkJggg==', 'base64')
+
+test('an uploaded picture becomes the choice, and a file that is no picture is refused', async ({ page }) => {
+  const key = (await newIssue(page.request)).split('-')[0]!
+  await open(page, `/projects/${key}`)
+  await page.getByRole('button', { name: 'Edit project' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit project' })
+  let chooser = page.waitForEvent('filechooser')
+  await edit.getByRole('button', { name: 'Upload a picture' }).click()
+  await (await chooser).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') })
+  await expect(edit.getByText('This file isn’t a PNG, JPEG or GIF picture.')).toBeVisible()
+  chooser = page.waitForEvent('filechooser')
+  await edit.getByRole('button', { name: 'Upload a picture' }).click()
+  await (await chooser).setFiles({ name: 'shop.png', mimeType: 'image/png', buffer: png })
+  await expect(edit.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
+  await expect(edit.getByText('This file isn’t a PNG, JPEG or GIF picture.')).toHaveCount(0)
+  await checkPage(page)
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit).toBeHidden()
+  const project = await (await page.request.get(`/rest/api/3/project/${key}`)).json()
+  const id = Number(project.avatarUrls['48x48'].match(/\/avatar\/(\d+)\?/)?.[1])
+  expect(id).toBeGreaterThanOrEqual(10000)
+  const picture = await page.request.get(project.avatarUrls['48x48'])
+  expect(picture.status()).toBe(200)
+  expect(picture.headers()['content-type']).toBe('image/png')
+
+  // The upload stays a choice the next time.
+  await page.getByRole('button', { name: 'Edit project' }).click()
+  await expect(edit.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
+})
