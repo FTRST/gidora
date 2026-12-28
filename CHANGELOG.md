@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.1
+
+A release candidate of 1.0.0, to try out. See the [known gaps](docs/known-gaps.md)
+and the [security policy](SECURITY.md). [Upgrading](README.md#upgrade) from
+0.2.0-rc.1 or 0.1.0 keeps everything. Make a copy of the database first,
+because there is no way back.
 
 - [Security problems](SECURITY.md) are reported in private. The latest release gets fixes, and the one before it for 90 days. The warning not to use Gidora for sensitive data is gone.
 - Gidora now speaks [Spanish, Catalan, Italian, Romanian and Dutch](docs/designs/i7-romance-dutch.md), [Danish, Finnish, Norwegian, Swedish and Hungarian](docs/designs/i8-nordic-hungarian.md), [Bulgarian, Croatian, Czech, Polish, Slovak, Slovenian and Ukrainian](docs/designs/i9-slavic.md), [Chinese, Japanese, Korean, Thai and Vietnamese](docs/designs/i10-east-asian.md), and [Greek, Hindi, Indonesian and Turkish](docs/designs/i11-greek-hindi-more.md). AI translated and reviewed them, so corrections from people who speak them are very welcome.
