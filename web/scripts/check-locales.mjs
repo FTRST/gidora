@@ -64,6 +64,11 @@ const folder = join(src, 'locales')
 const languages = read(join(folder, 'languages.json'))
 const notes = read(join(folder, 'notes.json'))
 const problems = []
+// Buttons whose name for screen readers says more than the text they show.
+const named = new Map()
+for (const file of globSync(join(src, '**/*.vue'))) {
+  for (const [, name, shown] of readFileSync(file, 'utf8').matchAll(/:aria-label="t\('([^']+)'[^<]*>\s*\{\{ t\('([^']+)'[^}]*\}\}\s*<\//g)) named.set(`${name} ${shown}`, [name, shown])
+}
 let saveReview
 const codes = new Set(languages.map(l => l.code))
 if (codes.size !== languages.length || !languages.some(l => l.code === 'en' && l.required)) problems.push('Need unique languages and required English')
@@ -145,6 +150,12 @@ for (const { code: language, required, name: own, dir } of languages) {
       mkdirSync(join(folder, 'source'), { recursive: true })
       writeFileSync(source, JSON.stringify(hashes, Object.keys(messages).sort(), 2) + '\n')
     }
+  }
+  // People who control Gidora by voice say the words that they see.
+  for (const [name, shown] of named.values()) {
+    if (typeof messages[name] !== 'string' || typeof messages[shown] !== 'string') continue
+    const words = messages[shown].toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (!new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, 'u').test(messages[name].toLowerCase())) problems.push(`${language}.json: "${name}" must contain “${messages[shown]}”, the text that people see on the button`)
   }
   // The same English says the same everywhere, unless the rules list it.
   const same = new Map()

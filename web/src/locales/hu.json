@@ -314,7 +314,7 @@
   "board.maximum": "legfeljebb {max}",
   "board.minimum": "legalább {min}",
   "board.move": "Áthelyezés",
-  "board.moveCard": "{key} áthelyezése",
+  "board.moveCard": "Áthelyezés: {key}",
   "board.moved": "{key} áthelyezve. Állapot: {status}, pozíció: {position}.",
   "board.noMatch": "A tábla egyik jegye sem felel meg a szűrőnek.",
   "board.noStatus": "Ehhez az oszlophoz nem tartozik állapot.",
