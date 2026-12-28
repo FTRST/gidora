@@ -1,10 +1,9 @@
-package avatars
+package pictures
 
 import (
 	"bytes"
 	"encoding/xml"
 	"io"
-	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -13,7 +12,7 @@ import (
 func TestDrawings(t *testing.T) {
 	for kind, count := range map[string]int64{"project": 13, "issuetype": 13, "user": 13, "priority": 6} {
 		for id := int64(1); id <= count; id++ {
-			data, ok := svg(kind, id, 32)
+			data, ok := SVG(kind, id, 32)
 			if !ok {
 				t.Fatalf("no drawing %d for %s", id, kind)
 			}
@@ -38,8 +37,8 @@ func TestDrawings(t *testing.T) {
 				t.Errorf("%s %d: %s", kind, id, data)
 			}
 		}
-		for _, id := range []int64{0, count + 1, firstUpload} {
-			if _, ok := svg(kind, id, 32); ok {
+		for _, id := range []int64{0, count + 1, FirstUpload} {
+			if _, ok := SVG(kind, id, 32); ok {
 				t.Errorf("%s has drawing %d", kind, id)
 			}
 		}
@@ -60,22 +59,6 @@ func TestURLs(t *testing.T) {
 	for size, url := range want {
 		if got[size] != url {
 			t.Errorf("%s = %s, want %s", size, got[size], url)
-		}
-	}
-}
-
-func TestWanted(t *testing.T) {
-	for query, want := range map[string]int{"": 128, "?size=xsmall": 16, "?size=small&format=svg": 24,
-		"?size=medium&format=png": 32, "?size=large": 48, "?size=xlarge": 128, "?size=": -1, "?size=16": -1, "?format=jpeg": -1} {
-		side, err := wanted(httptest.NewRequest("GET", "/x"+query, nil))
-		if want == -1 {
-			if err == nil {
-				t.Errorf("%q gave %d", query, side)
-			}
-			continue
-		}
-		if err != nil || side != want {
-			t.Errorf("%q = %d, %v; want %d", query, side, err, want)
 		}
 	}
 }

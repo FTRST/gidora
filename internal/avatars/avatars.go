@@ -24,6 +24,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/pictures"
 )
 
 const (
@@ -102,12 +103,12 @@ type avatar struct {
 
 // systemAvatars returns the fixed drawings of a kind, with selected marked.
 func systemAvatars(origin, kindName string, selected int64) []avatar {
-	all := drawingsOf(kindName)
+	all := pictures.Of(kindName)
 	out := make([]avatar, len(all))
 	for i, d := range all {
 		id := int64(i + 1)
 		out[i] = avatar{ID: strconv.FormatInt(id, 10), IsSystemAvatar: true, IsSelected: id == selected,
-			FileName: d.name + ".svg", URLs: URLs(origin, kindName, id)}
+			FileName: d.Name + ".svg", URLs: pictures.URLs(origin, kindName, id)}
 	}
 	return out
 }
@@ -178,7 +179,7 @@ func (s *Service) answerList(w http.ResponseWriter, r *http.Request, name string
 }
 
 func uploaded(origin, name, key string, id, shows int64) avatar {
-	return avatar{ID: strconv.FormatInt(id, 10), Owner: key, IsSelected: id == shows, IsDeletable: true, URLs: URLs(origin, name, id)}
+	return avatar{ID: strconv.FormatInt(id, 10), Owner: key, IsSelected: id == shows, IsDeletable: true, URLs: pictures.URLs(origin, name, id)}
 }
 
 // administrator refuses everyone but a server administrator, and keeps that so
@@ -324,7 +325,7 @@ func (s *Service) drop(w http.ResponseWriter, r *http.Request, u auth.User, k ki
 	if err != nil {
 		return errNotFound
 	}
-	if id < firstUpload {
+	if id < pictures.FirstUpload {
 		return errFixed
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
@@ -342,7 +343,7 @@ func (s *Service) drop(w http.ResponseWriter, r *http.Request, u auth.User, k ki
 			return errNotFound
 		}
 		_, err = tx.Exec(r.Context(), "UPDATE "+k.table+" SET "+k.avatar+" = $3 WHERE "+k.key+" = $1::text::"+k.cast+" AND "+k.avatar+" = $2",
-			key, id, fallback)
+			key, id, pictures.Fallback)
 		return err
 	})
 	if err != nil {
@@ -424,7 +425,7 @@ func (s *Service) projectChoose(w http.ResponseWriter, r *http.Request, u auth.U
 		if err := manages(r.Context(), tx, u, project); err != nil {
 			return err
 		}
-		ok, err := Mine(r.Context(), tx, "project", strconv.FormatInt(project, 10), id)
+		ok, err := pictures.Mine(r.Context(), tx, "project", strconv.FormatInt(project, 10), id)
 		if err != nil {
 			return err
 		}
@@ -444,24 +445,6 @@ func (s *Service) projectChoose(w http.ResponseWriter, r *http.Request, u auth.U
 	return nil
 }
 
-// Mine says whether id is a picture that an owner of kind may show: a fixed
-// drawing of the kind or a picture uploaded to the owner key. It locks that
-// picture, so that it stays until tx ends. Lock the owner first.
-func Mine(ctx context.Context, tx pgx.Tx, kindName, key string, id int64) (bool, error) {
-	if id < firstUpload {
-		return id >= 1 && id <= int64(len(drawingsOf(kindName))), nil
-	}
-	k, ok := kinds[kindName]
-	if !ok || !k.upload {
-		return false, nil
-	}
-	err := tx.QueryRow(ctx, "SELECT id FROM avatars WHERE id = $1 AND "+k.column+" = $2::text::"+k.cast+" FOR KEY SHARE", id, key).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	return err == nil, err
-}
-
 // wanted reads the size and format that r asks for. A missing size is 128
 // pixels; format names no difference, but an unknown one is refused.
 func wanted(r *http.Request) (side int, err error) {
@@ -472,7 +455,7 @@ func wanted(r *http.Request) (side int, err error) {
 	if !q.Has("size") {
 		return stored, nil
 	}
-	side, ok := sizes[q.Get("size")]
+	side, ok := pictures.Sizes[q.Get("size")]
 	if !ok {
 		return 0, httpapi.Invalid(map[string]string{"size": "Choose xsmall, small, medium, large or xlarge."})
 	}
@@ -489,7 +472,7 @@ func (s *Service) viewDefault(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return showDrawing(w, r, name, fallback, side)
+	return showDrawing(w, r, name, pictures.Fallback, side)
 }
 
 // viewByID shows a fixed drawing to anyone, and an uploaded picture to those
@@ -531,7 +514,7 @@ func (s *Service) viewByOwner(w http.ResponseWriter, r *http.Request, u auth.Use
 }
 
 func (s *Service) show(w http.ResponseWriter, r *http.Request, name string, k kind, id int64, side int, viewer string) error {
-	if id < firstUpload {
+	if id < pictures.FirstUpload {
 		return showDrawing(w, r, name, id, side)
 	}
 	var content []byte
@@ -557,7 +540,7 @@ func (s *Service) show(w http.ResponseWriter, r *http.Request, name string, k ki
 // showDrawing serves a fixed drawing as SVG. They change only with a new
 // version of Gidora.
 func showDrawing(w http.ResponseWriter, r *http.Request, name string, id int64, side int) error {
-	data, ok := svg(name, id, side)
+	data, ok := pictures.SVG(name, id, side)
 	if !ok {
 		return errNotFound
 	}

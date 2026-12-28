@@ -1,19 +1,27 @@
-package avatars
+// Package pictures names the pictures that projects, issue types, priorities
+// and people show: the fixed drawings and the uploaded pictures, and where they
+// are shown. Package avatars serves them; this one has no dependencies, so the
+// owners' packages can use it too.
+package pictures
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // A drawing is one of the fixed pictures: a line drawing on a 24 by 24 grid.
 // They are the ones the web app draws for issue types and priorities
 // (web/src/ui/AppIcon.vue); their number is their place here, from 1.
-type drawing struct{ name, path string }
+type Drawing struct{ Name, Path string }
 
 var (
 	// drawings are for projects, issue types and people.
-	drawings = []drawing{
+	drawings = []Drawing{
 		{"task", "M4 4h16v16H4zM8 12l3 3 5-6"},
 		{"bug", "M8 9h8v6a4 4 0 0 1-8 0zM9 9V8a3 3 0 0 1 6 0v1M8 12H4M16 12h4M8 16l-3 3M16 16l3 3M8 9L5 6M16 9l3-3"},
 		{"bookmark", "M6 4h12v16l-6-5-6 5z"},
@@ -29,7 +37,7 @@ var (
 		{"subtask", "M4 4h7v7H4zM7.5 11v6H13M13 13h7v7h-7z"},
 	}
 	// priorityDrawings are the six for priorities, from highest to the blocker.
-	priorityDrawings = []drawing{
+	priorityDrawings = []Drawing{
 		{"priority1", "M4 13l8-8 8 8M4 20l8-8 8 8"},
 		{"priority2", "M4 16l8-8 8 8"},
 		{"priority3", "M5 9h14M5 15h14"},
@@ -42,29 +50,29 @@ var (
 	tiles = []string{"#0b5cad", "#ae2e24", "#216e4e", "#5e4db2", "#a54800", "#206a83", "#943d73", "#44546f"}
 )
 
-// firstUpload is the first ID of an uploaded picture. Lower IDs name drawings.
-const firstUpload = 10000
+// FirstUpload is the first ID of an uploaded picture. Lower IDs name drawings.
+const FirstUpload = 10000
 
-// fallback is the drawing of an owner without a picture of its own choice.
-const fallback = 1
+// Fallback is the drawing of an owner without a picture of its own choice.
+const Fallback = 1
 
-// sizes are the names of the sizes in pixels. A request without one gets 128.
-var sizes = map[string]int{"xsmall": 16, "small": 24, "medium": 32, "large": 48, "xlarge": 128}
+// Sizes are the names of the sizes in pixels. A request without one gets 128.
+var Sizes = map[string]int{"xsmall": 16, "small": 24, "medium": 32, "large": 48, "xlarge": 128}
 
 // shown are the sizes that avatarUrls and urls name.
 var shown = []string{"xsmall", "small", "medium", "large"}
 
-// drawingsOf returns the drawings of a kind of owner.
-func drawingsOf(kind string) []drawing {
+// Of returns the drawings of a kind of owner.
+func Of(kind string) []Drawing {
 	if kind == "priority" {
 		return priorityDrawings
 	}
 	return drawings
 }
 
-// svg draws drawing number id of kind at side pixels, or reports false.
-func svg(kind string, id int64, side int) ([]byte, bool) {
-	all := drawingsOf(kind)
+// SVG draws drawing number id of kind at side pixels, or reports false.
+func SVG(kind string, id int64, side int) ([]byte, bool) {
+	all := Of(kind)
 	if id < 1 || id > int64(len(all)) {
 		return nil, false
 	}
@@ -72,7 +80,7 @@ func svg(kind string, id int64, side int) ([]byte, bool) {
 	return fmt.Appendf(nil, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 24 24">`+
 		`<rect width="24" height="24" rx="4" fill="%s"/>`+
 		`<path d="%s" transform="translate(4 4) scale(0.6667)" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`+
-		`</svg>`, side, side, tiles[(id-1)%int64(len(tiles))], d.path), true
+		`</svg>`, side, side, tiles[(id-1)%int64(len(tiles))], d.Path), true
 }
 
 // URLs returns where the picture id of an owner of kind is shown, by the size
@@ -80,9 +88,35 @@ func svg(kind string, id int64, side int) ([]byte, bool) {
 func URLs(origin, kind string, id int64) map[string]string {
 	out := make(map[string]string, len(shown))
 	for _, name := range shown {
-		px := strconv.Itoa(sizes[name])
+		px := strconv.Itoa(Sizes[name])
 		out[px+"x"+px] = origin + "/rest/api/3/universal_avatar/view/type/" + url.PathEscape(kind) +
 			"/avatar/" + strconv.FormatInt(id, 10) + "?size=" + name
 	}
 	return out
+}
+
+// uploads are the kinds of owner that can have pictures of their own: the
+// owner's column in avatars and the type of its ID.
+var uploads = map[string][2]string{
+	"project":   {"project_id", "bigint"},
+	"issuetype": {"issue_type_id", "integer"},
+	"priority":  {"priority_id", "integer"},
+}
+
+// Mine says whether id is a picture that an owner of kind may show: a fixed
+// drawing of the kind or a picture uploaded to the owner key. It locks that
+// picture, so that it stays until tx ends. Lock the owner first.
+func Mine(ctx context.Context, tx pgx.Tx, kind, key string, id int64) (bool, error) {
+	if id < FirstUpload {
+		return id >= 1 && id <= int64(len(Of(kind))), nil
+	}
+	owner, ok := uploads[kind]
+	if !ok {
+		return false, nil
+	}
+	err := tx.QueryRow(ctx, "SELECT id FROM avatars WHERE id = $1 AND "+owner[0]+" = $2::text::"+owner[1]+" FOR KEY SHARE", id, key).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
