@@ -173,6 +173,8 @@ func TestProjectAvatars(t *testing.T) {
 	equal(t, "by owner width", w, 32)
 	res, _ = noam.picture(viewAvatar + "project/owner/" + project)
 	equal(t, "owner hidden", res.StatusCode, 404)
+	res, _ = s.anonymous().picture(viewAvatar + "project/owner/" + project)
+	equal(t, "owner for a stranger", res.StatusCode, 401)
 
 	// Deleting the picture the project shows brings back the first drawing.
 	ada.want(400, "DELETE", demoProject+"/avatar/1", "")

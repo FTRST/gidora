@@ -77,7 +77,7 @@ W5 already makes pictures safe for previews, and the same code does it here:
 | Operation | Who |
 |---|---|
 | `getAllSystemAvatars`, `getAvatarImageByType`, project types | anyone, also without a token |
-| `getAvatars`, `getAllProjectAvatars`, `getAvatarImageByOwner`, `getAvatarImageByID` | who may see the project, issue type or priority; for an issue type's custom picture, who can browse at least one project that uses the type; for a person, anyone signed in; 404 when the caller may not see the picture |
+| `getAvatars`, `getAllProjectAvatars`, `getAvatarImageByOwner`, `getAvatarImageByID` | who may see the project, issue type or priority; for an issue type's custom picture, who can browse at least one project that uses the type; for a person, anyone signed in; 404 when the caller may not see the picture; a fixed drawing by ID to anyone, and 401 for a stranger by owner |
 | `createProjectAvatar`, `updateProjectAvatar`, `deleteProjectAvatar` | who administers the project |
 | `createIssueTypeAvatar`, `storeAvatar` (every type), `deleteAvatar` | server administrators |
 | Category reads | anyone signed in; creating, changing and removing | server administrators |

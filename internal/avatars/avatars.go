@@ -79,7 +79,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/avatar/{type}/system", httpapi.Handle(s.system))
 	mux.HandleFunc("GET "+universal+"/view/type/{type}", httpapi.Handle(s.viewDefault))
 	mux.HandleFunc("GET "+universal+"/view/type/{type}/avatar/{id}", s.Auth.Maybe(s.viewByID))
-	mux.HandleFunc("GET "+universal+"/view/type/{type}/owner/{entityId}", s.Auth.Maybe(s.viewByOwner))
+	mux.HandleFunc("GET "+universal+"/view/type/{type}/owner/{entityId}", s.Auth.Require(s.viewByOwner))
 	mux.HandleFunc("GET "+universal+"/type/{type}/owner/{entityId}", s.Auth.Require(s.list))
 	mux.HandleFunc("POST "+universal+"/type/{type}/owner/{entityId}", s.Auth.Require(s.store))
 	mux.HandleFunc("DELETE "+universal+"/type/{type}/owner/{owningObjectId}/avatar/{id}", s.Auth.Require(s.remove))
@@ -520,7 +520,7 @@ func (s *Service) viewByID(w http.ResponseWriter, r *http.Request, u auth.User, 
 }
 
 // viewByOwner shows the picture of an owner to those who see it.
-func (s *Service) viewByOwner(w http.ResponseWriter, r *http.Request, u auth.User, _ bool) error {
+func (s *Service) viewByOwner(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	name, k, err := typeOf(r, false)
 	if err != nil {
 		return err
