@@ -13,7 +13,8 @@ who speak a language are very welcome and win over both.
 
 `npm run check:locales` also checks what a program can: the agreed word for each term,
 informal address, numbers, names, quotation marks, and that the same English is translated
-the same way. The rules and their exceptions are in
+the same way. When a button has a longer name for screen readers, that name must contain the
+words on the button, so that people can use it by voice. The rules and their exceptions are in
 [`translation-rules.json`](../../web/scripts/translation-rules.json). When you change a word
 list, change them too. When a review finds a mistake that could come back, add a rule.
 These checks only know past mistakes. They can't say whether a sentence is right.

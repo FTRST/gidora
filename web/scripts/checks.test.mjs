@@ -131,6 +131,14 @@ test('the same English must be translated the same way', () => {
   assert.match(r.stderr, /"b" differs from "a"/)
 })
 
+test('a hidden name must have the words that the button shows', () => {
+  const page = `<AppButton :aria-label="t('a.moveNamed', { key })" @click="move">{{ t('a.move') }}</AppButton>`
+  const check = (named) => locales({ 'x.vue': page,
+    'locales/en.json': '{"a.move": "Move", "a.moveNamed": "Move {key}"}', 'locales/hu.json': JSON.stringify({ 'a.move': 'Áthelyezés', 'a.moveNamed': named }) })
+  assert.equal(check('Áthelyezés: {key}').status, 0)
+  assert.match(check('{key} áthelyezése').stderr, /hu\.json: "a\.moveNamed" .*“Áthelyezés”/)
+})
+
 test('a message that the code chooses first must exist', () => {
   const r = locales({ 'locales/en.json': '{"error.text": "Hi"}', 'x.ts': "problem.value = 'error.gone'; path = 'other.gone'" })
   assert.equal(r.status, 1)
