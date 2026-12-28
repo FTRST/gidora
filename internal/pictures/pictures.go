@@ -95,6 +95,19 @@ func URLs(origin, kind string, id int64) map[string]string {
 	return out
 }
 
+// OwnerURLs returns where the picture of the owner key of kind is shown, by
+// the size in pixels, as URLs does. They name the owner, not the picture, so
+// they stay right when the owner chooses another one.
+func OwnerURLs(origin, kind, key string) map[string]string {
+	out := make(map[string]string, len(shown))
+	for _, name := range shown {
+		px := strconv.Itoa(Sizes[name])
+		out[px+"x"+px] = origin + "/rest/api/3/universal_avatar/view/type/" + url.PathEscape(kind) +
+			"/owner/" + url.PathEscape(key) + "?size=" + name
+	}
+	return out
+}
+
 // uploads are the kinds of owner that can have pictures of their own: the
 // owner's column in avatars and the type of its ID.
 var uploads = map[string][2]string{

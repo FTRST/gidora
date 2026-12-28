@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -247,14 +248,56 @@ func TestOtherAvatars(t *testing.T) {
 	res, _ = noam.picture(viewAvatar + "issuetype/avatar/1")
 	equal(t, "drawing for all", res.StatusCode, 200)
 
+	// An owner shows a drawing of its kind or one of its own pictures.
+	const typePath, priorityPath = "/rest/api/3/issuetype/", "/rest/api/3/priority/"
+	mei.want(403, "PUT", typePath+"1", `{"avatarId":`+task+`}`)
+	ada.want(400, "PUT", typePath+"2", `{"avatarId":`+task+`}`)
+	ada.want(400, "PUT", typePath+"1", `{"avatarId":`+priority+`}`)
+	ada.want(400, "PUT", typePath+"1", `{"avatarId":9999}`)
+	chosen := ada.want(200, "PUT", typePath+"1", `{"avatarId":`+task+`}`)
+	equal(t, "type chosen", chosen.at("avatarId"), float64(s.count("SELECT "+task)))
+	equal(t, "type shows", s.count("SELECT avatar_id FROM issue_types WHERE id = 1"), s.count("SELECT "+task))
+	ada.want(400, "PUT", priorityPath+"2", `{"avatarId":`+priority+`}`)
+	ada.want(400, "PUT", priorityPath+"1", `{"avatarId":`+task+`}`)
+	ada.want(400, "POST", strings.TrimSuffix(priorityPath, "/"), `{"name":"Own","statusColor":"#123","avatarId":`+priority+`}`)
+	ada.want(204, "PUT", priorityPath+"1", `{"avatarId":`+priority+`}`)
+	equal(t, "priority shows", s.count("SELECT icon FROM priorities WHERE id = 1"), s.count("SELECT "+priority))
+	equal(t, "other priority", s.count("SELECT icon FROM priorities WHERE id = 2") < 10000, true)
+
 	// Deleting: administrators only, never a drawing, only from its owner.
 	ada.want(400, "DELETE", ownerAvatar+"priority/owner/1/avatar/2", "")
 	mei.want(403, "DELETE", ownerAvatar+"priority/owner/1/avatar/"+priority, "")
 	ada.want(404, "DELETE", ownerAvatar+"priority/owner/2/avatar/"+priority, "")
 	ada.want(404, "DELETE", ownerAvatar+"issuetype/owner/1/avatar/"+priority, "")
-	s.exec("UPDATE priorities SET icon = $1::text::bigint WHERE id = 1", priority)
 	ada.want(204, "DELETE", ownerAvatar+"priority/owner/1/avatar/"+priority, "")
 	equal(t, "priority fallback", s.count("SELECT icon FROM priorities WHERE id = 1"), 1)
 	ada.want(204, "DELETE", ownerAvatar+"issuetype/owner/1/avatar/"+task, "")
+	equal(t, "type fallback", s.count("SELECT avatar_id FROM issue_types WHERE id = 1"), 1)
 	equal(t, "gone", s.count("SELECT count(*) FROM avatars"), 0)
+}
+
+func TestPersonAvatar(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, _, _ := newIssueSite(t)
+	const own = "/rest/gidora/1/avatar"
+	s.anonymous().want(401, "PUT", own, `{"id":2}`)
+	for _, body := range []string{`{"id":0}`, `{"id":14}`, `{"id":"two"}`, `{"id":10000}`, `{}`} {
+		mei.want(400, "PUT", own, body)
+	}
+	equal(t, "first drawing", s.count("SELECT avatar_id FROM users WHERE account_id = '"+s.mei+"'"), 1)
+
+	// The links name the person, so they show what is chosen later too.
+	links := mei.want(200, "GET", "/rest/api/3/myself", "")
+	equal(t, "own link", links.at("avatarUrls", "48x48"), s.url+viewAvatar+"user/owner/"+url.PathEscape(s.mei)+"?size=large")
+	equal(t, "seen by others", ada.want(200, "GET", "/rest/api/3/user?accountId="+url.QueryEscape(s.mei), "").at("avatarUrls", "16x16"),
+		s.url+viewAvatar+"user/owner/"+url.PathEscape(s.mei)+"?size=xsmall")
+
+	mei.want(204, "PUT", own, `{"id":"5"}`)
+	equal(t, "chosen", s.count("SELECT avatar_id FROM users WHERE account_id = '"+s.mei+"'"), 5)
+	equal(t, "listed", ada.want(200, "GET", ownerAvatar+"user/owner/"+s.mei, "").at("system", 4, "isSelected"), true)
+	res, data := ada.picture(viewAvatar + "user/owner/" + url.PathEscape(s.mei) + "?size=large")
+	equal(t, "shown", res.StatusCode, 200)
+	equal(t, "drawing", res.Header.Get("Content-Type"), "image/svg+xml")
+	equal(t, "size", strings.Contains(string(data), `width="48"`), true)
+	equal(t, "Ada unchanged", s.count("SELECT avatar_id FROM users WHERE account_id = '"+s.ada+"'"), 1)
 }

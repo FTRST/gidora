@@ -24,11 +24,12 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/pictures"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
 
-// icons is how many drawings the web app has. Their numbers start at 1.
-const icons = 13
+// badAvatar answers an avatarId that the type may not show.
+var badAvatar = fmt.Sprintf("Choose a drawing from 1 to %d, or a picture uploaded to this issue type.", len(pictures.Of("issuetype")))
 
 type service struct{ *auth.Service }
 
@@ -277,8 +278,8 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 		return err
 	}
 	errs := in.checkType()
-	if in.AvatarID != nil && (*in.AvatarID < 1 || *in.AvatarID > icons) {
-		errs["avatarId"] = fmt.Sprintf("Choose an icon from 1 to %d.", icons)
+	if in.AvatarID != nil && *in.AvatarID < 1 {
+		errs["avatarId"] = badAvatar
 	}
 	if len(errs) > 0 {
 		return httpapi.Invalid(errs)
@@ -290,7 +291,16 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missing
 		}
-		return saved(err, http.StatusConflict)
+		if err = saved(err, http.StatusConflict); err != nil || in.AvatarID == nil {
+			return err
+		}
+		// The type is locked by the update: the picture must be a drawing or one
+		// of its own uploads.
+		ok, err := pictures.Mine(r.Context(), tx, "issuetype", strconv.Itoa(t.ID), *in.AvatarID)
+		if err == nil && !ok {
+			err = field(http.StatusBadRequest, "avatarId", badAvatar)
+		}
+		return err
 	})
 	if err != nil {
 		return err

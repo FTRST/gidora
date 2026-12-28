@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -88,6 +89,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+project+"/avatar2", s.Auth.Require(s.projectStore))
 	mux.HandleFunc("PUT "+project+"/avatar", s.Auth.Require(s.projectChoose))
 	mux.HandleFunc("DELETE "+project+"/avatar/{id}", s.Auth.Require(s.projectRemove))
+	mux.HandleFunc("PUT /rest/gidora/1/avatar", s.Auth.Require(s.chooseOwn))
 }
 
 // avatar is an avatar in the API's format.
@@ -402,6 +404,30 @@ func (s *Service) projectRemove(w http.ResponseWriter, r *http.Request, u auth.U
 
 // projectChoose makes a fixed drawing or one of the project's own pictures the
 // one it shows.
+// chooseOwn sets the drawing that the signed-in person shows. People choose
+// from the fixed drawings only.
+func (s *Service) chooseOwn(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[struct {
+		ID json.RawMessage `json:"id"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	text := string(in.ID)
+	if unquoted, err := strconv.Unquote(text); err == nil {
+		text = unquoted
+	}
+	id, err := strconv.ParseInt(text, 10, 64)
+	if count := int64(len(pictures.Of("user"))); err != nil || id < 1 || id > count {
+		return httpapi.Invalid(map[string]string{"id": fmt.Sprintf("Choose a drawing from 1 to %d.", count)})
+	}
+	if _, err := s.DB.Exec(r.Context(), "UPDATE users SET avatar_id = $2 WHERE account_id = $1", u.AccountID, id); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
 func (s *Service) projectChoose(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	project, _, err := s.project(r, u)
 	if err != nil {
