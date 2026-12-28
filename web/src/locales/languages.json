@@ -25,5 +25,9 @@
   { "code": "ja", "name": "日本語", "dir": "ltr", "required": false },
   { "code": "vi", "name": "Tiếng Việt", "dir": "ltr", "required": false },
   { "code": "ko", "name": "한국어", "dir": "ltr", "required": false },
-  { "code": "th", "name": "ไทย", "dir": "ltr", "required": false }
+  { "code": "th", "name": "ไทย", "dir": "ltr", "required": false },
+  { "code": "el", "name": "Ελληνικά", "dir": "ltr", "required": false },
+  { "code": "hi", "name": "हिन्दी", "dir": "ltr", "required": false },
+  { "code": "id", "name": "Bahasa Indonesia", "dir": "ltr", "required": false },
+  { "code": "tr", "name": "Türkçe", "dir": "ltr", "required": false }
 ]
