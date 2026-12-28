@@ -103,7 +103,7 @@ func TestSystemAvatars(t *testing.T) {
 		viewAvatar + "project/avatar/x":     404,
 		viewAvatar + "project/avatar/10000": 404,
 		ownerAvatar + "project/owner/10000": 401,
-		viewAvatar + "project/owner/10000":  404,
+		viewAvatar + "project/owner/10000":  401,
 	} {
 		res, _ := anyone.picture(path)
 		equal(t, path, res.StatusCode, status)
