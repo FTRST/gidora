@@ -354,7 +354,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 		fmt.Fprintf(&b, "\n%s (Jira estimate: %d issues)\n", key, r.estimate)
 	}
 	fmt.Fprintln(&b, "Only visible records are counted. Even with browse permission, Jira can hide issues with security levels and restricted comments.")
-	fmt.Fprintln(&b, "Field names and choices are shared across all projects, including those from restricted issues.")
+	fmt.Fprintln(&b, "All projects share field names and choices, even when they come from restricted issues.")
 	for _, note := range r.notes {
 		fmt.Fprintln(&b, strings.Map(func(c rune) rune {
 			if !unicode.IsPrint(c) {

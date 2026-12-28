@@ -1025,7 +1025,7 @@
   "jira.comments": "Comments",
   "jira.componentNames": "Component names adjusted",
   "jira.components": "Component references",
-  "jira.confirm": "Each project gets the permission scheme selected for new projects when its import starts. Its grants take effect when the import finishes. New accounts are inactive. Database copies contain the original issues. Field names and options are shared by all projects, including those from restricted issues.",
+  "jira.confirm": "Each project gets the permission scheme selected for new projects when its import starts. Its grants take effect when the import finishes. New accounts are inactive. Database copies contain the original issues. All projects share field names and options, even when they come from restricted issues.",
   "jira.credentials": "Check your Jira email address and token.",
   "jira.custom": "Custom field values",
   "jira.deniedVotes": "Issues whose list of voters Jira didn’t let the import read",
