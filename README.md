@@ -11,8 +11,7 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 Gidora is an early preview, made for
 [feedback on the interface](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 It has projects, issues, boards, sprints, workflows, custom fields, permissions,
-notifications and search. **Don't use it
-for sensitive data or expose it to the internet.** The
+notifications and search. The
 [known gaps](docs/known-gaps.md) say what is missing, and the
 [roadmap](docs/paths/README.md) who can build it.
 

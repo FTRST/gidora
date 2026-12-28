@@ -3,9 +3,7 @@
 What the previews don't do yet. The [roadmap](paths/README.md#next) shows what is planned and
 what you can work on. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
-
-**Don't use it for sensitive data or expose it to the internet.** There has been
-no [security review](paths/README.md#security).
+Report a security problem as [SECURITY.md](../SECURITY.md) describes.
 
 English, German, French, Brazilian Portuguese and Hebrew are always complete. The other languages can fall behind when the interface changes, and then show English for new messages. [More languages](paths/README.md#before-100) are planned.
 
