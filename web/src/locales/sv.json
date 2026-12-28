@@ -98,7 +98,7 @@
   "archive.startProjectText": "Projektet och dess ärenden försvinner från listor och sökningar, och ingen kan ändra dem. Projektets regler slutar köras. Länkar fungerar fortfarande. Du kan ta tillbaka projektet när som helst.",
   "archive.subtasks": "Deluppgifter som följer med: {count}",
   "archive.withParent": "Det tas tillbaka tillsammans med sitt överordnade ärende.",
-  "attachment.add": "Lägga till filer",
+  "attachment.add": "Lägg till filer",
   "attachment.added": "”{name}” har lagts till.",
   "attachment.created": "Ärende skapat",
   "attachment.delete": "Radera fil",
