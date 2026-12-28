@@ -257,7 +257,7 @@ func (s service) create(w http.ResponseWriter, r *http.Request, u auth.User) err
 		return httpapi.Invalid(errs)
 	}
 	err = s.change(r.Context(), u, func(tx pgx.Tx) error {
-		return saved(tx.QueryRow(r.Context(), "INSERT INTO issue_types (name, description, level) VALUES ($1, coalesce($2, ''), $3) RETURNING id, description, icon",
+		return saved(tx.QueryRow(r.Context(), "INSERT INTO issue_types (name, description, level) VALUES ($1, coalesce($2, ''), $3) RETURNING id, description, avatar_id",
 			in.Name, in.Description, t.Level).Scan(&t.ID, &t.Description, &t.Icon), http.StatusConflict)
 	})
 	if err != nil {
@@ -285,8 +285,8 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 	}
 	var t metadata.Type
 	err = s.change(r.Context(), u, func(tx pgx.Tx) error {
-		err := tx.QueryRow(r.Context(), `UPDATE issue_types SET name = coalesce($2, name), description = coalesce($3, description), icon = coalesce($4, icon)
-			WHERE id::text = $1 RETURNING id, name, description, icon, level`, r.PathValue("id"), in.Name, in.Description, in.AvatarID).Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Level)
+		err := tx.QueryRow(r.Context(), `UPDATE issue_types SET name = coalesce($2, name), description = coalesce($3, description), avatar_id = coalesce($4, avatar_id)
+			WHERE id::text = $1 RETURNING id, name, description, avatar_id, level`, r.PathValue("id"), in.Name, in.Description, in.AvatarID).Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Level)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missing
 		}

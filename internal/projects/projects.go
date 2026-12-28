@@ -97,7 +97,7 @@ func selfLink(origin string, id int64) string {
 
 const (
 	tables = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE "
-	types  = `(SELECT json_agg(json_build_object('ID', t.id, 'Name', t.name, 'Description', t.description, 'Icon', t.icon, 'Level', t.level,
+	types  = `(SELECT json_agg(json_build_object('ID', t.id, 'Name', t.name, 'Description', t.description, 'Icon', t.avatar_id, 'Level', t.level,
 			'Default', t.id IS NOT DISTINCT FROM s.default_type_id) ORDER BY i.position, t.id)
 		FROM issue_type_schemes s JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
 		WHERE s.id = p.issue_type_scheme_id)`
