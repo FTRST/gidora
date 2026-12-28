@@ -114,3 +114,29 @@ test('an uploaded picture becomes the choice, and a file that is no picture is r
   await page.getByRole('button', { name: 'Edit project' }).click()
   await expect(edit.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
 })
+
+test('a person chooses a drawing as their picture in the account page', async ({ page }) => {
+  const { accountId } = await (await page.request.get('/rest/api/3/myself')).json()
+  const selected = async () => {
+    const reply = await page.request.get(`/rest/api/3/universal_avatar/type/user/owner/${encodeURIComponent(accountId)}`)
+    expect(reply.status()).toBe(200)
+    return ((await reply.json()).system as { id: string; isSelected: boolean }[]).find((a) => a.isSelected)?.id
+  }
+  await open(page, '/account')
+  const drawings = page.getByRole('group', { name: 'Drawing', exact: true })
+  await expect(drawings.getByRole('radio')).toHaveCount(13)
+  await checkPage(page)
+
+  const saved = page.waitForResponse((r) => r.url().endsWith('/rest/gidora/1/avatar') && r.request().method() === 'PUT')
+  await drawings.getByRole('radio', { name: 'Star', exact: true }).check()
+  expect((await saved).status()).toBe(204)
+  expect(await selected()).toBe('4')
+  // The person's links name the person, and now show the star.
+  const picture = await page.request.get(`/rest/api/3/universal_avatar/view/type/user/owner/${encodeURIComponent(accountId)}?size=large`)
+  expect(picture.headers()['content-type']).toContain('image/svg+xml')
+
+  await page.reload()
+  await expect(drawings.getByRole('radio', { name: 'Star', exact: true })).toBeChecked()
+  await drawings.getByRole('radio', { name: 'Check mark', exact: true }).check()
+  await expect.poll(selected).toBe('1')
+})

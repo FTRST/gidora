@@ -241,9 +241,16 @@ func TestOtherAvatars(t *testing.T) {
 	equal(t, "type drawings", len(list.at("system").([]any)), 13)
 	equal(t, "priority drawings", len(mei.want(200, "GET", ownerAvatar+"priority/owner/1", "").at("system").([]any)), 6)
 	equal(t, "own drawing", mei.want(200, "GET", ownerAvatar+"user/owner/"+s.mei, "").at("system", 0, "isSelected"), true)
+	// A drawing by its number may be kept an hour; by its owner it is asked for
+	// again, because the owner can choose another at any time.
+	res, _ := mei.picture(viewAvatar + "user/avatar/1")
+	equal(t, "drawing cached", res.Header.Get("Cache-Control"), "public, max-age=3600")
+	res, _ = mei.picture(viewAvatar + "user/owner/" + s.mei)
+	equal(t, "owner drawing", res.Header.Get("Content-Type"), "image/svg+xml")
+	equal(t, "owner drawing asked again", res.Header.Get("Cache-Control"), "private, no-cache")
 
 	// Mei browses a project with Task; Noam browses none.
-	res, _ := mei.picture(viewAvatar + "issuetype/avatar/" + task)
+	res, _ = mei.picture(viewAvatar + "issuetype/avatar/" + task)
 	equal(t, "type seen", res.StatusCode, 200)
 	res, _ = noam.picture(viewAvatar + "issuetype/avatar/" + task)
 	equal(t, "type hidden", res.StatusCode, 404)

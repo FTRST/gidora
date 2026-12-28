@@ -498,7 +498,7 @@ func (s *Service) viewDefault(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return showDrawing(w, r, name, pictures.Fallback, side)
+	return showDrawing(w, r, name, pictures.Fallback, side, fixed)
 }
 
 // viewByID shows a fixed drawing to anyone, and an uploaded picture to those
@@ -516,7 +516,7 @@ func (s *Service) viewByID(w http.ResponseWriter, r *http.Request, u auth.User, 
 	if err != nil {
 		return errNotFound
 	}
-	return s.show(w, r, name, k, id, side, u.AccountID)
+	return s.show(w, r, name, k, id, side, u.AccountID, fixed)
 }
 
 // viewByOwner shows the picture of an owner to those who see it.
@@ -536,12 +536,13 @@ func (s *Service) viewByOwner(w http.ResponseWriter, r *http.Request, u auth.Use
 	if err != nil {
 		return err
 	}
-	return s.show(w, r, name, k, shows, side, u.AccountID)
+	// The owner may choose another picture at any time, so the browser asks again.
+	return s.show(w, r, name, k, shows, side, u.AccountID, private)
 }
 
-func (s *Service) show(w http.ResponseWriter, r *http.Request, name string, k kind, id int64, side int, viewer string) error {
+func (s *Service) show(w http.ResponseWriter, r *http.Request, name string, k kind, id int64, side int, viewer, drawingCache string) error {
 	if id < pictures.FirstUpload {
-		return showDrawing(w, r, name, id, side)
+		return showDrawing(w, r, name, id, side, drawingCache)
 	}
 	var content []byte
 	var created time.Time
@@ -558,19 +559,25 @@ func (s *Service) show(w http.ResponseWriter, r *http.Request, name string, k ki
 			return err
 		}
 	}
-	careful(w.Header(), "image/png", "private, no-cache", strconv.FormatInt(id, 10)+"-"+strconv.Itoa(side))
+	careful(w.Header(), "image/png", private, strconv.FormatInt(id, 10)+"-"+strconv.Itoa(side))
 	http.ServeContent(w, r, "", created, bytes.NewReader(content))
 	return nil
 }
 
-// showDrawing serves a fixed drawing as SVG. They change only with a new
-// version of Gidora.
-func showDrawing(w http.ResponseWriter, r *http.Request, name string, id int64, side int) error {
+// The caches of pictures: a fixed drawing by its number changes only with a
+// new version of Gidora; anything else is asked for again each time.
+const (
+	fixed   = "public, max-age=3600"
+	private = "private, no-cache"
+)
+
+// showDrawing serves a fixed drawing as SVG, cached as cache says.
+func showDrawing(w http.ResponseWriter, r *http.Request, name string, id int64, side int, cache string) error {
 	data, ok := pictures.SVG(name, id, side)
 	if !ok {
 		return errNotFound
 	}
-	careful(w.Header(), "image/svg+xml", "public, max-age=3600", name+"-"+strconv.FormatInt(id, 10)+"-"+strconv.Itoa(side))
+	careful(w.Header(), "image/svg+xml", cache, name+"-"+strconv.FormatInt(id, 10)+"-"+strconv.Itoa(side))
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 	return nil
 }
