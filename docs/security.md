@@ -1,8 +1,7 @@
 # Running Gidora safely
 
-**Until 1.0.0, don't use Gidora for sensitive data or expose it to the internet:** see
-[SECURITY.md](../SECURITY.md). This guide is for trying it in a protected network, and
-for the time after that.
+This is how to run Gidora so other people can reach it. Report a security problem
+as [SECURITY.md](../SECURITY.md) describes.
 
 ## Before others use it
 
