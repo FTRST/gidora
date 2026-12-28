@@ -39,6 +39,10 @@ English, German, French, Brazilian Portuguese and Hebrew are always complete. Th
   reports of sprints, not in searches. A project administrator has to choose the number field,
   also after an import from Jira. On the backlog only people who can edit every issue of
   the project get the button to change one.
+- [Pictures](designs/a16-project-details.md) for projects, issue types and priorities
+  are cut from the top left of an upload: the web app can't move or resize the square,
+  only the API can (`x`, `y` and `size`). People choose from the drawings only and can't
+  upload a picture of their own. Gidora has one project type, `software`.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
   pictures up to about 50 megapixels. Server administrators can
   [limit the files of each project](designs/w8-file-storage.md). Nothing limits the

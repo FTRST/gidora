@@ -28,7 +28,8 @@ W5 already makes pictures safe for previews, and the same code does it here:
   pictures at a time at most, as in W5.
 - **Cropped from the top left, scaled and written again.** `x` and `y` (in pixels of the
   uploaded picture) default to 0 and `size` defaults to the smaller side, so the square
-  starts at the top left; the web app centers by sending `x`, `y` and `size` itself.
+  starts at the top left. The web app sends none of them, so its uploads start at the
+  top left too; moving the square is left for later (`docs/known-gaps.md`).
   The square is scaled down, never up, to 128 × 128 and **always written as PNG**
   (`format=png` is then always true for uploads). **The uploaded bytes are not kept**,
   so nothing else of the original survives: no metadata, no script, no hidden part.
