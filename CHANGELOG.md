@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Gidora now speaks [Spanish, Catalan, Italian, Romanian and Dutch](docs/designs/i7-romance-dutch.md), [Danish, Finnish, Norwegian, Swedish and Hungarian](docs/designs/i8-nordic-hungarian.md), and [Bulgarian, Croatian, Czech, Polish, Slovak, Slovenian and Ukrainian](docs/designs/i9-slavic.md). AI translated and reviewed them, so corrections from people who speak them are very welcome.
+- Gidora now speaks [Spanish, Catalan, Italian, Romanian and Dutch](docs/designs/i7-romance-dutch.md), [Danish, Finnish, Norwegian, Swedish and Hungarian](docs/designs/i8-nordic-hungarian.md), [Bulgarian, Croatian, Czech, Polish, Slovak, Slovenian and Ukrainian](docs/designs/i9-slavic.md), and [Chinese, Japanese, Korean, Thai and Vietnamese](docs/designs/i10-east-asian.md). AI translated and reviewed them, so corrections from people who speak them are very welcome.
 - Release downloads and tests are now built with Go 1.27.5 or later, which fixes known vulnerabilities in Go itself.
 - [Settings](docs/designs/u4-edit-in-dialogs.md) show their values, and a button opens a dialog to change them. So do projects, board columns, file limits and your password.
 - [Search to choose](docs/designs/u2-search-to-choose.md): type part of a name to choose people, groups, projects, issues, workflows and other long lists. No field asks for an account ID any more.

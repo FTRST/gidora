@@ -20,5 +20,10 @@
   { "code": "pl", "name": "Polski", "dir": "ltr", "required": false },
   { "code": "sk", "name": "Slovenčina", "dir": "ltr", "required": false },
   { "code": "sl", "name": "Slovenščina", "dir": "ltr", "required": false },
-  { "code": "uk", "name": "Українська", "dir": "ltr", "required": false }
+  { "code": "uk", "name": "Українська", "dir": "ltr", "required": false },
+  { "code": "zh-CN", "name": "简体中文", "dir": "ltr", "required": false },
+  { "code": "ja", "name": "日本語", "dir": "ltr", "required": false },
+  { "code": "vi", "name": "Tiếng Việt", "dir": "ltr", "required": false },
+  { "code": "ko", "name": "한국어", "dir": "ltr", "required": false },
+  { "code": "th", "name": "ไทย", "dir": "ltr", "required": false }
 ]
