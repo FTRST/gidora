@@ -97,6 +97,24 @@ func (s *Service) Require(h func(http.ResponseWriter, *http.Request, User) error
 	})
 }
 
+// Maybe passes the signed-in user to h, with signedIn false for a caller
+// without credentials. Credentials that don't work still answer 401.
+func (s *Service) Maybe(h func(w http.ResponseWriter, r *http.Request, u User, signedIn bool) error) http.HandlerFunc {
+	return httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		user, ok, err := s.user(r)
+		if err != nil {
+			return err
+		}
+		if !ok && r.Header.Get("Authorization") != "" {
+			if !strings.Contains(r.Header.Get("Authorization"), " oat_") {
+				return s.wrongSecret(w, r, errSignIn)
+			}
+			return errSignIn
+		}
+		return h(w, r, user, ok)
+	})
+}
+
 // RequireProgram is for operations that answer 403 for every other caller.
 func (s *Service) RequireProgram(h func(http.ResponseWriter, *http.Request, User) error) http.HandlerFunc {
 	return httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
