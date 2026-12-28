@@ -8,5 +8,10 @@
   { "code": "ca", "name": "Català", "dir": "ltr", "required": false },
   { "code": "it", "name": "Italiano", "dir": "ltr", "required": false },
   { "code": "ro", "name": "Română", "dir": "ltr", "required": false },
-  { "code": "nl", "name": "Nederlands", "dir": "ltr", "required": false }
+  { "code": "nl", "name": "Nederlands", "dir": "ltr", "required": false },
+  { "code": "da", "name": "Dansk", "dir": "ltr", "required": false },
+  { "code": "fi", "name": "Suomi", "dir": "ltr", "required": false },
+  { "code": "nb", "name": "Norsk bokmål", "dir": "ltr", "required": false },
+  { "code": "sv", "name": "Svenska", "dir": "ltr", "required": false },
+  { "code": "hu", "name": "Magyar", "dir": "ltr", "required": false }
 ]
