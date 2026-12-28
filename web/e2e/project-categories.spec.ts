@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test'
+import { checkPage, newIssue, open } from './helpers'
+
+const letters = () => Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('')
+
+test('categories group the projects, and a picture replaces the first letter', async ({ page }) => {
+  const word = letters()
+  const category = `Shops ${word}`
+  await open(page, '/projects')
+  await page.getByRole('link', { name: 'Project categories' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project categories')
+  await page.getByRole('button', { name: 'Add category' }).click()
+  const form = page.getByRole('dialog', { name: 'Add category' })
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form.getByLabel('Name')).toBeFocused()
+  await form.getByLabel('Name').fill(category)
+  await form.getByLabel('Description').fill('Everything we sell')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form).toBeHidden()
+  await expect(page.getByRole('heading', { name: category })).toBeFocused()
+  await checkPage(page)
+
+  // The same name in other letters is taken.
+  await page.getByRole('button', { name: 'Add category' }).click()
+  await form.getByLabel('Name').fill(category.toUpperCase())
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form.getByLabel('Name')).toHaveAccessibleDescription(/Another category/)
+  await form.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click()
+
+  await page.goto('/projects')
+  await page.getByRole('button', { name: 'Create project' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Create project' })
+  await dialog.getByLabel('Name').fill(`Shop ${word}`)
+  await dialog.getByLabel('Key').fill(word)
+  await expect(dialog.getByRole('radio', { name: 'First letter' })).toBeChecked()
+  await dialog.getByLabel('Project category').selectOption({ label: category })
+  await dialog.getByRole('radio', { name: 'Star' }).check()
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(page).toHaveURL(`/projects/${word}`)
+  await expect(page.locator('main dl').first()).toContainText(category)
+
+  await page.goto(`/projects?q=${word}`)
+  const section = page.locator('main section').filter({ has: page.getByRole('heading', { name: category }) })
+  await expect(section.getByRole('link', { name: `Shop ${word}` })).toBeVisible()
+  await checkPage(page)
+
+  // Without a category the project goes back to the plain list, with its first letter.
+  await page.goto(`/projects/${word}`)
+  await page.getByRole('button', { name: 'Edit project' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit project' })
+  await expect(edit.getByRole('radio', { name: 'Star' })).toBeChecked()
+  await edit.getByLabel('Project category').selectOption({ label: 'No category' })
+  await edit.getByRole('radio', { name: 'First letter' }).check()
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit).toBeHidden()
+  await expect(page.locator('main dl').first()).toContainText('No category')
+  const project = await (await page.request.get(`/rest/api/3/project/${word}`)).json()
+  expect(project.projectCategory).toBeUndefined()
+  expect(project.avatarUrls['48x48']).toMatch(/\/avatar\/1\?/)
+
+  await page.goto('/project-categories')
+  const item = page.locator('main li').filter({ has: page.getByRole('heading', { name: category }) })
+  await item.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog', { name: 'Delete category?' }).getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByRole('heading', { name: category })).toHaveCount(0)
+})
+
+test('the projects of a category that someone else deleted keep a working dialog', async ({ page }) => {
+  const key = (await newIssue(page.request)).split('-')[0]!
+  const made = await page.request.post('/rest/api/3/projectCategory', { data: { name: `Gone ${letters()}` } })
+  expect(made.status()).toBe(201)
+  const { id, name } = await made.json()
+  await open(page, `/projects/${key}`)
+  await page.getByRole('button', { name: 'Edit project' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit project' })
+  await edit.getByLabel('Project category').selectOption({ label: name })
+  expect((await page.request.delete(`/rest/api/3/projectCategory/${id}`)).status()).toBe(204)
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit.getByLabel('Project category')).toBeFocused()
+  await expect(edit.getByLabel('Project category')).toHaveAccessibleDescription(/was deleted/)
+})
