@@ -125,6 +125,20 @@ func TestRecentProjects(t *testing.T) {
 	s.anonymous().want(401, "GET", recent, "")
 	equal(t, "nothing yet", keysOf(mei.want(200, "GET", recent, "")), "")
 
+	// Reading doesn't wait for someone who is changing the project.
+	changing, err := s.db.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := changing.Exec(t.Context(), "SELECT 1 FROM projects WHERE key = 'DEMO' FOR UPDATE"); err != nil {
+		t.Fatal(err)
+	}
+	mei.want(200, "GET", demoProject, "")
+	if err := changing.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, "not while it changes", keysOf(mei.want(200, "GET", recent, "")), "")
+
 	mei.want(200, "GET", demoProject, "")
 	mei.want(200, "GET", "/rest/api/3/project/BB", "")
 	equal(t, "newest first", keysOf(mei.want(200, "GET", recent, "")), "BB DEMO")

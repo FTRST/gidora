@@ -113,7 +113,9 @@ const upload = computed(() => {
 const editing = ref(false)
 const draft = ref(now())
 let before = draft.value
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(before))
+/** A picture is on its way. Saving waits, or it would be left out. */
+const uploading = ref(false)
+const dirty = computed(() => uploading.value || JSON.stringify(draft.value) !== JSON.stringify(before))
 const errors = ref<{ name?: string; key?: string; category?: string }>({})
 const error = ref('')
 let busy = false
@@ -234,12 +236,12 @@ async function archived() {
         <FormField v-if="members" :label="t('project.lead')" :hint="t('project.leadHint')"><SearchInput v-model="draft.lead" people :options="leads" /></FormField>
         <FormField :label="t('issue.description')"><TextArea v-model="draft.description" /></FormField>
         <FormField :label="t('category.label')" :hint="categoriesFailed ? t('issue.loadChoicesFailed') : undefined" :error="errors.category"><SelectInput v-model="draft.category" :options="categoryChoices" /></FormField>
-        <ProjectPicture v-model="draft.avatar" :name="draft.name" :upload="upload" :project="project.id" />
+        <ProjectPicture v-model="draft.avatar" v-model:uploading="uploading" :name="draft.name" :upload="upload" :project="project.id" />
         <p role="alert" class="font-bold text-accent">{{ error }}</p>
       </form>
       <template #footer="{ close }">
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-        <AppButton type="submit" form="project-details" variant="primary">{{ t('action.save') }}</AppButton>
+        <AppButton type="submit" form="project-details" variant="primary" :disabled="uploading">{{ t('action.save') }}</AppButton>
       </template>
     </AppDialog>
     <ArchiveDialog v-model:open="archiving" :title="t(away ? 'archive.startProject' : 'archive.restoreProject')" :away="away" :run="() => archiveProject(project.id ?? '', away)" @done="archived">

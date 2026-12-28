@@ -97,7 +97,16 @@ test('an uploaded picture becomes the choice, and a file that is no picture is r
   await expect(edit.getByText('This file isn’t a PNG, JPEG or GIF picture.')).toBeVisible()
   chooser = page.waitForEvent('filechooser')
   await edit.getByRole('button', { name: 'Upload a picture' }).click()
+  // Saving waits for the picture, or it would be left out.
+  let letArrive = () => {}
+  const arrive = new Promise<void>((resolve) => { letArrive = resolve })
+  await page.route('**/avatar2', async (route) => {
+    await arrive
+    await route.continue()
+  })
   await (await chooser).setFiles({ name: 'shop.png', mimeType: 'image/png', buffer: png })
+  await expect(edit.getByRole('button', { name: 'Save' })).toBeDisabled()
+  letArrive()
   await expect(edit.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
   await expect(edit.getByText('This file isn’t a PNG, JPEG or GIF picture.')).toHaveCount(0)
   await checkPage(page)
@@ -173,4 +182,19 @@ test('a person chooses a drawing as their picture in the account page', async ({
   await expect(drawings.getByRole('radio', { name: 'Star', exact: true })).toBeChecked()
   await drawings.getByRole('radio', { name: 'Check mark', exact: true }).check()
   await expect.poll(selected).toBe('1')
+
+  // A choice made while another is being saved is saved too.
+  let letArrive = () => {}
+  const arrive = new Promise<void>((resolve) => { letArrive = resolve })
+  await page.route('**/rest/gidora/1/avatar', async (route) => {
+    await arrive
+    await route.continue()
+  })
+  const first = page.waitForRequest('**/rest/gidora/1/avatar')
+  await drawings.getByRole('radio', { name: 'Star', exact: true }).check()
+  await first
+  await drawings.getByRole('radio', { name: 'Beetle', exact: true }).check()
+  letArrive()
+  await expect.poll(selected).toBe('2')
+  await expect(drawings.getByRole('radio', { name: 'Beetle', exact: true })).toBeChecked()
 })

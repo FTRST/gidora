@@ -250,15 +250,19 @@ const recentLimit = 20
 
 // seen remembers that u opened project p in the web app. API tokens and
 // programs send an Authorization header, and reading a project isn't opening
-// it for them. Once every few minutes is enough. A failure is only logged,
-// because the project was read all the same.
+// it for them. Once every few minutes is enough. Someone who is changing the
+// project has it locked: then this visit isn't remembered, so that reading never
+// waits. A failure is only logged, because the project was read all the same.
 func (s *Service) seen(r *http.Request, u auth.User, p int64) {
 	if r.Header.Get("Authorization") != "" || u.Program != "" {
 		return
 	}
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `INSERT INTO recent_projects (account_id, project_id)
-			SELECT $1::text, $2::bigint WHERE $2 IN (SELECT visible_projects($1))
+			SELECT u.account_id, p.id FROM users u, projects p
+			WHERE u.account_id = $1 AND p.id = $2 AND p.id IN (SELECT visible_projects($1)) AND NOT EXISTS (SELECT 1 FROM recent_projects
+				WHERE account_id = $1 AND project_id = $2 AND seen_at >= now() - interval '5 minutes')
+			FOR KEY SHARE OF u, p SKIP LOCKED
 			ON CONFLICT (account_id, project_id) DO UPDATE SET seen_at = now()
 			WHERE recent_projects.seen_at < now() - interval '5 minutes'`, u.AccountID, p)
 		if err != nil || tag.RowsAffected() == 0 {

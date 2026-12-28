@@ -126,6 +126,7 @@ func TestProjectAvatars(t *testing.T) {
 	upload := pngFile(t, 300, 200)
 	mei.want(403, "POST", demoProject+"/avatar2", upload)
 	noam.want(404, "POST", demoProject+"/avatar2", upload)
+	mei.want(403, "POST", demoProject+"/avatar2", "not a picture") // refused before it is read
 	created := ada.want(201, "POST", demoProject+"/avatar2?x=10&y=20&size=150", upload)
 	id := created.at("id").(string)
 	equal(t, "system", created.at("isSystemAvatar"), false)

@@ -10,6 +10,7 @@ import PictureChoice from '../ui/PictureChoice.vue'
 // picture can be uploaded too.
 const props = defineProps<{ name: string; upload?: { id: number; url?: string }; project?: string }>()
 const model = defineModel<number>({ required: true })
+const uploading = defineModel<boolean>('uploading', { default: false })
 const { t } = useI18n()
 const options = computed(() => [
   { value: 1, label: t('project.pictureLetter'), text: [...props.name.trim()][0]?.toLocaleUpperCase() ?? '?' },
@@ -24,5 +25,5 @@ const send = computed(() => props.project === undefined ? undefined : (file: Fil
 </script>
 
 <template>
-  <PictureChoice v-model="model" :label="t('project.picture')" :options="options" :upload="upload" :send="send" :owner="project" />
+  <PictureChoice v-model="model" v-model:uploading="uploading" :label="t('project.picture')" :options="options" :upload="upload" :send="send" :owner="project" />
 </template>

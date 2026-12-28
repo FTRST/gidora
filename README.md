@@ -154,8 +154,8 @@ keeps nothing else from the file. People choose their own picture from the drawi
 on the page Your account.
 
 Server administrators make categories on the page Project categories, linked from
-Projects, and put each project in one with **Edit project**. The list of projects is
-then grouped by category.
+Projects. Whoever manages a project can put it in one with **Edit project**. The list
+of projects is then grouped by category.
 
 ## Files on issues
 

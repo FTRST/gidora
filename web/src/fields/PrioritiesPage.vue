@@ -45,8 +45,10 @@ const alone = ref('')
 const failedPriority = ref('')
 const count = ref(0)
 const title = computed(() => 'priorities.' + (removing.value ? 'delete' : chosen.value ? 'edit' : 'add'))
+/** A picture is on its way. Saving waits, or it would be left out. */
+const uploading = ref(false)
 const dirty = computed(() => removing.value ? !!replacement.value
-  : name.value !== (chosen.value?.name ?? '') || description.value !== (chosen.value?.description ?? '') || colour.value !== (chosen.value?.statusColor ?? neutralColour) || icon.value !== (chosen.value?.avatarId ?? 1))
+  : uploading.value || name.value !== (chosen.value?.name ?? '') || description.value !== (chosen.value?.description ?? '') || colour.value !== (chosen.value?.statusColor ?? neutralColour) || icon.value !== (chosen.value?.avatarId ?? 1))
 const icons = computed(() => priorityIcons.map((x, i) => ({ value: i + 1, label: t(x.label), icon: x.icon })))
 /** The picture uploaded for the priority being edited, offered beside the drawings. */
 const upload = computed(() => {
@@ -228,7 +230,7 @@ const makeDefault = (p: Priority) => act(() => api.PUT('/rest/api/3/priority/def
         <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.description')" :error="errors.description"><TextArea v-model="description" /></FormField>
         <FormField :label="t('priorities.colour') + ' *'" :hint="t('priorities.colourHint')" :error="errors.statusColor"><TextInput v-model="colour" dir="ltr" autocomplete="off" /></FormField>
-        <PictureChoice v-model="icon" :label="t('types.icon')" :options="icons" :upload="upload" :send="send" :owner="chosen?.id" />
+        <PictureChoice v-model="icon" v-model:uploading="uploading" :label="t('types.icon')" :options="icons" :upload="upload" :send="send" :owner="chosen?.id" />
         <p v-if="!chosen">{{ t('priorities.next') }}</p>
       </template>
       <p role="alert" class="text-accent">
@@ -240,7 +242,7 @@ const makeDefault = (p: Priority) => act(() => api.PUT('/rest/api/3/priority/def
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-      <AppButton v-if="!stuck" type="submit" form="priority-form" :variant="removing ? 'danger' : 'primary'">{{ t(removing ? 'action.delete' : 'action.save') }}</AppButton>
+      <AppButton v-if="!stuck" type="submit" form="priority-form" :disabled="uploading" :variant="removing ? 'danger' : 'primary'">{{ t(removing ? 'action.delete' : 'action.save') }}</AppButton>
     </template>
   </AppDialog>
 </template>

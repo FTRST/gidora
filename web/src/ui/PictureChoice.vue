@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { IconName } from './AppIcon.vue'
 import FileButton from './FileButton.vue'
@@ -12,13 +12,15 @@ type Sent = { data?: { id?: string; urls?: Record<string, string> }; response: R
 // already. With send, a new picture can be uploaded too; it becomes the choice,
 // and saving shows it. The uploads come after the first option.
 // owner: when it changes, the pictures uploaded meanwhile are forgotten.
+// uploading: true while a picture is on its way, so that the form can wait for it.
 const props = defineProps<{ label: string; options: Option[]; upload?: { id: number; url?: string }; send?: (file: File) => Promise<Sent>; owner?: string }>()
 const model = defineModel<number>({ required: true })
 const { t } = useI18n()
 /** The server takes 2 MB at most; a larger file is refused here at once. */
 const largest = 2 * 1024 * 1024
 const added = ref<{ id: number; url?: string }[]>([])
-const busy = ref(false)
+const busy = defineModel<boolean>('uploading', { default: false })
+onBeforeUnmount(() => { busy.value = false })
 const problem = ref('')
 watch(() => props.owner, () => {
   added.value = []

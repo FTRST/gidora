@@ -8,8 +8,10 @@ import AppButton from '../ui/AppButton.vue'
 import IconChoice from '../ui/IconChoice.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 
-// The picture others see beside the person's name: one of the fixed drawings.
-// A choice is saved at once; if that fails, the earlier one comes back.
+// The picture that programs show beside the person's name: one of the fixed drawings.
+// The web app itself doesn't show people's pictures yet.
+// A choice is saved at once, and one made meanwhile right after it. If that fails,
+// the last saved one comes back.
 const { t } = useI18n()
 const session = useSessionStore()
 const shown = ref<number>()
@@ -41,16 +43,20 @@ const choice = computed({
 })
 
 async function save(id: number) {
-  if (busy.value || id === shown.value) return
-  const before = shown.value
+  let saved = shown.value
   shown.value = id
+  if (busy.value) return
   saveFailed.value = false
   busy.value = true
   try {
-    const { response } = await api.PUT('/rest/gidora/1/avatar', { body: { id: String(id) } })
-    if (!response.ok) throw new Error()
+    while (saved !== shown.value) {
+      const next = shown.value
+      const { response } = await api.PUT('/rest/gidora/1/avatar', { body: { id: String(next) } })
+      if (!response.ok) throw new Error()
+      saved = next
+    }
   } catch {
-    shown.value = before
+    shown.value = saved
     saveFailed.value = true
   } finally {
     busy.value = false

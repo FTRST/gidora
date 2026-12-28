@@ -42,7 +42,9 @@ English, German, French, Brazilian Portuguese and Hebrew are always complete. Th
 - [Pictures](designs/a16-project-details.md) for projects, issue types and priorities
   are cut from the top left of an upload: the web app can't move or resize the square,
   only the API can (`x`, `y` and `size`). People choose from the drawings only and can't
-  upload a picture of their own. Gidora has one project type, `software`.
+  upload a picture of their own; only programs that use the API show it, not the web
+  app. An uploaded picture that is no longer used stays until it is deleted with the API,
+  and nothing limits how many a project has. Gidora has one project type, `software`.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
   pictures up to about 50 megapixels. Server administrators can
   [limit the files of each project](designs/w8-file-storage.md). Nothing limits the

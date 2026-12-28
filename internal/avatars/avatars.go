@@ -7,6 +7,7 @@ package avatars
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -385,12 +386,16 @@ func (s *Service) projectStore(w http.ResponseWriter, r *http.Request, u auth.Us
 	if err != nil {
 		return err
 	}
+	// Don't read and decode a picture for someone who may not add it.
+	allowed := func(tx pgx.Tx) error { return manages(r.Context(), tx, u, id) }
+	if err := pgx.BeginFunc(r.Context(), s.DB, allowed); err != nil {
+		return err
+	}
 	picture, err := s.receive(w, r)
 	if err != nil {
 		return err
 	}
-	return s.keep(w, r, u, "project", kinds["project"], strconv.FormatInt(id, 10), picture,
-		func(tx pgx.Tx) error { return manages(r.Context(), tx, u, id) })
+	return s.keep(w, r, u, "project", kinds["project"], strconv.FormatInt(id, 10), picture, allowed)
 }
 
 func (s *Service) projectRemove(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -402,8 +407,6 @@ func (s *Service) projectRemove(w http.ResponseWriter, r *http.Request, u auth.U
 		func(tx pgx.Tx) error { return manages(r.Context(), tx, u, id) })
 }
 
-// projectChoose makes a fixed drawing or one of the project's own pictures the
-// one it shows.
 // chooseOwn sets the drawing that the signed-in person shows. People choose
 // from the fixed drawings only.
 func (s *Service) chooseOwn(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -428,6 +431,8 @@ func (s *Service) chooseOwn(w http.ResponseWriter, r *http.Request, u auth.User)
 	return nil
 }
 
+// projectChoose makes a fixed drawing or one of the project's own pictures the
+// one it shows.
 func (s *Service) projectChoose(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	project, _, err := s.project(r, u)
 	if err != nil {
@@ -577,7 +582,8 @@ func showDrawing(w http.ResponseWriter, r *http.Request, name string, id int64, 
 	if !ok {
 		return errNotFound
 	}
-	careful(w.Header(), "image/svg+xml", cache, name+"-"+strconv.FormatInt(id, 10)+"-"+strconv.Itoa(side))
+	// A new version of Gidora can draw it differently, so the content is its version.
+	careful(w.Header(), "image/svg+xml", cache, fmt.Sprintf("%x", sha256.Sum256(data)))
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 	return nil
 }
