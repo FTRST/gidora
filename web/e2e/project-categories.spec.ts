@@ -115,6 +115,40 @@ test('an uploaded picture becomes the choice, and a file that is no picture is r
   await expect(edit.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
 })
 
+for (const kind of [
+  { page: '/issue-types', add: '/rest/api/3/issuetype', body: {}, edit: 'Edit issue type', avatarKind: 'issuetype', gone: 204 },
+  { page: '/priorities', add: '/rest/api/3/priority', body: { statusColor: '#667085' }, edit: 'Edit priority', avatarKind: 'priority', gone: 303 },
+]) {
+  test(`a picture uploaded in ${kind.page} becomes the icon`, async ({ page }) => {
+    const name = `Pictured ${letters()}`
+    const made = await page.request.post(kind.add, { data: { name, ...kind.body } })
+    expect(made.status(), await made.text()).toBe(201)
+    const { id } = await made.json()
+    await open(page, kind.page)
+    const item = page.getByRole('main').getByRole('list').first().getByRole('listitem').filter({ hasText: name })
+    await item.getByRole('button', { name: kind.edit }).click()
+    const dialog = page.getByRole('dialog')
+    const chooser = page.waitForEvent('filechooser')
+    await dialog.getByRole('button', { name: 'Upload a picture' }).click()
+    await (await chooser).setFiles({ name: 'mark.png', mimeType: 'image/png', buffer: png })
+    await expect(dialog.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
+    await checkPage(page)
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    // The list shows the uploaded picture instead of a drawing, and the server serves it.
+    const picture = item.locator('img').first()
+    await expect(picture).toHaveAttribute('src', new RegExp(`/universal_avatar/view/type/${kind.avatarKind}/avatar/\\d{5,}\\?size=large$`))
+    const shown = await page.request.get((await picture.getAttribute('src'))!)
+    expect(shown.status()).toBe(200)
+    expect(shown.headers()['content-type']).toBe('image/png')
+    // The upload stays a choice the next time.
+    await item.getByRole('button', { name: kind.edit }).click()
+    await expect(dialog.getByRole('radio', { name: 'Uploaded picture' })).toBeChecked()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    expect((await page.request.delete(`${kind.add}/${id}`)).status()).toBe(kind.gone)
+  })
+}
+
 test('a person chooses a drawing as their picture in the account page', async ({ page }) => {
   const { accountId } = await (await page.request.get('/rest/api/3/myself')).json()
   const selected = async () => {

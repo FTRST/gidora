@@ -19,7 +19,7 @@ type Operations = 'getAllSystemAvatars' | 'createIssueTypeAvatar' | 'getRecent' 
 const drawings = ['task', 'bug', 'bookmark', 'star', 'flag', 'bolt', 'question', 'wrench', 'document', 'search', 'bulb', 'shield', 'subtask']
 const drawingsOf = (kind: string) => kind === 'priority' ? [1, 2, 3, 4, 5, 6].map((n) => `priority${n}`) : drawings
 const kinds = ['project', 'issuetype', 'priority', 'user']
-const firstUpload = 10000
+export const firstUpload = 10000
 const sizes: Record<string, number> = { xsmall: 16, small: 24, medium: 32, large: 48, xlarge: 128 }
 const shown = ['xsmall', 'small', 'medium', 'large']
 const recentLimit = 20
